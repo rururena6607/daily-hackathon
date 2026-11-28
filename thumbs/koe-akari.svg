@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1026"/>
+      <stop offset="0.6" stop-color="#16224a"/>
+      <stop offset="1" stop-color="#1d2f57"/>
+    </linearGradient>
+    <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5eead4" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#5eead4" stop-opacity="0.55"/>
+      <stop offset="0.65" stop-color="#a78bfa" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="win" cx="0.5" cy="0.5" r="0.7">
+      <stop offset="0" stop-color="#ffe9a8"/>
+      <stop offset="1" stop-color="#ffb454"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <!-- aurora -->
+  <path d="M0,120 C250,40 420,170 700,90 C900,35 1050,120 1200,70 L1200,0 L0,0 Z" fill="url(#aurora)"/>
+  <!-- stars / snow -->
+  <g fill="#ffffff">
+    <circle cx="90" cy="80" r="2.5"/><circle cx="240" cy="150" r="2"/><circle cx="420" cy="60" r="2.5"/>
+    <circle cx="620" cy="130" r="2"/><circle cx="820" cy="70" r="2.5"/><circle cx="1010" cy="140" r="2"/>
+    <circle cx="1120" cy="60" r="2.5"/><circle cx="330" cy="220" r="2"/><circle cx="730" cy="200" r="2"/>
+    <circle cx="150" cy="250" r="2"/><circle cx="950" cy="230" r="2"/><circle cx="540" cy="180" r="2"/>
+  </g>
+  <!-- moon -->
+  <circle cx="1055" cy="105" r="42" fill="#fdf6d8"/>
+  <circle cx="1038" cy="92" r="38" fill="#16224a" opacity="0.25"/>
+  <!-- ground -->
+  <rect x="0" y="520" width="1200" height="110" fill="#0a0f22"/>
+  <ellipse cx="600" cy="540" rx="700" ry="26" fill="#ffffff" opacity="0.07"/>
+  <!-- buildings -->
+  <g>
+    <rect x="90" y="300" width="180" height="230" fill="#0d1430"/>
+    <rect x="310" y="240" width="210" height="290" fill="#0a1128"/>
+    <rect x="560" y="330" width="170" height="200" fill="#0d1430"/>
+    <rect x="770" y="270" width="200" height="260" fill="#0a1128"/>
+    <rect x="1010" y="320" width="150" height="210" fill="#0d1430"/>
+  </g>
+  <!-- lit windows -->
+  <g fill="url(#win)">
+    <rect x="120" y="330" width="34" height="42" rx="3"/><rect x="200" y="330" width="34" height="42" rx="3" opacity="0.35"/>
+    <rect x="120" y="410" width="34" height="42" rx="3" opacity="0.5"/><rect x="200" y="410" width="34" height="42" rx="3"/>
+    <rect x="345" y="275" width="36" height="44" rx="3"/><rect x="425" y="275" width="36" height="44" rx="3" opacity="0.4"/>
+    <rect x="345" y="355" width="36" height="44" rx="3" opacity="0.6"/><rect x="425" y="355" width="36" height="44" rx="3"/>
+    <rect x="345" y="435" width="36" height="44" rx="3"/><rect x="425" y="435" width="36" height="44" rx="3" opacity="0.3"/>
+    <rect x="590" y="360" width="32" height="40" rx="3" opacity="0.55"/><rect x="665" y="360" width="32" height="40" rx="3"/>
+    <rect x="590" y="440" width="32" height="40" rx="3"/><rect x="665" y="440" width="32" height="40" rx="3" opacity="0.35"/>
+    <rect x="805" y="305" width="36" height="44" rx="3"/><rect x="885" y="305" width="36" height="44" rx="3" opacity="0.5"/>
+    <rect x="805" y="385" width="36" height="44" rx="3" opacity="0.4"/><rect x="885" y="385" width="36" height="44" rx="3"/>
+    <rect x="805" y="465" width="36" height="44" rx="3"/><rect x="885" y="465" width="36" height="44" rx="3" opacity="0.65"/>
+    <rect x="1040" y="350" width="32" height="40" rx="3" opacity="0.5"/><rect x="1040" y="430" width="32" height="40" rx="3"/>
+  </g>
+  <!-- big center window glow -->
+  <rect x="588" y="120" width="24" height="30" rx="3" fill="url(#win)" opacity="0.9"/>
+  <text x="70" y="565" font-size="64" font-weight="bold" fill="#ffffff" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">こえあかり</text>
+  <text x="72" y="605" font-size="26" fill="#bcd2ff" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">あなたの声が、冬の街の灯りになる。</text>
+</svg>

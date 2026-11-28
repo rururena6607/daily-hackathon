@@ -21,6 +21,7 @@
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px;}
   .card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:10px;}
   .card:hover{background:var(--surface2);}
+  .thumb{width:100%; aspect-ratio:1200/630; object-fit:cover; border-radius:10px; border:1px solid var(--border); display:block;}
   .meta{display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted);}
   .run{background:var(--surface2); border:1px solid var(--border); border-radius:999px; padding:2px 10px;}
   .score{color:var(--accent); font-weight:bold; font-size:13px;}
@@ -47,6 +48,7 @@
   <div class="grid">
 
     <article class="card">
+      <img class="thumb" src="./thumbs/koukai-kuyou.svg" alt="後悔獣供養のサムネイル">
       <div class="meta"><span>2026-11-28 ・ <span class="run">第3回</span></span><span class="score">審査 38.0/50</span></div>
       <div class="theme">テーマ：レシートの「後悔」を供養する</div>
       <div class="name">後悔獣供養</div>
@@ -55,6 +57,7 @@
     </article>
 
     <article class="card">
+      <img class="thumb" src="./thumbs/koe-akari.svg" alt="こえあかりのサムネイル">
       <div class="meta"><span>2026-11-28 ・ <span class="run">第2回</span></span><span class="score">審査 34.5/50</span></div>
       <div class="theme">テーマ：声の「温度」で、冬の街を灯す</div>
       <div class="name">こえあかり</div>
@@ -63,6 +66,7 @@
     </article>
 
     <article class="card">
+      <img class="thumb" src="./thumbs/cpr-rhythm-trainer.svg" alt="110の鼓動のサムネイル">
       <div class="meta"><span>2026-11-27 ・ <span class="run">第1回</span></span><span class="score">審査 ―</span></div>
       <div class="theme">テーマ：救命のリズムを、体で覚える。</div>
       <div class="name">110の鼓動</div>
