@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141a22"/>
+      <stop offset="1" stop-color="#0b0f14"/>
+    </linearGradient>
+    <radialGradient id="breath" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#9ff0d4"/>
+      <stop offset="0.6" stop-color="#2fae8a"/>
+      <stop offset="1" stop-color="#1c7a5e"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <!-- traffic light -->
+  <g>
+    <rect x="880" y="90" width="150" height="400" rx="30" fill="#0a0d11" stroke="#2a3442" stroke-width="4"/>
+    <circle cx="955" cy="160" r="48" fill="#ff4d4d"/>
+    <circle cx="955" cy="160" r="48" fill="none" stroke="#ff4d4d" stroke-width="6" opacity="0.35"/>
+    <circle cx="955" cy="290" r="48" fill="#222b36"/>
+    <circle cx="955" cy="420" r="48" fill="#222b36"/>
+    <rect x="935" y="490" width="40" height="60" fill="#0a0d11"/>
+  </g>
+  <!-- breathing circle -->
+  <g>
+    <circle cx="420" cy="300" r="170" fill="none" stroke="#7ee0c2" stroke-width="3" opacity="0.35"/>
+    <circle cx="420" cy="300" r="215" fill="none" stroke="#7ee0c2" stroke-width="2" opacity="0.2"/>
+    <circle cx="420" cy="300" r="130" fill="url(#breath)"/>
+    <text x="420" y="292" text-anchor="middle" font-size="44" font-weight="bold" fill="#ffffff" font-family="sans-serif">吸って…</text>
+    <text x="420" y="340" text-anchor="middle" font-size="26" fill="#d8fff2" font-family="sans-serif">吐いて…</text>
+  </g>
+  <!-- countdown -->
+  <text x="700" y="330" text-anchor="middle" font-size="110" font-weight="bold" fill="#eef3f7" font-family="sans-serif">60</text>
+  <text x="700" y="380" text-anchor="middle" font-size="26" fill="#93a1b0" font-family="sans-serif">あと 60 秒で青</text>
+  <text x="70" y="560" font-size="64" font-weight="bold" fill="#ffffff" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">信号待ち休憩所</text>
+  <text x="72" y="600" font-size="26" fill="#7ee0c2" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">赤信号を、ひと休みに。</text>
+</svg>

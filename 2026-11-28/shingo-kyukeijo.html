@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>信号待ち休憩所 — 赤信号を、ひと休みに。</title>
+<style>
+  :root{
+    --bg:#0b0f14; --surface:#141a22; --surface2:#1b2330; --border:#2a3442;
+    --text:#eef3f7; --muted:#93a1b0; --red:#ff4d4d; --yellow:#ffc93c; --green:#2ee66b;
+    --accent:#7ee0c2;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  [hidden]{display:none !important;}
+  button{touch-action:manipulation;}
+  body{background:var(--bg); color:var(--text); font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif; line-height:1.6; min-height:100vh;}
+  .wrap{max-width:640px; margin:0 auto; padding:24px 18px 48px;}
+  header{text-align:center; padding:12px 0 4px;}
+  h1{font-size:clamp(26px,6vw,36px); letter-spacing:.03em;}
+  h1 .lamp{display:inline-block; width:.62em; height:.62em; border-radius:50%; vertical-align:-.02em; margin:0 .06em;}
+  .lamp.r{background:var(--red); box-shadow:0 0 12px var(--red);}
+  .lamp.y{background:var(--yellow); box-shadow:0 0 12px var(--yellow);}
+  .lamp.g{background:var(--green); box-shadow:0 0 12px var(--green);}
+  .catch{color:var(--accent); font-size:15px; margin-top:6px; letter-spacing:.04em;}
+  .sub{color:var(--muted); font-size:13px; margin-top:4px;}
+  section.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; margin-top:18px;}
+  h2{font-size:15px; color:var(--muted); letter-spacing:.08em; margin-bottom:12px; font-weight:600;}
+  .choices{display:flex; flex-wrap:wrap; gap:8px;}
+  .choice{flex:1 1 auto; min-width:96px; background:var(--surface2); border:2px solid var(--border); color:var(--text); border-radius:12px; padding:12px 10px; font-size:15px; font-weight:bold; cursor:pointer; text-align:center; font-family:inherit;}
+  .choice small{display:block; font-size:12px; color:var(--muted); font-weight:normal; margin-top:2px;}
+  .choice[aria-pressed="true"]{border-color:var(--accent); background:#17352c;}
+  .choice.trial{border-style:dashed;}
+  .vol-row2{display:flex; align-items:center; gap:12px; margin-top:14px;}
+  .vol-row2 label{font-size:14px; color:var(--muted); white-space:nowrap;}
+  .vol-row2 input[type="range"]{flex:1; accent-color:var(--accent);}
+  .vol-row2 output{font-size:14px; min-width:3em; text-align:right;}
+  .bigbtn{display:block; width:100%; background:var(--green); color:#06210f; border:none; border-radius:14px; padding:16px; font-size:18px; font-weight:bold; cursor:pointer; font-family:inherit; margin-top:18px;}
+  .bigbtn:disabled{opacity:.45; cursor:default;}
+  .ghostbtn{display:block; width:100%; background:transparent; color:var(--muted); border:1px solid var(--border); border-radius:12px; padding:10px; font-size:14px; cursor:pointer; font-family:inherit; margin-top:10px;}
+  /* session */
+  .signal{display:flex; gap:18px; align-items:center; justify-content:center; margin-top:8px;}
+  .pole{background:#0a0d11; border:2px solid var(--border); border-radius:18px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;}
+  .pole .bulb{width:44px; height:44px; border-radius:50%; background:#222b36; transition:background .3s, box-shadow .3s;}
+  .pole .bulb.on-r{background:var(--red); box-shadow:0 0 26px var(--red);}
+  .pole .bulb.on-y{background:var(--yellow); box-shadow:0 0 26px var(--yellow);}
+  .pole .bulb.on-g{background:var(--green); box-shadow:0 0 26px var(--green);}
+  .count{font-size:clamp(56px,16vw,84px); font-weight:bold; line-height:1; font-variant-numeric:tabular-nums; min-width:2.2em; text-align:center;}
+  .count small{display:block; font-size:13px; color:var(--muted); font-weight:normal; letter-spacing:.1em; margin-top:6px;}
+  .breath-zone{position:relative; height:240px; display:flex; align-items:center; justify-content:center; margin-top:14px;}
+  .breath-ring{position:absolute; border:2px solid var(--accent); border-radius:50%; opacity:.35; will-change:transform;}
+  .breath-circle{width:150px; height:150px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #9ff0d4, #2fae8a 60%, #1c7a5e); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; will-change:transform; box-shadow:0 0 40px rgba(126,224,194,.35);}
+  .breath-circle.finale{animation:finalePulse 1.2s ease-out;}
+  @keyframes finalePulse{
+    0%{box-shadow:0 0 40px rgba(126,224,194,.35);}
+    50%{box-shadow:0 0 90px rgba(46,230,107,.8);}
+    100%{box-shadow:0 0 40px rgba(126,224,194,.35);}
+  }
+  .breath-circle .phase{font-size:20px; font-weight:bold;}
+  .breath-circle .breath-count{font-size:12px; color:#d8fff2; margin-top:2px;}
+  .listen{margin-top:6px; text-align:center; color:var(--muted); font-size:14px;}
+  .listen b{color:var(--accent);}
+  .scene-line{margin-top:8px; text-align:center; color:var(--muted); font-size:13px;}
+  .progress{height:8px; background:var(--surface2); border-radius:99px; margin-top:16px; overflow:hidden;}
+  .progress > div{height:100%; background:var(--green); width:0%; transition:width .2s linear;}
+  .session-meta{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-top:10px;}
+  .vol-row{display:flex; gap:8px; margin-top:14px;}
+  .vol-row button{flex:1; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:9px; font-size:14px; cursor:pointer; font-family:inherit;}
+  /* end */
+  .end-flood{position:fixed; inset:0; background:radial-gradient(circle at 50% 40%, rgba(46,230,107,.28), rgba(46,230,107,.05) 60%, transparent); pointer-events:none; z-index:0;}
+  .end-card{position:relative; z-index:1; text-align:center;}
+  .end-card h2{font-size:26px; color:var(--text); letter-spacing:.02em; margin-bottom:6px;}
+  .change{font-size:17px; margin:10px 0;}
+  .feel-chip{display:inline-block; padding:4px 12px; border-radius:99px; border:1px solid; font-weight:bold; font-size:15px;}
+  .feel-arrow{font-weight:bold; margin:0 6px; color:var(--muted);}
+  .feel-msg{margin-top:10px; font-size:16px; color:var(--accent); font-weight:bold;}
+  .end-card .note{color:var(--muted); font-size:14px;}
+  /* records */
+  .stats{display:flex; gap:12px; flex-wrap:wrap;}
+  .stat{flex:1; min-width:120px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center;}
+  .stat b{display:block; font-size:24px; color:var(--accent);}
+  .stat span{font-size:12px; color:var(--muted);}
+  .calendar{display:flex; gap:6px; flex-wrap:wrap; margin-top:12px;}
+  .day{width:34px; text-align:center; font-size:10px; color:var(--muted);}
+  .day .dot{width:22px; height:22px; border-radius:50%; background:#222b36; margin:0 auto 3px; border:2px solid var(--border);}
+  .day.lit .dot{background:var(--green); box-shadow:0 0 10px var(--green); border-color:var(--green);}
+  .day.today .dot{outline:2px solid var(--accent); outline-offset:2px;}
+  .hint{font-size:12px; color:var(--muted); margin-top:12px; text-align:center;}
+  .voice-label{display:flex; align-items:center; gap:8px; margin-top:14px; font-size:14px; cursor:pointer;}
+  .voice-label input{width:18px; height:18px; accent-color:var(--accent);}
+  .safety{font-size:12px; color:var(--muted); margin-top:12px; text-align:center; border-top:1px dashed var(--border); padding-top:10px;}
+  .quickbtn{display:block; width:100%; background:#17352c; color:var(--accent); border:2px solid var(--accent); border-radius:14px; padding:14px; font-size:16px; font-weight:bold; cursor:pointer; font-family:inherit; margin-top:18px;}
+  .mic-meter{margin-top:14px; text-align:center;}
+  .mic-meter .bar-wrap{height:10px; background:var(--surface2); border-radius:99px; overflow:hidden; margin-top:6px;}
+  .mic-meter .bar{height:100%; width:0%; background:var(--accent); transition:width .1s linear;}
+  .mic-meter span{font-size:12px; color:var(--muted);}
+  .end-flash{position:fixed; inset:0; background:radial-gradient(circle at 50% 40%, rgba(46,230,107,.5), rgba(46,230,107,.12) 60%, transparent); pointer-events:none; z-index:2; opacity:0;}
+  .end-flash.play{animation:flashGreen 1.6s ease-out;}
+  @keyframes flashGreen{ 0%{opacity:.9;} 100%{opacity:0;} }
+  footer{margin-top:28px; text-align:center; color:var(--muted); font-size:12px;}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <h1><span class="lamp r"></span><span class="lamp y"></span><span class="lamp g"></span> 信号待ち休憩所</h1>
+    <p class="catch">赤信号を、ひと休みに。</p>
+    <p class="sub">待つ時間は、街がくれた強制的な一息。青になるまで、自分に戻ろう。</p>
+  </header>
+
+  <!-- ===== スタート画面 ===== -->
+  <div id="screen-start">
+    <button class="quickbtn" id="btn-quick" hidden>前回と同じ条件ですぐ休む</button>
+    <section class="card">
+      <h2>どこで待つ？</h2>
+      <div class="choices" id="scene-choices" role="group" aria-label="待ちシーン">
+        <button class="choice" data-scene="信号待ち" data-sec="60" data-sound="wind" aria-pressed="true">信号待ち<small>いつもの交差点で</small></button>
+        <button class="choice" data-scene="電車待ち" data-sec="90" data-sound="rain" aria-pressed="false">電車待ち<small>ホームのベンチで</small></button>
+        <button class="choice" data-scene="エレベーター待ち" data-sec="30" data-sound="bird" aria-pressed="false">エレベーター待ち<small>ビルのロビーで</small></button>
+        <button class="choice" data-scene="レジ待ち" data-sec="60" data-sound="wind" aria-pressed="false">レジ待ち<small>並びながら</small></button>
+      </div>
+      <p class="hint" id="scene-note"></p>
+    </section>
+
+    <section class="card">
+      <h2>どれくらい休む？</h2>
+      <div class="choices" id="time-choices" role="group" aria-label="待ち時間">
+        <button class="choice trial" data-sec="15" aria-pressed="false">15秒<small>おためし</small></button>
+        <button class="choice" data-sec="30" aria-pressed="false">30秒<small>ひと呼吸×3</small></button>
+        <button class="choice" data-sec="60" aria-pressed="true">60秒<small>しっかり休む</small></button>
+        <button class="choice" data-sec="90" aria-pressed="false">90秒<small>たっぷり休む</small></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>耳をすます音は？</h2>
+      <div class="choices" id="sound-choices" role="group" aria-label="環境音">
+        <button class="choice" data-sound="wind" aria-pressed="true">風の音<small>さらさら、と</small></button>
+        <button class="choice" data-sound="rain" aria-pressed="false">雨の音<small>しとしと、と</small></button>
+        <button class="choice" data-sound="bird" aria-pressed="false">鳥の声<small>遠くで、ちゅん</small></button>
+        <button class="choice" data-sound="mic" aria-pressed="false">街の音<small>マイクで聴く</small></button>
+        <button class="choice" data-sound="none" aria-pressed="false">音なし<small>静かに呼吸だけ</small></button>
+      </div>
+      <div class="vol-row2">
+        <label for="vol-range">音量</label>
+        <input type="range" id="vol-range" min="0" max="100" value="50">
+        <output id="vol-out" for="vol-range">50%</output>
+      </div>
+      <label class="voice-label"><input type="checkbox" id="voice-guide"> 声で案内する（画面を見なくても休める）</label>
+    </section>
+
+    <section class="card">
+      <h2>いまの気持ちは？（あとで変化を見ます）</h2>
+      <div class="choices" id="feel-before" role="group" aria-label="休憩前の気持ち">
+        <button class="choice" data-feel="0" aria-pressed="false">つかれている</button>
+        <button class="choice" data-feel="1" aria-pressed="true">ふつう</button>
+        <button class="choice" data-feel="2" aria-pressed="false">元気</button>
+      </div>
+      <button class="bigbtn" id="btn-start">休憩をはじめる</button>
+      <p class="hint">音は「休憩をはじめる」を押したあとに流れます。音なしでも、最後まで遊べます。</p>
+      <p class="safety">※ 実際の信号の周期とは連動しません。周囲の安全を優先し、歩きながら使わないでください。</p>
+    </section>
+
+    <section class="card" id="records-card">
+      <h2>あなたの休憩の記録</h2>
+      <div class="stats">
+        <div class="stat"><b id="stat-today">0分0秒</b><span>今日の休憩</span></div>
+        <div class="stat"><b id="stat-streak">0日</b><span>連続した日数</span></div>
+        <div class="stat"><b id="stat-total">0回</b><span>これまでの休憩</span></div>
+      </div>
+      <div class="calendar" id="calendar"></div>
+      <p class="hint">信号のランプが1日ずつ灯ります。休んだ日は緑に光ります。</p>
+    </section>
+  </div>
+
+  <!-- ===== 休憩中 ===== -->
+  <div id="screen-session" hidden>
+    <section class="card">
+      <div class="signal">
+        <div class="pole" aria-label="信号">
+          <div class="bulb" id="bulb-r"></div>
+          <div class="bulb" id="bulb-y"></div>
+          <div class="bulb" id="bulb-g"></div>
+        </div>
+        <div class="count"><span id="count-num">60</span><small>あと <span id="count-sec">60</span> 秒で青</small></div>
+      </div>
+      <div class="breath-zone">
+        <div class="breath-ring" id="ring1" style="width:190px;height:190px;"></div>
+        <div class="breath-ring" id="ring2" style="width:230px;height:230px;"></div>
+        <div class="breath-circle" id="breath-circle">
+          <div class="phase" id="breath-phase">吸って…</div>
+          <div class="breath-count" id="breath-count">1呼吸め</div>
+        </div>
+      </div>
+      <p class="listen" id="listen-text"><b>風の音</b>に耳をすませて。音の奥の、街の気配を聴いてみて。</p>
+      <p class="scene-line" id="scene-line"></p>
+      <div class="mic-meter" id="mic-meter" hidden>
+        <span>いまの街の音を聴いています</span>
+        <div class="bar-wrap"><div class="bar" id="mic-meter-bar"></div></div>
+      </div>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <div class="session-meta"><span id="session-scene">信号待ち</span><span id="session-breaths">呼吸 0回</span></div>
+      <div class="vol-row">
+        <button id="btn-mute" type="button">音を消す</button>
+        <button id="btn-stop" type="button">やめる（記録なし）</button>
+      </div>
+      <p class="safety">周囲の安全を優先して。歩きながら使わないで。</p>
+    </section>
+  </div>
+
+  <!-- ===== 終了画面 ===== -->
+  <div id="screen-end" hidden>
+    <div class="end-flood"></div>
+    <div class="end-flash" id="end-flash"></div>
+    <section class="card end-card">
+      <h2>青になりました</h2>
+      <p style="font-size:19px; font-weight:bold;">おつかれさま、いってらっしゃい。</p>
+      <p class="note" id="end-summary">60秒の休憩・8呼吸</p>
+      <p class="note" id="end-short-note" hidden>15秒でも、ちゃんと一息つけたね。</p>
+      <h2 style="margin-top:18px;">いまの気持ちは？</h2>
+      <div class="choices" id="feel-after" role="group" aria-label="休憩後の気持ち">
+        <button class="choice" data-feel="0" aria-pressed="false">つかれている</button>
+        <button class="choice" data-feel="1" aria-pressed="false">ふつう</button>
+        <button class="choice" data-feel="2" aria-pressed="false">元気</button>
+      </div>
+      <div class="change" id="feel-change"></div>
+      <p class="note" id="end-record-note"></p>
+      <button class="bigbtn" id="btn-again">もう一度休む</button>
+      <button class="ghostbtn" id="btn-home">はじめに戻る</button>
+    </section>
+    <section class="card" id="end-records">
+      <h2>あなたの休憩の記録</h2>
+      <div class="stats">
+        <div class="stat"><b id="stat-today-2">0分0秒</b><span>今日の休憩</span></div>
+        <div class="stat"><b id="stat-streak-2">0日</b><span>連続した日数</span></div>
+        <div class="stat"><b id="stat-total-2">0回</b><span>これまでの休憩</span></div>
+      </div>
+      <div class="calendar" id="calendar-2"></div>
+    </section>
+  </div>
+
+  <footer>信号待ち休憩所 — 止まる時間にも、意味がある。</footer>
+</div>
+
+<script>
+"use strict";
+/* ============ 状態 ============ */
+const KEY = "shingo-kyukeijo-log-v1";
+const KEY_SETTINGS = "shingo-kyukeijo-settings-v1";
+const FEEL_LABEL = ["つかれている", "ふつう", "元気"];
+const FEEL_COLOR = ["#ff8a8a", "#c9d4de", "#7ee0c2"];
+const SOUND_LABEL = { wind:"風の音", rain:"雨の音", bird:"鳥の声", mic:"街の音", none:"音なし" };
+const SOUND_HINT = {
+  wind: "風の音に耳をすませて。音の奥の、街の気配を聴いてみて。",
+  rain: "雨の音に耳をすませて。しとしと、という音の粒を数えてみて。",
+  bird: "鳥の声に耳をすませて。遠くで鳴く声が聞こえたら、もう休めている。",
+  mic: "街の音に耳をすませて。いま目の前にある音を、そのまま聴いてみて。",
+  none: "静かに、呼吸だけ。自分の息の音に耳をすませて。"
+};
+const SCENE_LINE = {
+  "信号待ち": "交差点のざわめきの奥で、自分の呼吸だけを聴いてみて。",
+  "電車待ち": "ホームのアナウンスの余韻に、呼吸を重ねてみて。",
+  "エレベーター待ち": "ビルの静けさの中で、ひと呼吸だけ自分のものに。",
+  "レジ待ち": "並ぶ列のざわめきを、少しだけ遠ざけてみて。"
+};
+let sel = { scene:"信号待ち", sec:60, sound:"wind", feelBefore:1, voice:false };
+let session = null; // {startMs, endMs, totalSec, cycleSec, raf, finishing, finishTimer}
+let audio = null;   // {ctx, master, noiseSrc, birdTimer, lfo, stopping}
+let sharedCtx = null;
+let muted = false;
+let masterBase = 0.14;
+let wakeLock = null;
+let pendingRec = null; // {sec, feelBefore} — 終了画面で気持ちを選ぶための参照
+
+/* ============ ユーティリティ ============ */
+const $ = (id) => document.getElementById(id);
+function todayStr(d){ const t = d || new Date(); return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); }
+function loadLog(){
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(v) ? v : [];
+  } catch(e){ return []; }
+}
+function saveLog(log){
+  try { localStorage.setItem(KEY, JSON.stringify(log)); return true; }
+  catch(e){ return false; }
+}
+function fmtSec(s){ const m = Math.floor(s/60); const r = s % 60; return m > 0 ? m+"分"+r+"秒" : r+"秒"; }
+
+/* 前回の設定を覚えて、ワンタップで始められるようにする */
+function saveSettings(){
+  try{
+    localStorage.setItem(KEY_SETTINGS, JSON.stringify({
+      scene: sel.scene, sec: sel.sec, sound: sel.sound, voice: sel.voice,
+      feelBefore: sel.feelBefore,
+      vol: Number($("vol-range").value)
+    }));
+  }catch(e){}
+}
+function loadSettings(){
+  try{
+    const v = JSON.parse(localStorage.getItem(KEY_SETTINGS));
+    return v && typeof v === "object" ? v : null;
+  }catch(e){ return null; }
+}
+function applySettings(s){
+  if(!s) return;
+  if(typeof s.scene === "string") sel.scene = s.scene;
+  if(typeof s.sec === "number" && [15,30,60,90].includes(s.sec)) sel.sec = s.sec;
+  if(typeof s.sound === "string" && SOUND_LABEL[s.sound]) sel.sound = s.sound;
+  if(typeof s.voice === "boolean") sel.voice = s.voice;
+  if(typeof s.feelBefore === "number" && [0,1,2].includes(s.feelBefore)) sel.feelBefore = s.feelBefore;
+  setChoice("scene-choices", "scene", sel.scene);
+  setChoice("time-choices", "sec", sel.sec);
+  setChoice("sound-choices", "sound", sel.sound);
+  setChoice("feel-before", "feel", sel.feelBefore);
+  $("voice-guide").checked = sel.voice;
+  if(typeof s.vol === "number"){
+    $("vol-range").value = s.vol;
+    $("vol-out").textContent = s.vol + "%";
+    masterBase = 0.28 * s.vol / 100;
+  }
+}
+
+/* ============ 選択UI ============ */
+function bindChoices(id, key, cb){
+  const box = $(id);
+  box.addEventListener("click", (ev)=>{
+    const btn = ev.target.closest("button[data-"+key+"]");
+    if(!btn) return;
+    box.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true");
+    cb(btn);
+  });
+}
+bindChoices("scene-choices", "scene", (btn)=>{
+  sel.scene = btn.dataset.scene;
+  // シーンのプリセットに合わせて時間と音も寄せる（ユーザーはあとで変えられる）
+  setChoice("time-choices", "sec", btn.dataset.sec);
+  sel.sec = Number(btn.dataset.sec);
+  setChoice("sound-choices", "sound", btn.dataset.sound);
+  sel.sound = btn.dataset.sound;
+  $("scene-note").textContent = "時間と音を「" + sel.scene + "」に合わせました。あとで変えられます。";
+});
+bindChoices("time-choices", "sec", (btn)=>{ sel.sec = Number(btn.dataset.sec); $("scene-note").textContent = ""; });
+bindChoices("sound-choices", "sound", (btn)=>{ sel.sound = btn.dataset.sound; $("scene-note").textContent = ""; });
+bindChoices("feel-before", "feel", (btn)=>{ sel.feelBefore = Number(btn.dataset.feel); });
+$("voice-guide").addEventListener("change", (ev)=>{ sel.voice = ev.target.checked; });
+function setChoice(boxId, key, val){
+  document.querySelectorAll("#"+boxId+" button").forEach(b=>{
+    b.setAttribute("aria-pressed", String(b.dataset[key] === String(val)));
+  });
+}
+/* 音量スライダー */
+$("vol-range").addEventListener("input", (ev)=>{
+  const v = Number(ev.target.value);
+  $("vol-out").textContent = v + "%";
+  masterBase = 0.28 * v / 100;
+  if(audio && audio.master && !muted){
+    audio.master.gain.setTargetAtTime(masterBase, audio.ctx.currentTime, 0.08);
+  }
+});
+
+/* ============ 記録の表示 ============ */
+function calcStats(log){
+  const today = todayStr();
+  let todaySec = 0, total = log.length;
+  const days = new Set();
+  log.forEach(r=>{ if(r.date === today) todaySec += r.sec; days.add(r.date); });
+  // 連続日数: 今日または昨日からさかのぼって連続している日数
+  let streak = 0; const d = new Date();
+  if(!days.has(todayStr(d))) d.setDate(d.getDate()-1);
+  while(days.has(todayStr(d))){ streak++; d.setDate(d.getDate()-1); }
+  return { todaySec, total, streak, days };
+}
+function renderRecords(){
+  const log = loadLog();
+  const st = calcStats(log);
+  [["stat-today","stat-streak","stat-total"],["stat-today-2","stat-streak-2","stat-total-2"]].forEach(ids=>{
+    $(ids[0]).textContent = fmtSec(st.todaySec);
+    $(ids[1]).textContent = st.streak + "日";
+    $(ids[2]).textContent = st.total + "回";
+  });
+  // 直近14日のランプカレンダー
+  ["calendar","calendar-2"].forEach(cid=>{
+    const cal = $(cid); cal.innerHTML = "";
+    const now = new Date();
+    for(let i=13; i>=0; i--){
+      const d = new Date(now); d.setDate(now.getDate()-i);
+      const ds = todayStr(d);
+      const div = document.createElement("div");
+      div.className = "day" + (st.days.has(ds) ? " lit" : "") + (i===0 ? " today" : "");
+      const dot = document.createElement("div"); dot.className = "dot";
+      const lab = document.createElement("div"); lab.textContent = (d.getMonth()+1)+"/"+d.getDate();
+      div.appendChild(dot); div.appendChild(lab); cal.appendChild(div);
+    }
+  });
+}
+
+/* ============ 環境音（Web Audio 合成・AudioContextを使い回す） ============ */
+function ensureCtx(){
+  if(!sharedCtx){
+    try{ sharedCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ sharedCtx = null; }
+  }
+  if(sharedCtx && sharedCtx.state === "suspended") sharedCtx.resume();
+  return sharedCtx;
+}
+function makeNoiseBuffer(ctx){
+  const len = ctx.sampleRate * 2;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const ch = buf.getChannelData(0);
+  for(let i=0;i<len;i++) ch[i] = Math.random()*2-1;
+  return buf;
+}
+function startSound(kind){
+  stopSound();
+  $("mic-meter").hidden = true;
+  if(kind === "none"){ ensureCtx(); return; } // チャイム用にctxだけ作る
+  const ctx = ensureCtx();
+  if(!ctx) return;
+  // 街の音（マイク）: 実際の街の音を拾って可視化する。再生はしない。
+  if(kind === "mic"){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      $("listen-text").innerHTML = "<b>街の音</b>はこの端末では使えません。風の音で休みます。";
+      startSound("wind");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then((stream)=>{
+      if(!session) { stream.getTracks().forEach(t=>t.stop()); return; }
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+      audio = { ctx, master: null, analyser, stream, birdTimer: null, stopping: false };
+      $("mic-meter").hidden = false;
+    }).catch(()=>{
+      if(!session) return;
+      $("listen-text").innerHTML = "<b>街の音</b>はマイクが使えないため、風の音で休みます。";
+      startSound("wind");
+    });
+    return;
+  }
+  try{
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(muted ? 0 : masterBase, ctx.currentTime + 1.0); // フェードイン
+    master.connect(ctx.destination);
+    audio = { ctx, master, birdTimer:null, stopping:false };
+    if(kind === "wind" || kind === "rain"){
+      const src = ctx.createBufferSource();
+      src.buffer = makeNoiseBuffer(ctx); src.loop = true;
+      const filt = ctx.createBiquadFilter();
+      if(kind === "wind"){ filt.type = "lowpass"; filt.frequency.value = 420; }
+      else { filt.type = "bandpass"; filt.frequency.value = 1800; filt.Q.value = 0.6; }
+      const g = ctx.createGain(); g.gain.value = kind === "wind" ? 0.9 : 0.55;
+      src.connect(filt); filt.connect(g); g.connect(master); src.start();
+      audio.noiseSrc = src;
+      // 風はゆっくりうねる
+      if(kind === "wind"){
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09;
+        const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.35;
+        lfo.connect(lfoGain); lfoGain.connect(g.gain); lfo.start();
+        audio.lfo = lfo;
+      }
+    }
+    if(kind === "bird"){
+      // 遠くの風のベッド＋不定期のさえずり
+      const src = ctx.createBufferSource();
+      src.buffer = makeNoiseBuffer(ctx); src.loop = true;
+      const filt = ctx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 300;
+      const g = ctx.createGain(); g.gain.value = 0.35;
+      src.connect(filt); filt.connect(g); g.connect(master); src.start();
+      audio.noiseSrc = src;
+      const chirp = ()=>{
+        if(!audio) return;
+        const t0 = ctx.currentTime + 0.05;
+        const o = ctx.createOscillator(); o.type = "sine";
+        const og = ctx.createGain();
+        const f0 = 2300 + Math.random()*900;
+        o.frequency.setValueAtTime(f0, t0);
+        o.frequency.exponentialRampToValueAtTime(f0*1.35, t0+0.09);
+        o.frequency.exponentialRampToValueAtTime(f0*0.9, t0+0.2);
+        og.gain.setValueAtTime(0, t0);
+        og.gain.linearRampToValueAtTime(0.5, t0+0.04);
+        og.gain.exponentialRampToValueAtTime(0.001, t0+0.28);
+        o.connect(og); og.connect(master);
+        o.start(t0); o.stop(t0+0.3);
+        audio.birdTimer = setTimeout(chirp, 1800 + Math.random()*3200);
+      };
+      audio.birdTimer = setTimeout(chirp, 600);
+    }
+  }catch(e){ audio = null; }
+}
+function stopSound(){
+  if(!audio || audio.stopping) return;
+  audio.stopping = true;
+  const a = audio;
+  try{
+    if(a.birdTimer) clearTimeout(a.birdTimer);
+    if(a.stream) a.stream.getTracks().forEach(t=>t.stop());
+    if(a.master){
+      // プチッと鳴らないようフェードアウトしてから止める
+      a.master.gain.setTargetAtTime(0, a.ctx.currentTime, 0.08);
+    }
+    setTimeout(()=>{
+      try{
+        if(a.lfo) a.lfo.stop();
+        if(a.noiseSrc) a.noiseSrc.stop();
+        if(a.master) a.master.disconnect();
+      }catch(e){}
+      if(audio === a) audio = null;
+    }, 250);
+  }catch(e){ audio = null; }
+  $("mic-meter").hidden = true;
+}
+function playChime(){
+  if(muted) return; // ミュート中はチャイムも鳴らさない
+  const ctx = ensureCtx();
+  if(!ctx) return;
+  const level = Math.min(0.3, masterBase * 1.6); // 音量スライダーに連動させる
+  if(level <= 0) return;
+  try{
+    const notes = [523.25, 659.25, 783.99]; // C5 E5 G5
+    notes.forEach((f, i)=>{
+      const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = f;
+      const g = ctx.createGain();
+      const t0 = ctx.currentTime + i*0.12;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(level, t0+0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t0+1.1);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0+1.2);
+    });
+  }catch(e){}
+}
+/* 音声ガイド（画面を見なくても休める） */
+function speak(text){
+  try{
+    if(!sel.voice || !("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP"; u.rate = 1.0;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function stopVoice(){ try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){} }
+
+/* ============ 休憩セッション ============ */
+function cycleSecFor(total){
+  // 呼吸が途中で終わらないよう、totalを呼吸回数で割り切れるサイクルにする
+  if(total >= 32) return total / Math.round(total / 8); // 60秒→7.5秒×8回、90秒→約8.18秒×11回
+  if(total >= 25) return total / 5; // 30秒→6秒×5回
+  return total / 2; // 15秒→7.5秒×2回（5秒×3回では速すぎるため）
+}
+async function requestWakeLock(){
+  try{ if(navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen"); }catch(e){}
+}
+function releaseWakeLock(){
+  try{ if(wakeLock) wakeLock.release(); }catch(e){}
+  wakeLock = null;
+}
+function startSession(){
+  const total = sel.sec;
+  const now = performance.now();
+  ensureCtx(); // クリックのタイミングでAudioContextを作る（iOSの自動再生制限対策）
+  muted = false;
+  pendingRec = null;
+  session = {
+    startMs: now, endMs: now + total*1000, totalSec: total,
+    cycleSec: cycleSecFor(total),
+    scene: sel.scene, sound: sel.sound, feelBefore: sel.feelBefore,
+    raf: 0, finishing: false, finishTimer: 0, lastSpoken: ""
+  };
+  $("screen-start").hidden = true;
+  $("screen-end").hidden = true;
+  $("screen-session").hidden = false;
+  $("session-scene").textContent = sel.scene + " ・ " + total + "秒の休憩";
+  if(sel.sound === "none"){
+    $("listen-text").textContent = SOUND_HINT.none;
+  } else {
+    $("listen-text").innerHTML = "<b>" + SOUND_LABEL[sel.sound] + "</b>" + SOUND_HINT[sel.sound].slice(SOUND_LABEL[sel.sound].length);
+  }
+  $("scene-line").textContent = SCENE_LINE[sel.scene] || "";
+  $("btn-mute").textContent = "音を消す";
+  $("breath-circle").classList.remove("finale");
+  startSound(sel.sound);
+  requestWakeLock();
+  saveSettings(); // 次回ワンタップで始められるよう設定を覚える
+  window.scrollTo(0, 0);
+  speak("休憩をはじめます。吸って");
+  session.lastSpoken = "in";
+  tick();
+}
+function setBulb(which){
+  $("bulb-r").className = "bulb" + (which === "r" ? " on-r" : "");
+  $("bulb-y").className = "bulb" + (which === "y" ? " on-y" : "");
+  $("bulb-g").className = "bulb" + (which === "g" ? " on-g" : "");
+}
+function tick(){
+  if(!session) return;
+  const now = performance.now();
+  const remainMs = session.endMs - now;
+  const remain = Math.max(0, remainMs / 1000);
+  const elapsed = (now - session.startMs) / 1000;
+  // カウントダウン（数字とプログレスバーも信号色に連動させる）
+  $("count-num").textContent = Math.ceil(remain);
+  $("count-sec").textContent = Math.ceil(remain);
+  $("progress-bar").style.width = Math.min(100, (elapsed / session.totalSec) * 100) + "%";
+  const sigColor = remain <= 0 ? "#2ee66b" : remain <= 3 ? "#ffc93c" : "#ff4d4d";
+  $("count-num").style.color = sigColor;
+  $("progress-bar").style.background = sigColor;
+  // マイクモード: 街の音の大きさをメーターに表示する
+  if(audio && audio.analyser){
+    const buf = new Uint8Array(audio.analyser.fftSize);
+    audio.analyser.getByteTimeDomainData(buf);
+    let sum = 0;
+    for(let i=0;i<buf.length;i++){ const v = (buf[i]-128)/128; sum += v*v; }
+    const rms = Math.sqrt(sum / buf.length);
+    $("mic-meter-bar").style.width = Math.min(100, rms * 420) + "%";
+  }
+  // 信号の色: 残り3秒で黄、0で青（緑）
+  if(remain <= 0){
+    // 青を1.2秒見せてから終了画面へ（同じフレームで切り替わると青が見えない）
+    if(!session.finishing){
+      session.finishing = true;
+      setBulb("g");
+      $("breath-phase").textContent = "青です";
+      $("breath-circle").classList.add("finale");
+      stopSound();
+      if(session.lastSpoken !== "green"){ session.lastSpoken = "green"; speak("青になりました"); }
+      session.finishTimer = setTimeout(finishSession, 1200);
+    }
+    return;
+  }
+  else if(remain <= 3){
+    // 黄信号＝最後の吐き出し。青に変わる瞬間に吐ききる（呼吸と信号色の同期）
+    setBulb("y");
+    const k = remain / 3; // 1→0
+    $("breath-circle").style.transform = "scale(" + (0.72 + 0.43*k).toFixed(3) + ")";
+    $("breath-phase").textContent = "大きく吐いて…";
+    $("breath-count").textContent = Math.round(session.totalSec / session.cycleSec) + "呼吸め";
+    if(session.lastSpoken !== "final"){ session.lastSpoken = "final"; speak("大きく吐いて"); }
+    session.raf = requestAnimationFrame(tick);
+    return;
+  }
+  else { setBulb("r"); }
+  // 呼吸: サイクル内の位相で吸う/吐く
+  const cyc = session.cycleSec;
+  const phase = (elapsed % cyc) / cyc; // 0〜1
+  const breathIdx = Math.floor(elapsed / cyc) + 1;
+  const totalBreaths = Math.round(session.totalSec / cyc);
+  const inhaling = phase < 0.5;
+  const p = inhaling ? phase / 0.5 : (phase - 0.5) / 0.5;
+  const ease = p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p+2, 2)/2;
+  const scale = inhaling ? 0.72 + 0.43*ease : 1.15 - 0.43*ease;
+  $("breath-circle").style.transform = "scale(" + scale.toFixed(3) + ")";
+  $("breath-phase").textContent = inhaling ? "吸って…" : "吐いて…";
+  $("breath-count").textContent = breathIdx + "呼吸め";
+  // 呼吸が進むほど波紋が広がる
+  const ripple = 1 + Math.min(breathIdx, 12) * 0.05;
+  $("ring1").style.transform = "scale(" + ripple.toFixed(3) + ")";
+  $("ring2").style.transform = "scale(" + (ripple * 1.04).toFixed(3) + ")";
+  $("session-breaths").textContent = "呼吸 " + Math.min(breathIdx, totalBreaths) + "回め";
+  // 音声ガイド: 吸う・吐くの切り替わりで一度だけ声かけする
+  const spoken = inhaling ? "in" : "out";
+  if(session.lastSpoken !== spoken && session.lastSpoken !== "final"){
+    session.lastSpoken = spoken;
+    speak(inhaling ? "吸って" : "吐いて");
+  }
+  session.raf = requestAnimationFrame(tick);
+}
+function finishSession(){
+  if(!session) return;
+  cancelAnimationFrame(session.raf);
+  if(session.finishTimer) clearTimeout(session.finishTimer);
+  releaseWakeLock();
+  stopSound();
+  stopVoice();
+  playChime();
+  const breaths = Math.max(1, Math.round(session.totalSec / session.cycleSec));
+  const done = { sec: session.totalSec, breaths, scene: session.scene, feelBefore: session.feelBefore };
+  // 記録は気持ちの選択にかかわらず即保存する
+  const log = loadLog();
+  log.push({ date: todayStr(), sec: done.sec, breaths: done.breaths, scene: done.scene, before: done.feelBefore, after: null });
+  const saved = saveLog(log);
+  pendingRec = { sec: done.sec, feelBefore: done.feelBefore };
+  session = null;
+  $("screen-session").hidden = true;
+  $("screen-end").hidden = false;
+  $("end-summary").textContent = done.sec + "秒の休憩・" + done.breaths + "呼吸 ・ " + done.scene;
+  $("end-short-note").hidden = done.sec > 15; // 15秒でも一息つけたことを伝える
+  // 青の瞬間の解放演出: 画面全体に緑のフラッシュを一度だけ走らせる
+  const flash = $("end-flash");
+  flash.classList.remove("play");
+  void flash.offsetWidth;
+  flash.classList.add("play");
+  $("feel-change").innerHTML = "";
+  $("end-record-note").textContent = saved
+    ? "記録しました。気持ちを選ぶと、変化も残ります。"
+    : "記録を保存できませんでした（ブラウザの設定をご確認ください）。";
+  document.querySelectorAll("#feel-after button").forEach(b=>b.setAttribute("aria-pressed","false"));
+  renderRecords();
+  window.scrollTo(0, 0);
+}
+function cancelSession(){
+  if(!session) return;
+  cancelAnimationFrame(session.raf);
+  if(session.finishTimer) clearTimeout(session.finishTimer);
+  releaseWakeLock();
+  stopSound();
+  stopVoice();
+  session = null;
+  pendingRec = null;
+  $("screen-session").hidden = true;
+  $("screen-start").hidden = false;
+  renderRecords();
+}
+
+/* 気持ち（終了後）を選んだら、保存済みの記録に追記する（選び直し可） */
+function feelChip(v){
+  return '<span class="feel-chip" style="color:' + FEEL_COLOR[v] + ';border-color:' + FEEL_COLOR[v] + ';background:' + FEEL_COLOR[v] + '22">' + FEEL_LABEL[v] + '</span>';
+}
+$("feel-after").addEventListener("click", (ev)=>{
+  const btn = ev.target.closest("button[data-feel]");
+  if(!btn || !pendingRec) return;
+  document.querySelectorAll("#feel-after button").forEach(b=>b.setAttribute("aria-pressed","false"));
+  btn.setAttribute("aria-pressed","true");
+  const after = Number(btn.dataset.feel);
+  const p = pendingRec;
+  const log = loadLog();
+  // finishSession で保存済みの最新レコードに気持ちを追記する
+  const rec = log[log.length - 1];
+  if(rec && rec.date === todayStr() && rec.sec === p.sec) rec.after = after;
+  saveLog(log);
+  // 終了後の気持ちを、次回の「休憩前の気持ち」として引き継ぐ
+  sel.feelBefore = after;
+  document.querySelectorAll("#feel-before button").forEach(b=>{
+    b.setAttribute("aria-pressed", String(Number(b.dataset.feel) === after));
+  });
+  let msg;
+  if(after > p.feelBefore) msg = "少し軽くなったね。";
+  else if(after === p.feelBefore) msg = "休憩できたね。また今度、信号で会おう。";
+  else msg = "今日はそういう日もある。また今度、ゆっくり休もう。";
+  $("feel-change").innerHTML = feelChip(p.feelBefore) + '<span class="feel-arrow">→</span>' + feelChip(after) + '<div class="feel-msg">' + msg + '</div>';
+  $("end-record-note").textContent = "記録しました。今日の休憩はこれで " + fmtSec(calcStats(log).todaySec) + " です。";
+  renderRecords();
+});
+
+/* 画面復帰時に AudioContext を再開する */
+document.addEventListener("visibilitychange", ()=>{
+  if(!document.hidden && sharedCtx && sharedCtx.state === "suspended") sharedCtx.resume();
+});
+
+/* ============ ボタン ============ */
+$("btn-quick").addEventListener("click", ()=>{
+  if(session) return; // 再入ガード
+  startSession();
+});
+$("btn-start").addEventListener("click", ()=>{
+  if(session) return; // 再入ガード
+  startSession();
+});
+$("btn-stop").addEventListener("click", cancelSession);
+$("btn-mute").addEventListener("click", ()=>{
+  if(!session) return;
+  muted = !muted;
+  if(audio && audio.master) audio.master.gain.setTargetAtTime(muted ? 0 : masterBase, audio.ctx.currentTime, 0.08);
+  $("btn-mute").textContent = muted ? "音をつける" : "音を消す";
+});
+$("btn-again").addEventListener("click", ()=>{
+  // 同じ条件でもう一度休む
+  $("screen-end").hidden = true;
+  startSession();
+});
+$("btn-home").addEventListener("click", ()=>{
+  $("screen-end").hidden = true;
+  $("screen-start").hidden = false;
+  renderRecords();
+  window.scrollTo(0, 0);
+});
+
+/* ============ 初期表示 ============ */
+const _savedSettings = loadSettings();
+applySettings(_savedSettings);
+$("btn-quick").hidden = !_savedSettings;
+renderRecords();
+</script>
+</body>
+</html>
