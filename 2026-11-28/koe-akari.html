@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>こえあかり — あなたの声が、冬の街の灯りになる。</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #060d24; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif; color: #f4f1e8; }
+  #stage { position: fixed; inset: 0; display: block; touch-action: none; }
+
+  /* ---- HUD ---- */
+  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap;
+    align-items: center; gap: 8px 16px; padding: 12px 16px; pointer-events: none; z-index: 5;
+    background: linear-gradient(rgba(4,10,28,.72), rgba(4,10,28,0)); }
+  #hud h1 { font-size: 20px; letter-spacing: .14em; font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+  #hud h1 small { font-size: 11px; letter-spacing: .08em; opacity: .75; margin-left: 6px; font-weight: 400; }
+  .meter { display: flex; align-items: center; gap: 8px; font-size: 13px; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  .meter .bar { width: 110px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.16); overflow: hidden; }
+  .meter .bar i { display: block; height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, #ffb347, #ff7847); transition: width .08s linear; }
+  #voiceColor { width: 18px; height: 18px; border-radius: 50%; background: #555;
+    border: 2px solid rgba(255,255,255,.65); box-shadow: 0 0 10px rgba(255,255,255,.35); }
+  #temp { font-size: 15px; font-weight: 700; min-width: 74px; }
+  #progress { font-size: 13px; }
+  #progress b { font-size: 16px; color: #ffd98a; }
+  #hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5;
+    font-size: 13px; letter-spacing: .06em; text-align: center; pointer-events: none;
+    text-shadow: 0 1px 8px rgba(0,0,0,.8); opacity: .92; white-space: nowrap; }
+  #hint .key { display: inline-block; border: 1px solid rgba(255,255,255,.55); border-radius: 6px;
+    padding: 1px 7px; margin: 0 2px; font-size: 12px; background: rgba(255,255,255,.08); }
+  #hud[hidden], #tutor[hidden] { display: none; }
+
+  .btn { pointer-events: auto; cursor: pointer; border: none; border-radius: 99px;
+    padding: 10px 22px; font-size: 15px; font-weight: 700; letter-spacing: .05em;
+    color: #2a1a05; background: linear-gradient(180deg, #ffe9a8, #ffc46b);
+    box-shadow: 0 4px 18px rgba(255,190,90,.45), 0 2px 0 rgba(0,0,0,.25); }
+  .btn:hover { filter: brightness(1.07); }
+  .btn.ghost { color: #f4f1e8; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.5);
+    box-shadow: none; font-weight: 500; }
+  .btn.small { padding: 7px 16px; font-size: 13px; }
+
+  /* ---- start overlay ---- */
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 30%, rgba(20,34,74,.55), rgba(4,8,24,.88)); backdrop-filter: blur(2px); }
+  #start .card { text-align: center; max-width: 560px; padding: 28px 24px; }
+  #start .kicker { font-size: 12px; letter-spacing: .42em; opacity: .8; margin-bottom: 10px; }
+  #start h2 { font-size: clamp(42px, 9vw, 68px); letter-spacing: .12em; line-height: 1.05;
+    text-shadow: 0 0 34px rgba(255,196,107,.55); }
+  #start .copy { margin: 14px 0 6px; font-size: 17px; letter-spacing: .04em; }
+  #start .howto { margin: 0 auto 22px; font-size: 13.5px; line-height: 1.9; opacity: .88; text-align: left;
+    display: inline-block; }
+  #start .howto b { color: #ffd98a; }
+  #start .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  #start .note { margin-top: 16px; font-size: 11.5px; opacity: .6; line-height: 1.7; }
+
+  /* ---- finale overlay ---- */
+  #finale { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center;
+    pointer-events: none; }
+  #finale.show { display: flex; }
+  #finale .inner { text-align: center; animation: rise 1.2s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  #finale h2 { font-size: clamp(30px, 6.5vw, 52px); letter-spacing: .1em; color: #fff3cf;
+    text-shadow: 0 0 26px rgba(255,205,110,.9), 0 2px 14px rgba(0,0,0,.6); }
+  #finale p { margin-top: 10px; font-size: 15px; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+  #finale .row { margin-top: 20px; display: flex; gap: 12px; justify-content: center; pointer-events: auto; }
+
+  #tutor { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 7;
+    display: flex; align-items: center; gap: 12px; background: rgba(10,16,40,.88);
+    border: 1px solid rgba(255,217,138,.55); border-radius: 14px; padding: 10px 14px;
+    font-size: 13.5px; max-width: min(92vw, 560px); }
+  #finale .choir { color: #ffd98a; font-size: 14px; letter-spacing: .06em; }
+  #toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 8;
+    background: rgba(10,16,40,.85); border: 1px solid rgba(255,217,138,.5); color: #ffe9a8;
+    padding: 8px 16px; border-radius: 99px; font-size: 13px; display: none; white-space: nowrap; }
+  @media (max-width: 640px) {
+    #hud h1 { font-size: 16px; } #hud h1 small { display: none; }
+    .meter .bar { width: 70px; } #hint { font-size: 11px; bottom: 10px; }
+    #start .howto { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="hud" hidden>
+  <h1>こえあかり <small>KOE-AKARI</small></h1>
+  <div class="meter"><span>こえの温度</span><span id="temp">— ℃</span>
+    <span class="bar"><i id="tempBar"></i></span></div>
+  <div class="meter"><span>声の色</span><span id="voiceColor"></span><span id="pitchLabel">—</span></div>
+  <div id="progress">灯った窓 <b id="litCount">0</b> / <span id="totalCount">0</span></div>
+  <button class="btn ghost small" id="shotBtn" hidden>街の写真を保存</button>
+  <button class="btn ghost small" id="ghostBtn">みんなの声を呼ぶ</button>
+  <button class="btn ghost small" id="resetBtn">はじめから</button>
+</div>
+
+<div id="hint" hidden>声を出す・息を吹きかける → 窓が灯る ／ <span class="key">Space</span>長押しでも灯せる ／ 窓タップは少しだけ灯る ／ 大きな窓タップで合唱ゲージUP</div>
+<div id="tutor" hidden><span id="tutorText"></span><button class="btn ghost small" id="tutorSkip">スキップ</button></div>
+
+<div id="start">
+  <div class="card">
+    <div class="kicker">— 冬の夜の、ちいさなハッカソン —</div>
+    <h2>こえあかり</h2>
+    <p class="copy">あなたの声が、冬の街の灯りになる。</p>
+    <p class="howto">
+      ・<b>声を出す</b>と、音の大きさ＝光の強さで窓が灯ります<br>
+      ・<b>声の高さ</b>で灯りの色と場所が変わります（低い声は左・橙色、高い声は右・赤）<br>
+      ・<b>息を吹きかける</b>と、ろうそくのように灯りがゆらぎます<br>
+      ・すべての窓が灯ると、街じゅうが光るフィナーレが待っています
+    </p>
+    <div class="row">
+      <button class="btn" id="micBtn">マイクで はじめる</button>
+      <button class="btn ghost" id="noMicBtn">マイクなしで ためす</button>
+    </div>
+    <p class="note">マイクの音はこのブラウザの中だけで使い、どこにも送られません。<br>マイクが使えないときは Space キーの長押しやタップ（ゆっくり）でも灯せます。<br>Cキーで雑音の基準を測り直せます。</p>
+  </div>
+</div>
+
+<div id="finale">
+  <div class="inner">
+    <h2>街からの、ありがとう。</h2>
+    <p>あなたの声で、冬の街があたたかくなりました。</p>
+    <p class="choir">ひとりの声が、ひとつの窓を。みんなの声が、街を灯す。</p>
+    <p id="bestTime"></p>
+    <div class="row">
+      <button class="btn" id="shotBtn2">街の写真を保存する</button>
+      <button class="btn ghost" id="againBtn">もう一度 灯す</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   こえあかり KOE-AKARI
+   声（音量・ピッチ・息）を光に変えて冬の街を灯す。
+   入力は input(level, hue) に抽象化：マイク／キー／ポインタ共通。
+   ========================================================= */
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d", { preserveDrawingBuffer: true });
+const $ = id => document.getElementById(id);
+const hud = $("hud"), hint = $("hint"), toast = $("toast");
+
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  layoutTown();
+}
+window.addEventListener("resize", resize);
+
+/* ---------- 街のレイアウト ---------- */
+const houses = [];      // {x,y,w,h,roof,body,windows[]}
+const lamps = [];       // {x, lit}
+const bulbs = [];       // string lights {x,y,hue,lit}
+let windows = [];       // flat list {hx,hy,w,h, cx,cy, energy,life,lit,hue,flicker, big}
+let bigWindow = null;   // 合唱フィナーレ用の大きな窓
+let restoredTown = false, restoredCount = 0;   // 前回灯った声の復元は初回のみ
+let totalWindows = 0;
+const GROUND_Y_RATIO = 0.78;
+
+function mulberry32(a) {
+  return function() {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function layoutTown() {
+  // シード固定の乱数で配置する（リサイズで窓の数が変わって状態が壊れるのを防ぐ）
+  const rng = mulberry32(20261128);
+  // リサイズで街を作り直すとき、灯した進捗を引き継ぐ
+  const prevLit = windows.map(w => ({ lit: w.lit, hue: w.hue, energy: w.energy, big: !!w.big }));
+  houses.length = 0; lamps.length = 0; bulbs.length = 0; windows = [];
+  const groundY = H * GROUND_Y_RATIO;
+  const palette = ["#1b2340", "#241d38", "#16283a", "#2a1f33", "#1d2b2e", "#2b2136", "#1e2444"];
+  // 中央に大きな窓のある「集会所」を置き、左右に家を並べる
+  const n = W < 640 ? 5 : 7;
+  const margin = Math.max(14, W * 0.02);
+  const gap = 10;
+  const avail = W - margin * 2 - gap * (n - 1);
+  const hw = avail / n;
+  let x = margin;
+  for (let i = 0; i < n; i++) {
+    const w = hw * (0.86 + rng() * 0.24);
+    const h = H * (0.16 + rng() * 0.13);
+    const cx = x + hw / 2;
+    const isHall = i === Math.floor(n / 2);
+    const house = { x: x + (hw - w) / 2, y: groundY - h, w, h,
+      body: palette[i % palette.length], hall: isHall, windows: [] };
+    const cols = Math.max(2, Math.floor(w / 46));
+    const rows = h > H * 0.24 ? 2 : 1;
+    const ww = 26, wh = 34, padX = (w - cols * ww) / (cols + 1), padY = 16;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const win = { hx: house.x + padX + c * (ww + padX), hy: house.y + padY + r * (wh + 18),
+          w: ww, h: wh, cx: 0, cy: 0, energy: 0, life: 0, lit: false, hue: 36,
+          flicker: rng() * Math.PI * 2, seed: rng() * 100 };
+        win.cx = win.hx + ww / 2; win.cy = win.hy + wh / 2;
+        house.windows.push(win); windows.push(win);
+      }
+    }
+    if (isHall) {
+      bigWindow = { hx: cx - 30, hy: house.y + 18, w: 60, h: 74, cx, cy: house.y + 55,
+        energy: 0, life: 0, lit: false, hue: 42, flicker: 0, seed: 7, big: true };
+      windows.push(bigWindow);
+    }
+    houses.push(house);
+    x += hw + gap;
+  }
+  totalWindows = windows.length;
+  $("totalCount").textContent = totalWindows;
+  // 進捗の引き継ぎ（小さな窓は順番に、大きな窓は大きな窓同士で）
+  if (prevLit.length) {
+    const prevSmall = prevLit.filter(p => !p.big), prevBig = prevLit.find(p => p.big);
+    const newSmall = windows.filter(w => !w.big), newBig = windows.find(w => w.big);
+    newSmall.forEach((w, i) => {
+      const p = prevSmall[i];
+      if (p) { w.lit = p.lit; w.hue = p.hue; w.energy = p.energy; }
+    });
+    if (newBig && prevBig) { newBig.lit = prevBig.lit; newBig.hue = prevBig.hue; newBig.energy = prevBig.energy; }
+    state.litCount = windows.filter(w => w.lit).length;
+    $("litCount").textContent = state.litCount;
+  }
+  // 街灯（進捗25%ごとに1本ずつ灯る）
+  for (let i = 0; i < 4; i++) lamps.push({ x: margin + (W - margin * 2) * (i + 0.5) / 4, lit: false });
+  // 家と家のあいだに吊るすイルミネーション
+  for (let i = 0; i < houses.length - 1; i++) {
+    const x0 = houses[i].x + houses[i].w * 0.75, x1 = houses[i + 1].x + houses[i + 1].w * 0.25;
+    const y0 = houses[i].y + 8, y1 = houses[i + 1].y + 8;
+    const sag = 26;
+    for (let k = 0; k <= 10; k++) {
+      const t = k / 10, bx = x0 + (x1 - x0) * t;
+      const by = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag;
+      bulbs.push({ x: bx, y: by, hue: [28, 190, 320, 130, 45][k % 5], lit: false, phase: rng() * 6 });
+    }
+  }
+  // 街灯・イルミネーションの進捗も引き継ぎ
+  if (prevLit.length) {
+    const p = state.litCount / totalWindows;
+    lamps.forEach((l, i) => l.lit = p >= (i + 1) * 0.22);
+    bulbs.forEach((b, i) => b.lit = p >= (i + 1) / bulbs.length * 0.95);
+  }
+  // 復元後に全点灯ならフィナーレを出す
+  if (prevLit.length && state.started && !state.finale && totalWindows > 0 && state.litCount === totalWindows) startFinale();
+  // 街は声を覚えている：前回灯った窓を最大6つ復元する（初回のみ）
+  if (!restoredTown) {
+    restoredTown = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem("koe-akari-town") || "[]");
+      const small = windows.filter(w => !w.big);
+      saved.slice(0, 6).forEach((hue, i) => {
+        const w = small[i];
+        if (w) { w.lit = true; w.hue = hue; w.energy = 1; }
+      });
+      state.litCount = windows.filter(w => w.lit).length;
+      $("litCount").textContent = state.litCount;
+      const p = state.litCount / totalWindows;
+      lamps.forEach((l, i) => l.lit = p >= (i + 1) * 0.22);
+      bulbs.forEach((b, i) => b.lit = p >= (i + 1) / bulbs.length * 0.95);
+      restoredCount = state.litCount;
+    } catch (e) {}
+  }
+}
+
+/* ---------- 雪・星 ---------- */
+const snow = Array.from({ length: 130 }, () => ({
+  x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.4,
+  v: 0.25 + Math.random() * 0.7, drift: (Math.random() - 0.5) * 0.4, ph: Math.random() * 6.28 }));
+const stars = Array.from({ length: 90 }, () => ({
+  x: Math.random(), y: Math.random() * 0.5, r: 0.4 + Math.random() * 1.3, ph: Math.random() * 6.28 }));
+const fireworks = [];   // {x,y,vx,vy,life,hue}
+const embers = [];      // 煙突の湯気 {x,y,life}
+const sparkles = [];    // 窓が灯った瞬間のきらめき {x,y,vx,vy,life,hue}
+
+/* ---------- 状態 ---------- */
+const state = {
+  started: false, micMode: false, finale: false,
+  level: 0, hue: 36, pitchHz: 0, breath: false, voiceOn: false,
+  sustain: 0,        // 声を出し続けている時間（秒）
+  aurora: 0,         // オーロラの強さ 0..1
+  chorus: 0,         // 合唱ゲージ 0..1（大きな窓用）
+  litCount: 0, startTime: 0,
+  tutorial: 0, tutorMin: 0, tutorMax: 0,   // チュートリアル進行
+  voiceColors: new Set(),  // 合唱で集まった声の色（low/mid/high）
+};
+let toastTimer = null;
+function showToast(msg, ms = 3200) {
+  toast.textContent = msg; toast.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.style.display = "none", ms);
+}
+
+/* 街は声を覚えている：灯った窓の色を保存する */
+function saveTown() {
+  try {
+    const lit = windows.filter(w => !w.big && w.lit).map(w => w.hue);
+    localStorage.setItem("koe-akari-town", JSON.stringify(lit));
+  } catch (e) {}
+}
+
+/* ---------- 音声解析 ---------- */
+let audioCtx = null, analyser = null, timeBuf = null, freqBuf = null;
+let noiseFloor = 0, calibFrames = 0;   // 開始1秒で測る雑音の床
+let pitchTick = 0, lastPitch = { hz: 0, conf: 0 };   // ピッチ推定は1フレームおき
+
+async function startMic() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+    const src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    src.connect(analyser);
+    timeBuf = new Float32Array(analyser.fftSize);
+    freqBuf = new Uint8Array(analyser.frequencyBinCount);
+    noiseFloor = 0; calibFrames = 0;
+    state.micMode = true;
+    stream.getAudioTracks()[0].addEventListener("ended", () => {
+      state.micMode = false;
+      showToast("マイクが切れました。Space長押し・タップで灯せます", 4500);
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function rmsOf(buf) {
+  let s = 0;
+  for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+  return Math.sqrt(s / buf.length);
+}
+
+/* 自己相関で基本周波数を推定。confidence が低い＝息・ノイズ */
+function estimatePitch(buf, sampleRate) {
+  const SIZE = 1024, start = Math.floor((buf.length - SIZE) / 2);
+  let mean = 0;
+  for (let i = 0; i < SIZE; i++) mean += buf[start + i];
+  mean /= SIZE;
+  const sig = new Float32Array(SIZE);
+  for (let i = 0; i < SIZE; i++) sig[i] = buf[start + i] - mean;
+  let bestLag = -1, bestCorr = 0;
+  const minLag = Math.floor(sampleRate / 600), maxLag = Math.floor(sampleRate / 70);
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let c = 0;
+    for (let i = 0; i < SIZE - lag; i++) c += sig[i] * sig[i + lag];
+    if (c > bestCorr) { bestCorr = c; bestLag = lag; }
+  }
+  let e0 = 0;
+  for (let i = 0; i < SIZE; i++) e0 += sig[i] * sig[i];
+  const conf = e0 > 0 ? bestCorr / e0 : 0;
+  return { hz: bestLag > 0 ? sampleRate / bestLag : 0, conf };
+}
+
+/* ピッチ→色相：暖色のみ（低い声＝橙28°→金48°→高い声＝赤0°）。温度のねじれを解消 */
+function hueFromT(t) {
+  t = Math.max(0, Math.min(1, t));
+  return t < 0.5 ? 28 + t * 40 : 48 - (t - 0.5) * 96;
+}
+let targetT = 0.5;   // ピッチで狙う横位置（0=左〜1=右）
+
+function readMic(dt) {
+  if (!analyser) return;
+  analyser.getFloatTimeDomainData(timeBuf);
+  const raw = rmsOf(timeBuf);
+  // 開始1秒の雑音を床として測り、引いて正規化する（騒がしい会場での誤点灯を防ぐ）
+  if (calibFrames < 60) { noiseFloor = Math.min(0.05, Math.max(noiseFloor, raw)); calibFrames++; }
+  const level = Math.min(1, Math.max(0, raw - noiseFloor) * 3.2);
+  // ピッチ推定は1フレームおき（自己相関の計算量を半分に）
+  let hz = 0, conf = 0;
+  if ((pitchTick++ & 1) === 0) {
+    const p = estimatePitch(timeBuf, audioCtx.sampleRate);
+    hz = p.hz; conf = p.conf; lastPitch = p;
+  } else { hz = lastPitch.hz; conf = lastPitch.conf; }
+  // 息の判定：周期性が低い、または高域成分が多い＝息
+  analyser.getByteFrequencyData(freqBuf);
+  let hi = 0, tot = 0;
+  for (let i = 0; i < freqBuf.length; i++) { tot += freqBuf[i]; if (i > freqBuf.length * 0.55) hi += freqBuf[i]; }
+  const hiRatio = tot > 0 ? hi / tot : 0;
+  const breath = level > 0.06 && (conf < 0.35 || hiRatio > 0.45);
+  let hue = state.hue;
+  if (hz > 60 && hz < 700 && conf >= 0.35) {
+    // 低い声＝橙 → 高い声＝赤。すべて暖色で「声の温度」のねじれをなくす
+    const t = Math.log(hz / 70) / Math.log(700 / 70);
+    targetT = Math.max(0, Math.min(1, t));
+    hue = hueFromT(targetT);
+    state.pitchHz = hz;
+  }
+  input(level, hue, breath, dt);
+}
+
+/* ---------- 入力の抽象化：声・息・キー・タップは同じ input() に流す ---------- */
+function input(level, hue, breath, dt) {
+  state.level = level; state.hue = hue; state.breath = breath;
+  const active = level > 0.05;
+  state.voiceOn = active;
+  if (active) {
+    state.sustain += dt;
+    if (state.sustain > 5) state.aurora = Math.min(1, state.aurora + dt * 0.25);
+    // ピッチで狙う横位置：低い声は左、高い声は右
+    const targetX = W * (0.08 + targetT * 0.84);
+    feedWindow(targetX, level, hue, breath, dt);
+    // 声を重ねる：声の高さ（Hz）の種類が多いほど合唱ゲージが早く上がる
+    if (allSmallLit()) {
+      const f = state.pitchHz;
+      const zone = f < 150 ? "low" : f < 300 ? "mid" : "high";
+      state.voiceColors.add(zone);
+      // 合唱ゲージは大きな声（level>0.6）のときだけ上がる
+      if (state.chorus < 1 && level > 0.6) {
+        const mult = 1 + 0.5 * state.voiceColors.size;
+        state.chorus = Math.min(1, state.chorus + dt * level * 0.5 * mult);
+      }
+    }
+  } else {
+    state.sustain = Math.max(0, state.sustain - dt * 2);
+    state.aurora = Math.max(0, state.aurora - dt * 0.1);
+    state.chorus = Math.max(0, state.chorus - dt * 0.15);
+  }
+  // 無音のあいだ、点灯しかけの窓は少しずつ冷える
+  for (const w of windows) {
+    if (!w.lit && !active) w.energy = Math.max(0, w.energy - dt * 0.08);
+  }
+}
+
+function allSmallLit() { return windows.every(w => w.big || w.lit); }
+
+/* 狙った横位置にいちばん近い、まだ灯っていない窓にエネルギーをためる */
+function feedWindow(targetX, level, hue, breath, dt) {
+  let best = null, bestD = Infinity;
+  for (const w of windows) {
+    if (w.lit || w.big) continue;   // 大きな窓は合唱ゲージ専用。声の給電対象から外す
+    const d = Math.abs(w.cx - targetX);
+    if (d < bestD) { bestD = d; best = w; }
+  }
+  if (!best) return;
+  const need = 1.0;
+  // 息はゆらぎながらゆっくり、声ははっきり灯す
+  const gain = breath ? level * 0.55 : level;
+  best.energy += gain * dt * 1.6;
+  best.hue = hue;
+  best.flicker = breath ? 1 : 0;
+  if (best.energy >= need) {
+    best.lit = true; best.life = 1; best.energy = need;
+    onLit(best);
+  }
+}
+
+function onLit(w) {
+  state.litCount = windows.filter(x => x.lit).length;
+  $("litCount").textContent = state.litCount;
+  saveTown();
+  // 街灯とイルミネーションは進捗で連動
+  const p = state.litCount / totalWindows;
+  lamps.forEach((l, i) => l.lit = p >= (i + 1) * 0.22);
+  bulbs.forEach((b, i) => b.lit = p >= (i + 1) / bulbs.length * 0.95);
+  if (w.big) {
+    showToast("大きな窓が灯った！ 街じゅうが光りはじめたよ", 4200);
+    launchFireworks(W / 2, H * 0.3, 60, 45);
+  }
+  if (state.litCount === totalWindows) { startFinale(); return; }
+  if (state.litCount === Math.floor(totalWindows / 2)) {
+    showToast("半分灯った！ あと少し、声を届けて");
+  }
+  if (!w.big && allSmallLit() && !bigWindow.lit) {
+    showToast("大きな窓の番だよ。大きな声＋3色の声を重ねると合唱ゲージが満ちるよ", 5000);
+  }
+  // 灯った瞬間、住人が手を振る＋きらめきが散る
+  w.waveUntil = performance.now() / 1000 + 2.2;
+  spawnSparkles(w.cx, w.cy, w.hue);
+  // 煙突の湯気をひとつ
+  embers.push({ x: w.cx, y: w.hy - 10, life: 1 });
+}
+
+function startFinale() {
+  if (state.finale) return;
+  state.finale = true;
+  $("finale").classList.add("show");
+  $("shotBtn").hidden = false;
+  hint.textContent = "ありがとう — 街の写真を保存できます";
+  launchFireworks(W * 0.25, H * 0.28, 50, 40);
+  launchFireworks(W * 0.75, H * 0.22, 50, 200);
+  launchFireworks(W * 0.5, H * 0.32, 60, 320);
+  const secs = Math.round((performance.now() - state.startTime) / 1000);
+  let best = secs;
+  try {
+    best = Math.min(secs, +(localStorage.getItem("koe-akari-best") || 1e9));
+    localStorage.setItem("koe-akari-best", String(best));
+  } catch (e) {}
+  $("bestTime").textContent = "あなたの最速記録：" + best + "秒で街を灯しました";
+}
+
+function launchFireworks(x, y, n, hue) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 3.4;
+    fireworks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2,
+      life: 1, hue: hue + (Math.random() - 0.5) * 40 });
+  }
+}
+
+function spawnSparkles(x, y, hue) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 0.4 + Math.random() * 1.4;
+    sparkles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6, life: 1, hue });
+  }
+}
+function drawSparkles(dt) {
+  for (let i = sparkles.length - 1; i >= 0; i--) {
+    const p = sparkles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.life -= dt * 1.4;
+    if (p.life <= 0) { sparkles.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = `hsl(${p.hue} 100% 75%)`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 6.29); ctx.fill(); ctx.restore();
+  }
+}
+
+/* ---------- 描画 ---------- */
+function draw(now, dt) {
+  const t = now / 1000;
+  // 空
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#04081c"); sky.addColorStop(0.55, "#0a1334"); sky.addColorStop(0.8, "#16224a");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // 星
+  for (const s of stars) {
+    const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.7 + s.ph));
+    ctx.globalAlpha = a; ctx.fillStyle = "#dfe8ff";
+    ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // 月
+  const mx = W * 0.86, my = H * 0.13, mr = Math.min(W, H) * 0.045;
+  const glow = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3.2);
+  glow.addColorStop(0, "rgba(255,246,214,.5)"); glow.addColorStop(1, "rgba(255,246,214,0)");
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx, my, mr * 3.2, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#fdf6d8"; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "rgba(210,200,170,.5)";
+  ctx.beginPath(); ctx.arc(mx - mr * 0.3, my - mr * 0.2, mr * 0.18, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx + mr * 0.25, my + mr * 0.3, mr * 0.13, 0, 6.29); ctx.fill();
+  // オーロラ（5秒以上声を出し続けると現れる隠し演出）
+  if (state.aurora > 0.02) drawAurora(t);
+  // 遠景の山
+  ctx.fillStyle = "#0b1230";
+  ctx.beginPath(); ctx.moveTo(0, H * 0.72);
+  for (let x = 0; x <= W; x += W / 8) ctx.lineTo(x, H * (0.66 + 0.05 * Math.sin(x * 0.01 + 2)));
+  ctx.lineTo(W, H * 0.72); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+  drawStringLights(t);
+  for (const h of houses) drawHouse(h, t);
+  drawLamps(t);
+  drawGround(t);
+  drawSnow(t, dt);
+  drawFireworks(dt);
+  drawSparkles(dt);
+  drawEmbers(dt);
+  drawVoiceBeam(t);
+  if (state.finale) drawFinaleTextOnCanvas(t);
+}
+
+function drawAurora(t) {
+  ctx.save(); ctx.globalAlpha = state.aurora * 0.5;
+  const bands = [["rgba(110,255,180,", 0.16], ["rgba(120,180,255,", 0.24], ["rgba(200,140,255,", 0.32]];
+  bands.forEach(([c, y0], bi) => {
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 14) {
+      const y = H * y0 + Math.sin(x * 0.006 + t * 0.5 + bi * 2) * 26 + Math.sin(x * 0.002 - t * 0.3) * 18;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    for (let x = W; x >= 0; x -= 14) {
+      const y = H * y0 + 70 + Math.sin(x * 0.006 + t * 0.5 + bi * 2) * 26 + Math.sin(x * 0.002 - t * 0.3) * 18;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, H * y0 - 20, 0, H * y0 + 90);
+    g.addColorStop(0, c + "0)"); g.addColorStop(0.5, c + "0.55)"); g.addColorStop(1, c + "0)");
+    ctx.fillStyle = g; ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawStringLights(t) {
+  // 吊り紐
+  ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1.5;
+  for (let i = 0; i < houses.length - 1; i++) {
+    const x0 = houses[i].x + houses[i].w * 0.75, x1 = houses[i + 1].x + houses[i + 1].w * 0.25;
+    const y0 = houses[i].y + 8, y1 = houses[i + 1].y + 8;
+    ctx.beginPath(); ctx.moveTo(x0, y0);
+    for (let k = 1; k <= 10; k++) {
+      const tt = k / 10;
+      ctx.lineTo(x0 + (x1 - x0) * tt, y0 + (y1 - y0) * tt + Math.sin(tt * Math.PI) * 26);
+    }
+    ctx.stroke();
+  }
+  for (const b of bulbs) {
+    if (!b.lit) { ctx.fillStyle = "rgba(120,130,160,.5)"; }
+    else {
+      const tw = 0.75 + 0.25 * Math.sin(t * 3 + b.phase);
+      ctx.save(); ctx.shadowColor = `hsl(${b.hue} 100% 65%)`; ctx.shadowBlur = 12;
+      ctx.fillStyle = `hsl(${b.hue} 100% ${60 + 15 * tw}%)`;
+      ctx.beginPath(); ctx.arc(b.x, b.y + 4, 3.4, 0, 6.29); ctx.fill(); ctx.restore();
+      continue;
+    }
+    ctx.beginPath(); ctx.arc(b.x, b.y + 4, 2.6, 0, 6.29); ctx.fill();
+  }
+}
+
+function drawHouse(h, t) {
+  const groundY = H * GROUND_Y_RATIO;
+  // 本体
+  ctx.fillStyle = h.body;
+  ctx.fillRect(h.x, h.y, h.w, groundY - h.y + 4);
+  // 雪の積もった屋根（三角）
+  ctx.fillStyle = "#101a38";
+  ctx.beginPath(); ctx.moveTo(h.x - 8, h.y); ctx.lineTo(h.x + h.w / 2, h.y - 26 - h.h * 0.12); ctx.lineTo(h.x + h.w + 8, h.y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#e8eef7";
+  ctx.beginPath(); ctx.moveTo(h.x - 8, h.y); ctx.lineTo(h.x + h.w / 2, h.y - 26 - h.h * 0.12); ctx.lineTo(h.x + h.w + 8, h.y);
+  ctx.lineTo(h.x + h.w + 4, h.y + 6); ctx.lineTo(h.x - 4, h.y + 6); ctx.closePath(); ctx.fill();
+  // 煙突
+  const chX = h.x + h.w * 0.78;
+  ctx.fillStyle = "#0e1526"; ctx.fillRect(chX, h.y - 34, 12, 30);
+  ctx.fillStyle = "#e8eef7"; ctx.fillRect(chX - 2, h.y - 36, 16, 5);
+  // 窓
+  for (const w of h.windows) drawWindow(w, t);
+  if (h.hall && bigWindow) drawWindow(bigWindow, t, true);
+  // 雪の積もった土台
+  ctx.fillStyle = "rgba(232,238,247,.9)";
+  ctx.fillRect(h.x - 2, groundY - 2, h.w + 4, 6);
+}
+
+function drawWindow(w, t, isBig) {
+  const flick = w.flicker ? (Math.sin(t * 13 + w.seed) * 0.25) : 0;
+  const warm = w.lit ? 1 : Math.min(1, w.energy);
+  // 枠
+  ctx.fillStyle = "#0a0f22";
+  roundRect(w.hx - 3, w.hy - 3, w.w + 6, w.h + 6, 5); ctx.fill();
+  if (w.lit) {
+    const g = ctx.createLinearGradient(0, w.hy, 0, w.hy + w.h);
+    g.addColorStop(0, `hsl(${w.hue} 95% ${66 + flick * 22}%)`);
+    g.addColorStop(1, `hsl(${(w.hue + 24) % 360} 90% ${46 + flick * 14}%)`);
+    ctx.save();
+    ctx.shadowColor = `hsl(${w.hue} 100% 60%)`; ctx.shadowBlur = isBig ? 34 : 22;
+    ctx.fillStyle = g; roundRect(w.hx, w.hy, w.w, w.h + 0, 4); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = g; roundRect(w.hx, w.hy, w.w, w.h, 4); ctx.fill();
+    drawResident(w, true, t);
+    // 湯気
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.beginPath();
+    const sx = w.cx + Math.sin(t * 2 + w.seed) * 3;
+    ctx.moveTo(sx, w.hy - 4); ctx.quadraticCurveTo(sx + 4, w.hy - 14, sx - 2, w.hy - 22);
+    ctx.stroke();
+  } else {
+    const cold = ctx.createLinearGradient(0, w.hy, 0, w.hy + w.h);
+    cold.addColorStop(0, "#131c36"); cold.addColorStop(1, "#0b1128");
+    ctx.fillStyle = cold; roundRect(w.hx, w.hy, w.w, w.h, 4); ctx.fill();
+    // 点灯しかけ：ほのかに暖色がにじむ
+    if (warm > 0.05) {
+      ctx.save(); ctx.globalAlpha = warm * 0.75;
+      ctx.fillStyle = `hsl(${w.hue} 90% 55%)`;
+      roundRect(w.hx, w.hy, w.w, w.h * warm, 4); ctx.fill(); ctx.restore();
+    }
+    drawResident(w, false, t);
+  }
+  // 窓桟
+  ctx.strokeStyle = "rgba(6,10,26,.85)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(w.cx, w.hy); ctx.lineTo(w.cx, w.hy + w.h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w.hx, w.cy); ctx.lineTo(w.hx + w.w, w.cy); ctx.stroke();
+}
+
+/* 住人シルエット：暗い窓では寒そうに震え、灯ると暖炉のそばでくつろぐ */
+function drawResident(w, lit, t) {
+  const cx = w.cx, base = w.hy + w.h - 3;
+  ctx.fillStyle = lit ? "rgba(58,28,8,.92)" : "rgba(190,205,235,.5)";
+  if (lit) {
+    // 座ってくつろぐ姿＋暖炉の炎
+    ctx.beginPath(); ctx.arc(cx + 2, base - 16, 5, 0, 6.29); ctx.fill();           // 頭
+    ctx.beginPath(); ctx.ellipse(cx, base - 7, 7, 6, -0.5, 0, 6.29); ctx.fill();   // 体
+    const fl = 0.7 + 0.3 * Math.sin(t * 9 + w.seed);
+    ctx.fillStyle = `rgba(255,${140 + Math.floor(40 * fl)},40,.9)`;
+    ctx.beginPath(); ctx.moveTo(cx - 12, base); ctx.quadraticCurveTo(cx - 13, base - 12 * fl, cx - 9, base - 2);
+    ctx.quadraticCurveTo(cx - 7, base - 8, cx - 5, base); ctx.closePath(); ctx.fill();
+    // 灯った瞬間、住人が手を振る
+    if (t < (w.waveUntil || 0)) {
+      const wv = Math.sin(t * 12) * 4;
+      ctx.strokeStyle = "rgba(58,28,8,.92)"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(cx + 4, base - 12); ctx.lineTo(cx + 11 + wv, base - 26); ctx.stroke();
+    }
+  } else {
+    // 立って寒そうに震える姿
+    const sh = Math.sin(t * 22 + w.seed) * 1.4;
+    ctx.beginPath(); ctx.arc(cx + sh, base - 22, 4.4, 0, 6.29); ctx.fill();
+    ctx.fillRect(cx - 3.4 + sh, base - 18, 6.8, 15);
+    ctx.fillRect(cx - 6.5 + sh, base - 17, 3, 8);  // 腕（抱える）
+    ctx.fillRect(cx + 3.5 + sh, base - 17, 3, 8);
+  }
+}
+
+function drawLamps(t) {
+  const groundY = H * GROUND_Y_RATIO;
+  for (const l of lamps) {
+    const x = l.x, topY = groundY - 64;
+    ctx.strokeStyle = "#0b1128"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x, groundY); ctx.lineTo(x, topY); ctx.stroke();
+    if (l.lit) {
+      const tw = 0.85 + 0.15 * Math.sin(t * 4 + x);
+      ctx.save(); ctx.shadowColor = "#ffd98a"; ctx.shadowBlur = 26;
+      ctx.fillStyle = `rgba(255,214,130,${tw})`;
+      ctx.beginPath(); ctx.arc(x, topY - 4, 7, 0, 6.29); ctx.fill(); ctx.restore();
+      const g = ctx.createRadialGradient(x, topY, 4, x, topY, 60);
+      g.addColorStop(0, "rgba(255,210,120,.28)"); g.addColorStop(1, "rgba(255,210,120,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, topY, 60, 0, 6.29); ctx.fill();
+    } else {
+      ctx.fillStyle = "#2a3350"; ctx.beginPath(); ctx.arc(x, topY - 4, 6, 0, 6.29); ctx.fill();
+    }
+  }
+}
+
+function drawGround(t) {
+  const groundY = H * GROUND_Y_RATIO;
+  const g = ctx.createLinearGradient(0, groundY, 0, H);
+  g.addColorStop(0, "#dfe8f5"); g.addColorStop(1, "#aebfd8");
+  ctx.fillStyle = g; ctx.fillRect(0, groundY, W, H - groundY);
+  // 雪のきらめき
+  ctx.fillStyle = "rgba(255,255,255,.7)";
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 97.3) % W, y = groundY + 8 + ((i * 53.7) % (H - groundY - 10));
+    const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 1.2 + i));
+    ctx.globalAlpha = tw * 0.7;
+    ctx.fillRect(x, y, 2.4, 2.4);
+  }
+  ctx.globalAlpha = 1;
+  // 合唱ゲージ（大きな窓が対象のときだけ）
+  if (state.chorus > 0 && !bigWindow.lit && allSmallLit()) {
+    const bw = Math.min(280, W * 0.6), bx = (W - bw) / 2, by = H - 56;
+    ctx.fillStyle = "rgba(4,10,28,.6)"; roundRect(bx - 8, by - 8, bw + 16, 30, 15); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.18)"; roundRect(bx, by, bw, 14, 7); ctx.fill();
+    const cg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    cg.addColorStop(0, "#ffb347"); cg.addColorStop(1, "#ff7847");
+    ctx.fillStyle = cg; roundRect(bx, by, bw * state.chorus, 14, 7); ctx.fill();
+    ctx.fillStyle = "#ffe9a8"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("合唱ゲージ — 声の色 " + state.voiceColors.size + "/3 ／ みんなの声で大きな窓を灯そう", W / 2, by + 30);
+  }
+}
+
+function drawSnow(t, dt) {
+  ctx.fillStyle = "rgba(255,255,255,.9)";
+  for (const f of snow) {
+    f.y += f.v * dt * 0.9; f.x += f.drift * dt * 0.5 + Math.sin(t + f.ph) * 0.0004;
+    if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+    if (f.x > 1.02) f.x = 0; if (f.x < -0.02) f.x = 1;
+    ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(t * 0.8 + f.ph));
+    ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawEmbers(dt) {
+  // 煙突の湯気：灯った窓から立ちのぼる
+  for (let i = embers.length - 1; i >= 0; i--) {
+    const e = embers[i];
+    e.y -= 0.35; e.life -= dt * 0.45;
+    if (e.life <= 0) { embers.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = Math.max(0, e.life) * 0.35;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(e.x + Math.sin(e.life * 6) * 4, e.y, 5 + (1 - e.life) * 8, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawFireworks(dt) {
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const p = fireworks[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.045; p.life -= dt * 0.7;
+    if (p.life <= 0) { fireworks.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = `hsl(${p.hue} 100% 70%)`;
+    ctx.shadowColor = `hsl(${p.hue} 100% 65%)`; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, 6.29); ctx.fill(); ctx.restore();
+  }
+}
+
+/* 声が出ているあいだ、画面下から光の筋が立ちのぼる */
+function drawVoiceBeam(t) {
+  if (!state.voiceOn || !state.started) return;
+  const cx = W * (0.08 + targetT * 0.84);
+  const h = 60 + state.level * 220;
+  const g = ctx.createLinearGradient(0, H, 0, H - h);
+  g.addColorStop(0, `hsla(${state.hue}, 95%, 65%, ${0.25 + state.level * 0.5})`);
+  g.addColorStop(1, "hsla(45, 95%, 65%, 0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx - 26, H); ctx.quadraticCurveTo(cx, H - h * 0.9, cx + 26, H);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawFinaleTextOnCanvas(t) {
+  // スクリーンショットにも入るよう、キャンバスにも文字を描く
+  ctx.save(); ctx.textAlign = "center";
+  ctx.font = `bold ${Math.max(22, W * 0.035)}px sans-serif`;
+  ctx.shadowColor = "rgba(255,205,110,.9)"; ctx.shadowBlur = 22;
+  ctx.fillStyle = "#fff3cf";
+  ctx.fillText("街からの、ありがとう。", W / 2, H * 0.2 + Math.sin(t * 1.4) * 4);
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+/* ---------- HUD ---------- */
+function updateHUD() {
+  if (!state.started) return;
+  const temp = state.voiceOn ? Math.round(-4 + state.level * 42) : null;
+  $("temp").textContent = temp === null ? "— ℃" : temp + " ℃";
+  $("tempBar").style.width = (state.voiceOn ? state.level * 100 : 0) + "%";
+  const c = state.voiceOn || state.level > 0.02
+    ? `hsl(${state.hue} 95% 62%)` : "#555";
+  $("voiceColor").style.background = c;
+  $("voiceColor").style.boxShadow = `0 0 12px ${c}`;
+  $("pitchLabel").textContent = state.voiceOn
+    ? (state.breath ? "息を吹きかけている" : state.pitchHz > 60 ? Math.round(state.pitchHz) + " Hz" : "声が聞こえている")
+    : "—";
+}
+
+/* ---------- チュートリアル：声の高さ・大きさ・息の違いを体験させる ---------- */
+const TUTOR_TEXTS = {
+  1: "ステップ 1/3 — 声を出してみよう。「あー」と声を出すと窓が灯るよ",
+  2: "ステップ 2/3 — 声の高さを変えてみよう。低い声は左、高い声は右の窓が灯るよ",
+  3: "ステップ 3/3 — マイクに息を吹きかけてみよう。灯りがろうそくのようにゆらぐよ",
+};
+function setTutorText(n) { $("tutorText").textContent = TUTOR_TEXTS[n]; }
+function endTutorial(done) {
+  state.tutorial = 0; $("tutor").hidden = true;
+  if (done) showToast("チュートリアル完了！ あとは自由に街を灯しきろう", 4000);
+}
+function updateTutorial() {
+  if (!state.tutorial) return;
+  if (state.tutorial === 1 && state.voiceOn) {
+    state.tutorial = 2; state.tutorMin = 9999; state.tutorMax = 0; setTutorText(2);
+  } else if (state.tutorial === 2) {
+    if (state.pitchHz > 60) {
+      state.tutorMin = Math.min(state.tutorMin, state.pitchHz);
+      state.tutorMax = Math.max(state.tutorMax, state.pitchHz);
+    }
+    if (state.tutorMax - state.tutorMin > 80) { state.tutorial = 3; setTutorText(3); }
+  } else if (state.tutorial === 3 && state.breath) {
+    endTutorial(true);
+  }
+}
+$("tutorSkip").addEventListener("click", () => endTutorial(false));
+
+/* ---------- フォールバック入力：キー／タップ ---------- */
+let spaceHeld = false, spaceHue = 36, spaceT = 0;
+window.addEventListener("keydown", e => {
+  // Cキー：雑音の基準を測り直す（デモ会場での再キャリブレーション）
+  if (e.code === "KeyC" && state.started && state.micMode) {
+    noiseFloor = 0; calibFrames = 0;
+    showToast("雑音の基準を測り直します。1秒だけ静かにしてね", 3500);
+  }
+  // Space は常に preventDefault（フォーカス中のボタン誤作動を防ぐ）
+  if (e.code === "Space" && state.started) { e.preventDefault(); if (!e.repeat) spaceHeld = true; }
+});
+// クリックしたボタンからフォーカスを外す（Space 誤作動防止）
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b) b.blur(); });
+window.addEventListener("keyup", e => { if (e.code === "Space") spaceHeld = false; });
+
+function readFallback(dt) {
+  if (spaceHeld) {
+    spaceT += dt;
+    // スペース長押し＝ゆっくり音程が上がる疑似の声（最大音量0.85で合唱ゲージにも届く）
+    const tt = (Math.sin(spaceT * 0.7) + 1) / 2;
+    targetT = tt;
+    spaceHue = hueFromT(tt);
+    state.pitchHz = 120 + tt * 420;
+    input(0.55 + 0.30 * Math.sin(spaceT * 6), spaceHue, false, dt);
+  }
+}
+
+canvas.addEventListener("pointerdown", e => {
+  if (!state.started) return;
+  const x = e.clientX, y = e.clientY;
+  let best = null, bestD = 42;
+  for (const w of windows) {
+    if (w.lit) continue;
+    const d = Math.hypot(w.cx - x, w.cy - y);
+    if (d < bestD) { bestD = d; best = w; }
+  }
+  if (best) {
+    if (best.big) {
+      if (!allSmallLit()) { showToast("大きな窓は最後のお楽しみ。小さな窓を先に灯そう"); return; }
+      // タップでも合唱ゲージを上げる（直接点灯はしない）
+      state.chorus = Math.min(1, state.chorus + 0.25);
+      showToast("合唱ゲージが上がった！");
+      return;
+    }
+    // タップは声の代わりにならない：少しだけ温める（声が主役）
+    best.energy = Math.min(1.0, best.energy + 0.35);
+    best.hue = [28, 48, 0][Math.floor(Math.random() * 3)];
+    if (best.energy >= 1.0) {
+      best.lit = true; best.life = 1;
+      onLit(best);
+    }
+  }
+});
+
+/* ---------- 写真保存 ---------- */
+function saveShot() {
+  try {
+    const a = document.createElement("a");
+    a.download = "koe-akari-" + new Date().toISOString().slice(0, 10) + ".png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+    showToast("街の写真を保存しました");
+  } catch (e) { showToast("保存できませんでした"); }
+}
+$("shotBtn").addEventListener("click", saveShot);
+$("shotBtn2").addEventListener("click", saveShot);
+
+function resetAll() {
+  for (const w of windows) { w.lit = false; w.energy = 0; w.life = 0; }
+  lamps.forEach(l => l.lit = false);
+  bulbs.forEach(b => b.lit = false);
+  fireworks.length = 0;
+  Object.assign(state, { finale: false, litCount: 0, chorus: 0, sustain: 0, aurora: 0, tutorial: 0 });
+  state.voiceColors = new Set();
+  try { localStorage.removeItem("koe-akari-town"); } catch (e) {}
+  $("litCount").textContent = "0";
+  $("finale").classList.remove("show");
+  $("shotBtn").hidden = true;
+  $("tutor").hidden = true;
+  hint.textContent = "声を出す・息を吹きかける → 窓が灯る ／ Space長押しでも灯せる ／ 窓タップは少しだけ灯る ／ 大きな窓タップで合唱ゲージUP";
+  state.startTime = performance.now();
+  showToast("街をリセットしました。もう一度、声で灯そう");
+}
+$("resetBtn").addEventListener("click", resetAll);
+$("againBtn").addEventListener("click", resetAll);
+
+/* みんなの声を呼ぶ：遠くの誰かの声（ゴースト）が窓を灯す。15秒に1回 */
+let ghostCooldownUntil = 0;
+$("ghostBtn").addEventListener("click", () => {
+  const now = performance.now();
+  if (now < ghostCooldownUntil) { showToast("みんなの声は少し休憩中。あと少し待ってね"); return; }
+  ghostCooldownUntil = now + 15000;
+  const unlit = windows.filter(w => !w.big && !w.lit);
+  if (unlit.length === 0) {
+    if (!bigWindow.lit && allSmallLit()) {
+      state.chorus = Math.min(1, state.chorus + 0.34);
+      showToast("遠くの誰かの声が届いたよ。合唱ゲージが上がった！");
+    } else {
+      showToast("街はもうすっかり灯っているよ");
+    }
+    return;
+  }
+  for (let k = 0; k < Math.min(2, unlit.length); k++) {
+    const w = unlit.splice(Math.floor(Math.random() * unlit.length), 1)[0];
+    w.energy = 1; w.hue = [28, 48, 0][Math.floor(Math.random() * 3)];
+    w.lit = true; w.life = 1;
+    onLit(w);
+  }
+  showToast("遠くの誰かの声が届いたよ");
+});
+
+/* ---------- 開始 ---------- */
+async function begin(withMic) {
+  $("start").style.display = "none";
+  hud.hidden = false; hint.hidden = false;
+  state.started = true; state.startTime = performance.now();
+  if (withMic) {
+    // クリック直後に同期で AudioContext を作る（await の後だと suspended のままになるため）
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+    const ok = await startMic();
+    if (!ok) {
+      state.micMode = false;
+      showToast("マイクが使えませんでした。Space長押し・タップで灯せます", 4500);
+    } else {
+      showToast("マイクを聞いています。声を出して、窓を灯そう！", 4000);
+    }
+  } else {
+    showToast("マイクなしモード：Space長押し・タップで灯せます", 4200);
+  }
+  if (state.micMode) {
+    state.tutorial = 1; state.tutorMin = 9999; state.tutorMax = 0;
+    $("tutor").hidden = false; setTutorText(1);
+  }
+  if (restoredCount > 0 && !state.tutorial) showToast("街は声を覚えているよ。前に灯った窓が" + restoredCount + "個残っている", 4200);
+}
+$("micBtn").addEventListener("click", () => begin(true));
+$("noMicBtn").addEventListener("click", () => begin(false));
+
+/* ---------- メインループ ---------- */
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (state.started) {
+    if (state.micMode) readMic(dt);
+    readFallback(dt);
+    updateTutorial();
+    // 大きな窓：合唱ゲージが満ちたら灯る
+    if (!bigWindow.lit && allSmallLit() && state.chorus >= 1) {
+      bigWindow.energy = 2.6; bigWindow.lit = true; bigWindow.life = 1; bigWindow.hue = 42;
+      onLit(bigWindow);
+    }
+  }
+  draw(now, dt);
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

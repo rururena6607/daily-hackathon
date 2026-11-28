@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>110の鼓動 — CPRリズム・トレーナー</title>
+<style>
+  :root{
+    --navy:#16233f;
+    --navy-soft:#24365e;
+    --red:#d92b3a;
+    --red-soft:#fdecec;
+    --red-light:#f6b8bd;
+    --green:#1f9d63;
+    --amber:#d9930d;
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --text:#1c2433;
+    --muted:#667085;
+    --border:#e3e8ef;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior:none;
+  }
+  .wrap{ max-width:520px; margin:0 auto; min-height:100%; padding:20px 18px 40px; }
+  header{ text-align:center; padding:18px 0 6px; }
+  .mark{ font-size:40px; line-height:1; }
+  h1{ font-size:28px; letter-spacing:.04em; color:var(--navy); margin-top:8px; }
+  .tagline{ color:var(--red); font-weight:700; font-size:15px; margin-top:6px; letter-spacing:.02em; }
+  .sub{ color:var(--muted); font-size:13px; line-height:1.7; margin-top:10px; }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:18px;
+    margin-top:16px;
+    box-shadow:0 2px 10px rgba(22,35,63,.05);
+  }
+  .card h2{ font-size:15px; color:var(--navy); margin-bottom:10px; }
+  .card p{ font-size:13.5px; line-height:1.8; color:#3a4457; }
+  .card p + p{ margin-top:6px; }
+  .note{ font-size:12px; color:var(--muted); line-height:1.7; }
+
+  /* テンポ選択 */
+  .tempo-row{ display:flex; gap:8px; }
+  .tempo-btn{
+    flex:1; padding:12px 0; border-radius:12px; border:2px solid var(--border);
+    background:#fff; font-size:17px; font-weight:700; color:var(--navy);
+    cursor:pointer; transition:all .15s;
+  }
+  .tempo-btn small{ display:block; font-size:11px; font-weight:400; color:var(--muted); margin-top:2px; }
+  .tempo-btn.active{ border-color:var(--red); background:var(--red-soft); color:var(--red); }
+  .tempo-hint{ font-size:12.5px; color:var(--muted); margin-top:10px; line-height:1.6; }
+  .tempo-hint b{ color:var(--navy); }
+
+  /* トグル */
+  .toggle-row{ display:flex; gap:8px; }
+  .toggle{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:11px 0; border-radius:12px; border:2px solid var(--border);
+    background:#fff; font-size:14px; font-weight:600; color:var(--navy); cursor:pointer;
+  }
+  .toggle .dot{
+    width:12px; height:12px; border-radius:50%; background:#cbd3df; transition:background .15s;
+  }
+  .toggle.on{ border-color:var(--navy); }
+  .toggle.on .dot{ background:var(--green); }
+  .toggle:disabled{ opacity:.45; cursor:default; }
+
+  .start-btn{
+    display:block; width:100%; margin-top:18px; padding:16px 0;
+    border:none; border-radius:14px; background:var(--red); color:#fff;
+    font-size:18px; font-weight:700; letter-spacing:.06em; cursor:pointer;
+    box-shadow:0 4px 14px rgba(217,43,58,.35);
+  }
+  .start-btn:active{ transform:scale(.98); }
+  .best-line{ text-align:center; font-size:13px; color:var(--muted); margin-top:12px; }
+  .best-line b{ color:var(--navy); }
+
+  .steps{ list-style:none; counter-reset:s; }
+  .steps li{
+    counter-increment:s; position:relative; padding-left:34px;
+    font-size:13.5px; line-height:1.7; color:#3a4457; margin-top:8px;
+  }
+  .steps li::before{
+    content:counter(s); position:absolute; left:0; top:1px;
+    width:23px; height:23px; border-radius:50%; background:var(--navy);
+    color:#fff; font-size:12.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ===== 練習画面 ===== */
+  #screen-practice{ display:none; }
+  .practice-top{ display:flex; justify-content:space-between; align-items:center; }
+  .timer{ font-size:15px; font-weight:700; color:var(--navy); font-variant-numeric:tabular-nums; }
+  .quit-btn{
+    border:1px solid var(--border); background:#fff; border-radius:999px;
+    padding:7px 14px; font-size:13px; color:var(--muted); cursor:pointer;
+  }
+  .progress{ height:8px; background:#e6eaf0; border-radius:999px; margin-top:12px; overflow:hidden; }
+  .progress > div{ height:100%; width:0%; background:var(--red); border-radius:999px; transition:width .2s linear; }
+
+  .beat-stage{ position:relative; height:220px; display:flex; align-items:center; justify-content:center; margin-top:8px; }
+  .ring{
+    position:absolute; border-radius:50%; border:3px solid var(--red-light);
+    width:160px; height:160px; opacity:0; pointer-events:none;
+  }
+  .ring.go{ animation:ringout .55s ease-out forwards; }
+  @keyframes ringout{
+    from{ transform:scale(.85); opacity:.9; }
+    to{ transform:scale(1.55); opacity:0; }
+  }
+  .beat-circle{
+    width:160px; height:160px; border-radius:50%;
+    background:radial-gradient(circle at 50% 35%, #e5484d, var(--red) 65%, #b01e2b);
+    color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    box-shadow:0 10px 28px rgba(217,43,58,.35);
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+    will-change:transform; transition:filter .1s;
+    outline:none;
+  }
+  .beat-circle:focus-visible{ box-shadow:0 0 0 4px #fff, 0 0 0 7px var(--navy); }
+  .beat-circle .heart{ font-size:42px; line-height:1; }
+  .beat-circle .tap-label{ font-size:13px; font-weight:700; margin-top:6px; letter-spacing:.15em; }
+
+  .judge{
+    text-align:center; min-height:64px; margin-top:4px;
+  }
+  .judge .word{ font-size:26px; font-weight:800; letter-spacing:.03em; }
+  .judge .word.perfect{ color:var(--red); }
+  .judge .word.good{ color:var(--green); }
+  .judge .word.off{ color:var(--amber); }
+  .judge .word.countdown{ color:var(--navy); font-size:40px; }
+  .judge .detail{ font-size:13px; color:var(--muted); margin-top:4px; font-variant-numeric:tabular-nums; }
+
+  .live-stats{ display:flex; gap:8px; margin-top:12px; }
+  .stat{
+    flex:1; background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:10px 4px; text-align:center;
+  }
+  .stat .v{ font-size:20px; font-weight:800; color:var(--navy); font-variant-numeric:tabular-nums; }
+  .stat .v small{ font-size:12px; font-weight:600; color:var(--muted); }
+  .stat .k{ font-size:11px; color:var(--muted); margin-top:2px; }
+  .combo-line{ text-align:center; font-size:14px; font-weight:700; color:var(--red); margin-top:12px; min-height:20px; }
+
+  /* ===== 結果画面 ===== */
+  #screen-result{ display:none; }
+  .score-hero{ text-align:center; padding:10px 0 4px; }
+  .score-num{ font-size:64px; font-weight:800; color:var(--red); line-height:1; font-variant-numeric:tabular-nums; }
+  .score-num small{ font-size:22px; color:var(--muted); font-weight:700; }
+  .score-grade{ font-size:17px; font-weight:700; color:var(--navy); margin-top:6px; }
+  .advice{
+    background:var(--red-soft); border:1px solid #f3c1c5; border-radius:12px;
+    padding:13px 15px; font-size:13.5px; line-height:1.8; color:#5b2330; margin-top:14px;
+  }
+  .result-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+  .result-grid .stat{ padding:13px 4px; }
+  .btn-row{ display:flex; gap:8px; margin-top:18px; }
+  .btn{
+    flex:1; padding:14px 0; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .btn.primary{ background:var(--red); color:#fff; border:none; }
+  .btn.ghost{ background:#fff; color:var(--navy); border:2px solid var(--border); }
+
+  footer{ margin-top:26px; text-align:center; }
+  footer p{ font-size:11.5px; color:var(--muted); line-height:1.8; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== トップ画面 ===== -->
+  <div id="screen-top">
+    <header>
+      <div class="mark">❤️</div>
+      <h1>110の鼓動</h1>
+      <div class="tagline">110の鼓動を、あなたの手に。</div>
+      <p class="sub">CPR・胸骨圧迫のリズム・トレーナー<br>1分間、メトロノームに合わせてタップするだけ。<br>正しいテンポを、体に刻もう。</p>
+    </header>
+
+    <div class="card">
+      <h2>テンポを選ぶ</h2>
+      <div class="tempo-row" id="tempoRow">
+        <button class="tempo-btn" data-bpm="100">100<small>ゆっくり</small></button>
+        <button class="tempo-btn active" data-bpm="110">110<small>おすすめ</small></button>
+        <button class="tempo-btn" data-bpm="120">120<small>速め</small></button>
+      </div>
+      <p class="tempo-hint">推奨は <b>100〜120回/分</b>。110回/分はその真ん中です。<br>目安: 110回/分は「アンパンマンのマーチ」と同じくらいの速さ、と紹介されることもあります。</p>
+    </div>
+
+    <div class="card">
+      <h2>設定</h2>
+      <div class="toggle-row">
+        <button class="toggle on" id="toggleSound"><span class="dot"></span>音を鳴らす</button>
+        <button class="toggle on" id="toggleVibe"><span class="dot"></span>振動する</button>
+      </div>
+      <p class="tempo-hint">音が出ない環境では、振動と光だけでも練習できます。Bluetoothイヤホンでは音が遅れて聴こえることがあります。その場合は光と振動を頼りにしてください。</p>
+    </div>
+
+    <button class="start-btn" id="startBtn">▶ 1分間の練習をはじめる</button>
+    <p class="best-line" id="bestLine"></p>
+
+    <div class="card">
+      <h2>練習の流れ</h2>
+      <ol class="steps">
+        <li>カウントダウンのあと、メトロノームの音と光が始まります。</li>
+        <li>音に合わせて赤い円をタップ。ズレをその場で判定します。</li>
+        <li>60秒終わったらスコアと実測テンポを表示。ベストを更新しよう。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>知っておきたいこと</h2>
+      <p>胸骨圧迫のポイントは、<b>強く（約5cm）・速く（100〜120回/分）・絶え間なく</b>。押すだけでなく、毎回しっかり胸を戻すことも大切です。</p>
+      <p class="note">このツールは「リズム感覚」の練習専用です。圧迫の深さや手の位置、人工呼吸などは測れません。いざという時のために、正式な救命講習の受講と、迷わず119番通報することをおすすめします。</p>
+    </div>
+
+    <footer>
+      <p>110の鼓動 — CPRリズム・トレーナー<br>1日1回ハッカソン #1（2026-11-27）</p>
+    </footer>
+  </div>
+
+  <!-- ===== 練習画面 ===== -->
+  <div id="screen-practice">
+    <div class="practice-top">
+      <div class="timer" id="timerText">残り 60.0秒</div>
+      <button class="quit-btn" id="quitBtn">やめる</button>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+
+    <div class="beat-stage" id="tapZone" role="button" tabindex="0" aria-label="タップエリア。メトロノームに合わせてタップしてください">
+      <div class="ring" id="ring"></div>
+      <div class="beat-circle" id="beatCircle">
+        <div class="heart">❤️</div>
+        <div class="tap-label">タップ！</div>
+      </div>
+    </div>
+
+    <div class="judge">
+      <div class="word" id="judgeWord" aria-live="polite">音に合わせてタップ</div>
+      <div class="detail" id="judgeDetail">リズムに乗ってみましょう</div>
+    </div>
+
+    <div class="live-stats">
+      <div class="stat"><div class="v" id="liveBpm">—<small> 回/分</small></div><div class="k">あなたのテンポ</div></div>
+      <div class="stat"><div class="v" id="livePerfect">—<small>%</small></div><div class="k">ぴったり率</div></div>
+      <div class="stat"><div class="v" id="liveTaps">0</div><div class="k">タップ数</div></div>
+    </div>
+    <div class="combo-line" id="comboLine"></div>
+
+    <footer>
+      <p>音と光に合わせて、力を抜いてタップ。<br>実際の圧迫は体重をかけて行います（この練習はリズム専用です）。</p>
+    </footer>
+  </div>
+
+  <!-- ===== 結果画面 ===== -->
+  <div id="screen-result">
+    <header>
+      <div class="mark">🎉</div>
+      <h1>練習おつかれさま</h1>
+      <p class="sub">60秒間、リズムを刻み続けました。</p>
+    </header>
+
+    <div class="score-hero">
+      <div class="score-num"><span id="scoreNum">0</span><small> / 100点</small></div>
+      <div class="score-grade" id="scoreGrade"></div>
+    </div>
+
+    <div class="result-grid">
+      <div class="stat"><div class="v" id="resBpm">—<small> 回/分</small></div><div class="k">あなたの平均テンポ</div></div>
+      <div class="stat"><div class="v" id="resPerfect">—<small>%</small></div><div class="k">ぴったり率</div></div>
+      <div class="stat"><div class="v" id="resAvg">—<small>ms</small></div><div class="k">平均のズレ</div></div>
+      <div class="stat"><div class="v" id="resCombo">0</div><div class="k">最大コンボ</div></div>
+    </div>
+
+    <div class="advice" id="adviceBox"></div>
+    <p class="best-line" id="resultBestLine" style="margin-top:14px;"></p>
+
+    <div class="btn-row">
+      <button class="btn primary" id="retryBtn">もう一度練習する</button>
+      <button class="btn ghost" id="topBtn">トップへ戻る</button>
+    </div>
+
+    <footer>
+      <p>このツールはリズム練習専用です。正式な救命講習の受講と、<br>いざという時の119番通報を忘れずに。</p>
+    </footer>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+/* ============ 定数・状態 ============ */
+var BPM_DEFAULT = 110;
+var SESSION_MS = 60000;
+var PERFECT_MS = 70, GOOD_MS = 140, IGNORE_MS = 200;
+var DEBOUNCE_MS = 120;
+
+var state = {
+  bpm: BPM_DEFAULT,
+  sound: true,
+  vibe: true,
+  running: false,
+  countingDown: false,
+  interrupted: false,
+  audioCtx: null,
+  timerId: null,
+  rafId: null,
+  countdownIds: [],
+  startTime: 0,          // performance.now() 基準のセッション開始時刻
+  beatTimes: [],         // 各拍の performance.now() 時刻
+  consumed: [],          // 各拍がタップで消費済みか
+  beatCount: 0,
+  nextBeatIdx: 0,        // 音声スケジュール済みの次の拍
+  taps: [],              // {d: ズレms, cls: 'perfect'|'good'|'off'}
+  tapIntervals: [],      // タップ間隔ms（正規化前）
+  totalTaps: 0,          // 実際に押した回数（判定外も含む）
+  lastTapTime: 0,
+  lastAcceptedTap: 0,
+  combo: 0, maxCombo: 0,
+  best: 0, streak: 0
+};
+
+var $ = function(id){ return document.getElementById(id); };
+
+/* ============ ユーティリティ ============ */
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function ymdOf(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+function median(arr){
+  if(!arr.length) return null;
+  var s = arr.slice().sort(function(a,b){ return a-b; });
+  var m = Math.floor(s.length/2);
+  return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2;
+}
+function loadRecords(){
+  try{
+    state.best = parseInt(localStorage.getItem("cpr110_best") || "0", 10) || 0;
+    state.streak = parseInt(localStorage.getItem("cpr110_streak") || "0", 10) || 0;
+  }catch(e){ state.best = 0; state.streak = 0; }
+}
+// 練習した日としてストリークだけ更新（ベストは更新しない）
+function updateStreakOnly(){
+  try{
+    var today = new Date();
+    var ymd = ymdOf(today);
+    var last = localStorage.getItem("cpr110_last") || "";
+    if(last !== ymd){
+      var y = new Date(today); y.setDate(y.getDate()-1);
+      state.streak = (last === ymdOf(y)) ? state.streak + 1 : 1;
+      localStorage.setItem("cpr110_last", ymd);
+      localStorage.setItem("cpr110_streak", String(state.streak));
+    }
+  }catch(e){}
+}
+function saveRecords(score){
+  updateStreakOnly();
+  var isBest = false;
+  try{
+    if(score > state.best){
+      state.best = score;
+      localStorage.setItem("cpr110_best", String(score));
+      isBest = true;
+    }
+  }catch(e){}
+  return isBest;
+}
+function renderBestLine(){
+  var el = $("bestLine");
+  if(state.best > 0){
+    el.innerHTML = "ベストスコア <b>" + state.best + "点</b>" +
+      (state.streak > 1 ? " ・ <b>" + state.streak + "日連続</b>練習中！" : "");
+  }else{
+    el.textContent = "まだ記録がありません。最初の1分をはじめよう。";
+  }
+}
+
+/* ============ 画面切替 ============ */
+function show(id){
+  ["screen-top","screen-practice","screen-result"].forEach(function(s){
+    $(s).style.display = (s === id) ? "block" : "none";
+  });
+  window.scrollTo(0,0);
+}
+
+/* ============ 音声 ============ */
+function ensureAudio(){
+  if(!state.audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) state.audioCtx = new AC();
+  }
+  if(state.audioCtx && state.audioCtx.state === "suspended"){
+    state.audioCtx.resume().catch(function(){});
+  }
+}
+function clickSound(when, accent){
+  if(!state.sound || !state.audioCtx) return;
+  var ctx = state.audioCtx;
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.value = accent ? 1568 : 1046;
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(0.25, when + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.09);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(when); osc.stop(when + 0.1);
+}
+function tapSound(){
+  if(!state.sound || !state.audioCtx) return;
+  var ctx = state.audioCtx;
+  var now = ctx.currentTime;
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.value = 660;
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(now); osc.stop(now + 0.07);
+}
+
+/* ============ 練習セッション ============ */
+function startSession(){
+  // 再入ガード：実行中・カウントダウン中は二重開始しない
+  if(state.running || state.countingDown) return;
+  stopSession();
+  ensureAudio();
+  state.interrupted = false;
+  state.countingDown = true;
+  state.taps = []; state.tapIntervals = []; state.totalTaps = 0;
+  state.lastTapTime = 0; state.lastAcceptedTap = 0;
+  state.combo = 0; state.maxCombo = 0;
+
+  $("timerText").textContent = "残り 60.0秒";
+  $("progressBar").style.width = "0%";
+  $("judgeWord").textContent = "3";
+  $("judgeWord").className = "word countdown";
+  $("judgeDetail").textContent = "音に合わせてタップの準備を";
+  $("liveBpm").innerHTML = "—<small> 回/分</small>";
+  $("livePerfect").innerHTML = "—<small>%</small>";
+  $("liveTaps").textContent = "0";
+  $("comboLine").textContent = "";
+  show("screen-practice");
+  document.body.style.overflow = "hidden";
+
+  // カウントダウン 3・2・1（各600ms）→ 開始
+  var steps = ["3","2","1"];
+  steps.forEach(function(n, i){
+    state.countdownIds.push(setTimeout(function(){
+      if(!state.countingDown) return;
+      $("judgeWord").textContent = n;
+      clickSound(state.audioCtx ? state.audioCtx.currentTime + 0.01 : 0, false);
+    }, i * 600));
+  });
+  state.countdownIds.push(setTimeout(function(){
+    if(!state.countingDown) return;
+    state.countingDown = false;
+    $("judgeWord").textContent = "スタート！";
+    $("judgeWord").className = "word";
+    $("judgeDetail").textContent = "リズムに乗ってみましょう";
+    beginBeats();
+  }, steps.length * 600));
+}
+
+function beginBeats(){
+  var interval = 60000 / state.bpm;
+  state.running = true;
+  state.nextBeatIdx = 0;
+  state.beatCount = Math.floor(SESSION_MS / interval) + 1;
+  state.beatTimes = [];
+  state.consumed = [];
+  state.startTime = performance.now() + 120;
+  for(var i=0; i<state.beatCount; i++){
+    state.beatTimes.push(state.startTime + i*interval);
+    state.consumed.push(false);
+  }
+
+  // 音声スケジューラ（lookahead方式）
+  state.timerId = setInterval(function(){
+    if(!state.running) return;
+    var now = performance.now();
+    var ctx = state.audioCtx;
+    while(state.nextBeatIdx < state.beatCount){
+      var bt = state.beatTimes[state.nextBeatIdx];
+      var diff = bt - now;
+      if(diff > 150) break;                 // 150ms先までだけスケジュール
+      if(diff < -50){ state.nextBeatIdx++; continue; } // 遅れた拍は鳴らさない
+      var audioWhen = ctx ? ctx.currentTime + Math.max(0, diff/1000) : 0;
+      clickSound(audioWhen, state.nextBeatIdx % 4 === 0);
+      if(state.vibe && navigator.vibrate){
+        // 拍の時刻に合わせて振動を予約し、音との同期を保つ
+        setTimeout(function(){ if(state.running && navigator.vibrate) navigator.vibrate(12); }, Math.max(0, diff));
+      }
+      state.nextBeatIdx++;
+    }
+    var remain = state.startTime + SESSION_MS - now;
+    if(remain <= 0){ finishSession(); return; }
+    $("timerText").textContent = "残り " + Math.max(0, remain/1000).toFixed(1) + "秒";
+    $("progressBar").style.width = Math.min(100, (1 - remain/SESSION_MS)*100) + "%";
+  }, 25);
+
+  // 光のパルス
+  var circle = $("beatCircle"), ring = $("ring");
+  var lastPulseBeat = -1;
+  function frame(){
+    if(!state.running) return;
+    var now = performance.now();
+    var idx = -1;
+    for(var i=0; i<state.beatCount; i++){
+      if(state.beatTimes[i] <= now) idx = i; else break;
+    }
+    if(idx >= 0 && idx !== lastPulseBeat){
+      lastPulseBeat = idx;
+      ring.classList.remove("go"); void ring.offsetWidth; ring.classList.add("go");
+    }
+    var lastBeat = idx >= 0 ? state.beatTimes[idx] : state.startTime;
+    var phase = Math.min(1, Math.max(0, (now - lastBeat) / interval));
+    var s = 1.22 - 0.22 * Math.min(1, phase * 2.5);
+    circle.style.transform = "scale(" + s.toFixed(3) + ")";
+    state.rafId = requestAnimationFrame(frame);
+  }
+  state.rafId = requestAnimationFrame(frame);
+}
+
+function stopSession(){
+  state.running = false;
+  state.countingDown = false;
+  state.countdownIds.forEach(function(id){ clearTimeout(id); });
+  state.countdownIds = [];
+  if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+  if(state.rafId){ cancelAnimationFrame(state.rafId); state.rafId = null; }
+  document.body.style.overflow = "";
+  $("beatCircle").style.transform = "scale(1)";
+  $("beatCircle").style.filter = "";
+}
+
+/* ============ タップ判定 ============ */
+function onTap(){
+  if(!state.running) return;
+  var now = performance.now();
+  state.totalTaps++;
+  // 連打デバウンス
+  if(now - state.lastAcceptedTap < DEBOUNCE_MS){
+    $("liveTaps").textContent = String(state.totalTaps);
+    return;
+  }
+  state.lastAcceptedTap = now;
+  tapSound();
+  // タップの手応え（瞬時の明るさ変化）
+  var circle = $("beatCircle");
+  circle.style.filter = "brightness(1.3)";
+  setTimeout(function(){ circle.style.filter = ""; }, 120);
+
+  // 最も近い「未消費の拍」を探す（同じ拍の二重カウントを防ぐ）
+  var best = -1, bestD = Infinity;
+  for(var i=0; i<state.beatTimes.length; i++){
+    if(state.consumed[i]) continue;
+    var d = now - state.beatTimes[i];
+    if(Math.abs(d) < Math.abs(bestD)){ bestD = d; best = i; }
+  }
+  if(best < 0 || Math.abs(bestD) > IGNORE_MS){
+    // 拍から大きく外れたタップ：コンボをリセット
+    state.combo = 0;
+    $("judgeWord").textContent = "—";
+    $("judgeWord").className = "word";
+    $("judgeDetail").textContent = "拍から離れすぎています。音をよく聴いて";
+    $("liveTaps").textContent = String(state.totalTaps);
+    $("comboLine").textContent = "";
+    return;
+  }
+  state.consumed[best] = true;
+  var cls, word;
+  var ad = Math.abs(bestD);
+  if(ad <= PERFECT_MS){ cls = "perfect"; word = "ぴったり！"; }
+  else if(ad <= GOOD_MS){ cls = "good"; word = bestD < 0 ? "やや早い" : "やや遅い"; }
+  else { cls = "off"; word = bestD < 0 ? "早い" : "遅い"; }
+  state.taps.push({ d: bestD, cls: cls });
+  if(cls === "off"){ state.combo = 0; } else { state.combo++; state.maxCombo = Math.max(state.maxCombo, state.combo); }
+
+  if(state.lastTapTime > 0){
+    var iv = now - state.lastTapTime;
+    if(iv > 200 && iv < 1500) state.tapIntervals.push(iv);
+  }
+  state.lastTapTime = now;
+
+  $("judgeWord").textContent = word;
+  $("judgeWord").className = "word " + cls;
+  $("judgeDetail").textContent = (bestD >= 0 ? "+" : "−") + Math.round(ad) + "ms のズレ";
+  $("liveTaps").textContent = String(state.totalTaps);
+  var perfectCount = state.taps.filter(function(t){ return t.cls === "perfect"; }).length;
+  $("livePerfect").innerHTML = Math.round(perfectCount / state.taps.length * 100) + "<small>%</small>";
+  var bpm = currentBpm();
+  if(bpm !== null) $("liveBpm").innerHTML = bpm + "<small> 回/分</small>";
+  $("comboLine").textContent = state.combo >= 3 ? "🔥 " + state.combo + "連続！" : "";
+}
+
+// タップ間隔を拍間隔で正規化し、中央値から実測BPMを算出（拍抜けの影響を除く）
+function currentBpm(){
+  if(state.tapIntervals.length < 2) return null;
+  var interval = 60000 / state.bpm;
+  var norm = state.tapIntervals.map(function(iv){
+    var n = Math.max(1, Math.round(iv / interval));
+    return iv / n;
+  });
+  var med = median(norm);
+  if(!med) return null;
+  return Math.round(60000 / med);
+}
+
+/* ============ 結果 ============ */
+function finishSession(){
+  var wasInterrupted = state.interrupted;
+  stopSession();
+  var taps = state.taps;
+  if(taps.length < 10){
+    updateStreakOnly();
+    $("scoreNum").textContent = "—";
+    $("scoreGrade").textContent = wasInterrupted ? "中断しました" : "タップ数が少なすぎました";
+    $("resBpm").innerHTML = "—<small> 回/分</small>";
+    $("resPerfect").innerHTML = "—<small>%</small>";
+    $("resAvg").innerHTML = "—<small>ms</small>";
+    $("resCombo").textContent = "0";
+    $("adviceBox").textContent = (wasInterrupted ? "途中で画面から離れたため、ここまでの記録で結果を表示しています。" : "") +
+      "60秒のあいだ、音に合わせてタップしてみましょう。タップが10回未満だったためスコアは表示しません。もう一度、気軽にチャレンジ！";
+    $("resultBestLine").textContent = "";
+    show("screen-result");
+    return;
+  }
+  // スコアの分母は「鳴った拍の数」。抜けた拍は0点として減点する
+  var pts = { perfect: 100, good: 60, off: 20 };
+  var total = taps.reduce(function(a,t){ return a + pts[t.cls]; }, 0);
+  var denom = Math.max(1, state.beatCount);
+  var score = Math.round(total / denom);
+  var perfectCount = taps.filter(function(t){ return t.cls === "perfect"; }).length;
+  var perfectRate = Math.round(perfectCount / denom * 100);
+  var meanD = taps.reduce(function(a,t){ return a + t.d; }, 0) / taps.length;
+  var avgAbs = Math.round(taps.reduce(function(a,t){ return a + Math.abs(t.d); }, 0) / taps.length);
+  var bpm = currentBpm();
+
+  $("scoreNum").textContent = String(score);
+  $("scoreGrade").textContent =
+    wasInterrupted ? "中断しました（ここまでの記録です）" :
+    score >= 90 ? "🏆 リズム感はばっちりです。実際の場面では、まず119番通報と周囲への声かけを" :
+    score >= 75 ? "👏 とても安定したテンポです" :
+    score >= 55 ? "🙂 いい調子。あと少しで安定します" :
+                  "🌱 まずは音に耳を澄ませて。慣れれば必ず伸びます";
+  $("resBpm").innerHTML = (bpm === null ? "—" : bpm) + "<small> 回/分</small>";
+  $("resPerfect").innerHTML = perfectRate + "<small>%</small>";
+  $("resAvg").innerHTML = avgAbs + "<small>ms</small>";
+  $("resCombo").textContent = String(state.maxCombo);
+
+  var advice = [];
+  if(wasInterrupted) advice.push("途中で画面から離れたため、ここまでの記録で結果を表示しています。");
+  if(meanD < -25) advice.push("全体的に「早め」にタップする傾向があります。音を最後まで聴いてから押すイメージで。");
+  else if(meanD > 25) advice.push("全体的に「遅れ気味」です。音を待たず、音と同時に押すイメージで。");
+  else advice.push("タイミングの偏りはほとんどありません。テンポ感はよく掴めています。");
+  var half = Math.floor(taps.length / 2);
+  var firstAvg = taps.slice(0, half).reduce(function(a,t){ return a + Math.abs(t.d); }, 0) / Math.max(1, half);
+  var secondAvg = taps.slice(half).reduce(function(a,t){ return a + Math.abs(t.d); }, 0) / Math.max(1, taps.length - half);
+  if(secondAvg > firstAvg + 15) advice.push("後半にズレが大きくなりました。60秒続ける持久力も、繰り返すほど身につきます。");
+  else if(secondAvg < firstAvg - 10) advice.push("後半ほど安定していました。リズムに乗れてきている証拠です。");
+  if(bpm !== null) advice.push("目標テンポ " + state.bpm + "回/分に対し、あなたの平均は " + bpm + "回/分でした。");
+  $("adviceBox").textContent = advice.join(" ");
+
+  var isBest = saveRecords(score);
+  $("resultBestLine").innerHTML =
+    (isBest ? "🎉 <b>ベストスコアを更新しました！</b>" : "ベストスコア <b>" + state.best + "点</b>") +
+    (state.streak > 1 ? " ・ <b>" + state.streak + "日連続</b>練習中！" : "");
+  show("screen-result");
+}
+
+/* ============ イベント ============ */
+document.querySelectorAll("#tempoRow .tempo-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    document.querySelectorAll("#tempoRow .tempo-btn").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.bpm = parseInt(btn.getAttribute("data-bpm"), 10);
+  });
+});
+$("toggleSound").addEventListener("click", function(){
+  state.sound = !state.sound;
+  this.classList.toggle("on", state.sound);
+});
+$("toggleVibe").addEventListener("click", function(){
+  if(this.disabled) return;
+  state.vibe = !state.vibe;
+  this.classList.toggle("on", state.vibe);
+});
+$("startBtn").addEventListener("click", startSession);
+$("retryBtn").addEventListener("click", startSession);
+$("topBtn").addEventListener("click", function(){ renderBestLine(); show("screen-top"); });
+$("quitBtn").addEventListener("click", function(){ stopSession(); renderBestLine(); show("screen-top"); });
+$("tapZone").addEventListener("pointerdown", function(e){ e.preventDefault(); onTap(); });
+$("tapZone").addEventListener("keydown", function(e){
+  if(e.key === " " || e.key === "Enter"){ e.preventDefault(); onTap(); }
+});
+// 画面から離れたらセッションを中断して結果を表示する
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden && state.running){
+    state.interrupted = true;
+    finishSession();
+  }
+});
+
+/* ============ 初期化 ============ */
+loadRecords();
+renderBestLine();
+if(!("vibrate" in navigator)){
+  var tv = $("toggleVibe");
+  tv.classList.remove("on");
+  tv.disabled = true;
+  state.vibe = false;
+}
+</script>
+</body>
+</html>

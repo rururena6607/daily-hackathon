@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>後悔獣供養 — その後悔、成仏させよう。</title>
+<style>
+  :root{
+    --bg:#161022; --bg2:#1f1633; --panel:#251a3d; --line:#3d2d63;
+    --gold:#e8b64c; --gold2:#f5d78e; --verm:#d95f43; --ink:#f3ead8; --muted:#b8a8d8;
+    --green:#7fc98f;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 50% -10%, #2c1e52 0%, var(--bg) 55%);
+    color:var(--ink); font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+    min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:18px 14px 40px;
+  }
+  header{text-align:center; max-width:640px;}
+  h1{font-size:clamp(28px,6vw,44px); margin:6px 0 2px; letter-spacing:.08em; color:var(--gold2);
+     text-shadow:0 0 24px rgba(232,182,76,.35);}
+  h1 .verm{color:var(--verm);}
+  .copy{color:var(--muted); margin:2px 0 14px; font-size:15px;}
+  .copy b{color:var(--gold);}
+  main{width:100%; max-width:640px;}
+  .card{background:linear-gradient(180deg,var(--bg2),var(--panel)); border:1px solid var(--line);
+    border-radius:16px; padding:16px; box-shadow:0 10px 40px rgba(0,0,0,.45);}
+  .stage{position:relative; text-align:center;}
+  #cv{background:#0e0a18; border:2px solid var(--line); border-radius:12px; width:100%; max-width:420px;
+    height:auto; image-rendering:pixelated; cursor:pointer; touch-action:manipulation; display:block; margin:0 auto;}
+  #cv.shake{animation:shake .12s linear;}
+  @keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}100%{transform:translate(0,0)}}
+  .taunt{min-height:1.6em; margin:8px 0 2px; color:var(--gold2); font-size:14px;}
+  .taunt::before{content:"「";} .taunt::after{content:"」";}
+  .hpwrap{display:flex; align-items:center; gap:8px; margin:8px 0 2px;}
+  .hpbar{flex:1; height:16px; background:#0e0a18; border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+  .hpfill{height:100%; background:linear-gradient(90deg,#c0392b,#e74c3c,#f39c12); transition:width .12s;}
+  .hptext{font-size:13px; color:var(--muted); white-space:nowrap;}
+  .rank{font-size:13px; color:var(--gold); font-weight:bold;}
+  .combo{font-size:13px; color:var(--green); font-weight:bold; min-height:1.4em;}
+  .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  .row label{flex:1 1 140px; display:block; font-size:13px; color:var(--muted);}
+  .row input{width:100%; margin-top:4px; padding:10px 12px; font-size:16px; border-radius:10px;
+    border:1px solid var(--line); background:#0e0a18; color:var(--ink); outline:none;}
+  .row input:focus{border-color:var(--gold);}
+  button{font-family:inherit; cursor:pointer; border:none; border-radius:12px; font-weight:bold;
+    padding:12px 18px; font-size:16px; transition:transform .05s, filter .15s;}
+  button:active{transform:scale(.97);}
+  button:disabled{opacity:.4; cursor:not-allowed;}
+  .btn-main{background:linear-gradient(180deg,#f5d78e,#e8b64c); color:#241708; flex:1; min-width:160px;}
+  .btn-sub{background:#3a2a5e; color:var(--ink); border:1px solid var(--line);}
+  .btn-hissatsu{background:linear-gradient(180deg,#ff8a5c,#d95f43); color:#fff; flex:1;}
+  .btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--line); font-size:13px; padding:8px 12px;}
+  .presets{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;}
+  .presets button{background:#2c2148; color:var(--gold2); border:1px solid var(--line);
+    font-size:12px; padding:7px 10px; border-radius:20px; font-weight:normal;}
+  .hidden{display:none !important;}
+  .judge{margin-top:12px;}
+  .gauge{position:relative; height:26px; background:#0e0a18; border:1px solid var(--line); border-radius:13px; overflow:hidden;}
+  .zone{position:absolute; top:0; bottom:0; left:44%; width:12%; background:rgba(127,201,143,.5); border-left:2px solid var(--green); border-right:2px solid var(--green);}
+  .cursor{position:absolute; top:0; bottom:0; width:4px; background:var(--gold2); left:0%; box-shadow:0 0 10px var(--gold2);}
+  .judge p{font-size:13px; color:var(--muted); margin:6px 0;}
+  .result{text-align:center; padding:8px 0 2px;}
+  .kaimyo{font-size:clamp(22px,5vw,30px); color:var(--gold2); margin:6px 0; letter-spacing:.06em;}
+  .mission{background:#0e0a18; border:1px dashed var(--gold); border-radius:10px; padding:10px 12px; margin:10px 0; font-size:14px; text-align:left;}
+  .mission b{color:var(--gold);}
+  .vowrow{display:flex; gap:8px; margin:8px 0;}
+  .vowrow input{flex:1; padding:10px 12px; font-size:15px; border-radius:10px; border:1px solid var(--line); background:#0e0a18; color:var(--ink);}
+  h2{font-size:17px; color:var(--gold2); margin:20px 0 8px; letter-spacing:.05em;}
+  .stats{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
+  .stat{flex:1; min-width:120px; background:#0e0a18; border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center;}
+  .stat .n{font-size:22px; font-weight:bold; color:var(--gold2);}
+  .stat .l{font-size:12px; color:var(--muted);}
+  #logList{list-style:none; margin:0; padding:0;}
+  #logList li{background:#0e0a18; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:14px;}
+  #logList .t{color:var(--muted); font-size:12px;}
+  #logList .k{color:var(--gold2); font-weight:bold;}
+  .empty{color:var(--muted); font-size:14px; text-align:center; padding:14px 0;}
+  footer{margin-top:18px; font-size:12px; color:var(--muted); text-align:center; max-width:640px;}
+  .sound{position:fixed; top:10px; right:10px; z-index:5;}
+  #flash{position:fixed; inset:0; pointer-events:none; background:radial-gradient(circle at 50% 45%, rgba(245,215,142,.95), rgba(245,215,142,0) 70%); opacity:0; z-index:10;}
+  #flash.go{animation:flashgo 1.6s ease-out;}
+  @keyframes flashgo{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+  .attr{font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:20px; padding:2px 8px; white-space:nowrap;}
+  #cv.summoned{animation:summonin .5s ease-out;}
+  @keyframes summonin{0%{transform:scale(.7); filter:brightness(3);}100%{transform:scale(1); filter:brightness(1);}}
+  .vow-banner{max-width:640px; width:100%; background:#2c2148; border:1px dashed var(--gold); border-radius:10px; padding:10px 12px; font-size:13px; color:var(--gold2); margin:0 0 12px;}
+  .receipt{font-family:ui-monospace, "Courier New", monospace; background:#f3ead8; color:#241708; border-radius:6px; padding:12px 14px; margin:10px auto; max-width:340px; text-align:left; font-size:13px; line-height:1.7; box-shadow:0 4px 16px rgba(0,0,0,.4);}
+</style>
+</head>
+<body>
+<button class="btn-ghost sound" id="soundBtn" type="button">🔊 音あり</button>
+<div id="flash"></div>
+<header>
+  <h1>後悔獣<span class="verm">供養</span></h1>
+  <p class="copy">衝動買いの後悔を、叩いて、成仏させよう。<b>「その後悔、成仏させよう。」</b></p>
+</header>
+<main>
+  <p class="vow-banner hidden" id="vowBanner"></p>
+  <section class="card">
+    <div class="stage">
+      <canvas id="cv" width="420" height="420"></canvas>
+      <p class="taunt" id="taunt">買ったものを入れて、後悔獣を召喚しよう。</p>
+      <div class="hpwrap hidden" id="hpwrap">
+        <span class="rank" id="rankLabel"></span>
+        <span class="attr" id="attrTag"></span>
+        <div class="hpbar"><div class="hpfill" id="hpfill" style="width:100%"></div></div>
+        <span class="hptext" id="hptext"></span>
+      </div>
+      <p class="combo" id="combo"></p>
+    </div>
+
+    <div id="inputPanel">
+      <div class="row">
+        <label>買ったもの<input id="itemName" type="text" placeholder="例：深夜のコンビニ散財" maxlength="24" autocomplete="off"></label>
+        <label>金額（円）<input id="amount" type="number" inputmode="numeric" placeholder="例：1280" min="1" max="99999999"></label>
+      </div>
+      <div class="presets" id="presets">
+        <button type="button" data-item="深夜のコンビニ散財" data-amount="1280">🍙 深夜のコンビニ散財 ¥1,280</button>
+        <button type="button" data-item="衝動買いのゲーム" data-amount="8800">🎮 衝動買いのゲーム ¥8,800</button>
+        <button type="button" data-item="セールで買った服" data-amount="15000">👕 セールで買った服 ¥15,000</button>
+        <button type="button" data-item="おためしの後悔" data-amount="500" data-trial="1">⚡ 30秒おためし ¥500</button>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn-main" id="summonBtn" type="button">後悔獣を召喚する</button>
+      </div>
+    </div>
+
+    <div id="battlePanel" class="hidden">
+      <div class="row">
+        <button class="btn-hissatsu" id="hissatsuBtn" type="button" disabled>喝！（コンボ8で発動）</button>
+        <button class="btn-sub" id="giveupBtn" type="button">あきらめる</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">獣の体をタップ／クリックで叩く。はずすとコンボが切れるので狙って叩こう。金色に光る弱点はクリティカル！ コンボが続くとダメージUP。獣はときどき後悔を回復する。</p>
+    </div>
+
+    <div id="judgePanel" class="judge hidden">
+      <p>金色のカーソルが緑の「成仏ゾーン」に来たら「止める」を押そう。外すと獣がよみがえる…</p>
+      <div class="gauge"><div class="zone" id="zone"></div><div class="cursor" id="cursor"></div></div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-main" id="stopBtn" type="button">止める！</button>
+      </div>
+    </div>
+
+    <div id="resultPanel" class="result hidden">
+      <p style="color:var(--green);font-weight:bold;">✨ 成仏いたしました ✨</p>
+      <p class="kaimyo" id="kaimyo"></p>
+      <p id="resultLine" style="color:var(--muted);font-size:14px;"></p>
+      <div class="receipt" id="receipt"></div>
+      <div class="mission">🧘 <b>節約ミッション：</b><span id="missionText"></span></div>
+      <div class="vowrow">
+        <input id="vowInput" type="text" placeholder="誓いの一文（例：深夜のポチりを3日断つ）" maxlength="40">
+      </div>
+      <div class="row">
+        <button class="btn-main" id="saveBtn" type="button">供養帳に記す</button>
+        <button class="btn-sub" id="nextBtn" type="button">次の後悔を供養する</button>
+      </div>
+    </div>
+  </section>
+
+  <h2>📖 供養帳 — 成仏した後悔獣たち</h2>
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><div class="n" id="statCount">0</div><div class="l">供養した獣</div></div>
+      <div class="stat"><div class="n" id="statTotal">¥0</div><div class="l">累計の供養額</div></div>
+      <div class="stat"><div class="n" id="statAttr">—</div><div class="l">あなたの浪費属性</div></div>
+    </div>
+    <ul id="logList"></ul>
+    <p class="empty" id="logEmpty">まだ供養された獣はいません。最初の後悔を召喚しよう。</p>
+    <div style="text-align:right;"><button class="btn-ghost" id="clearLogBtn" type="button">供養帳をすべて消す</button></div>
+  </section>
+</main>
+<footer>後悔獣供養 — 買った罪は、叩いて浄化。データはこのブラウザの中だけに保存されます。音声読み上げはブラウザ標準機能です。<br>散財の罪を、笑って成仏。</footer>
+<script>
+"use strict";
+/* ===== ユーティリティ ===== */
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const GRID = 16, CELL = 18; // 16x16ドット。最大scale 1.4でも 16*18*1.4=403px < 420px に収まる
+let soundOn = true;
+
+/* 文字列ハッシュ → 32bitシード */
+function hashStr(s){ let h = 2166136261 >>> 0;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0; }
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ===== 効果音（Web Audio API・外部依存なし） ===== */
+let actx = null;
+function beep(freq, dur, type, vol){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.08, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+function speak(text){
+  if(!soundOn || !("speechSynthesis" in window)) return;
+  try{ window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 1.05;
+    window.speechSynthesis.speak(u); }catch(e){}
+}
+/* iOSでは読み上げにユーザー操作が必要なため、操作時に空の発話で許可を取っておく */
+function unlockSpeech(){
+  if(!("speechSynthesis" in window)) return;
+  try{ window.speechSynthesis.speak(new SpeechSynthesisUtterance("")); }catch(e){}
+}
+
+/* ===== カテゴリ・二つ名・戒名 ===== */
+const CATS = [
+  {k:["コンビニ","お菓子","ジュース","夜食","アイス","スイーツ","弁当"], name:"深夜のポチリ型", in:"夜食院", suf:["モグモグ","ペロリ","バクバク"]},
+  {k:["ゲーム","課金","ガチャ","スマホゲー","ソシャゲ"], name:"課金の亡者型", in:"課金院", suf:["ポチリ","ガチャリ","リセマラ"]},
+  {k:["服","靴","バッグ","アクセ","コスメ","洋服"], name:"衝動買い型", in:"衝動買院", suf:["キラキラ","オシャレ","ピカピカ"]},
+  {k:["本","漫画","マンガ","DVD","グッズ","フィギュア"], name:"収集癖型", in:"蒐集院", suf:["ツンドク","コレコレ","オタク"]},
+  {k:["酒","ビール","お酒","つまみ"], name:"晩酌型", in:"晩酌院", suf:["グビグビ","ヨッパライ","ホロヨイ"]},
+];
+const IN_FALLBACK = ["散財院","無駄遣院","衝動院","欲望院"];
+const SUF_FALLBACK = ["ムダヅカイ","ポチリ","カッタリ","ホシガリ"];
+function detectCat(name){
+  for(const c of CATS) if(c.k.some(w => name.includes(w))) return c;
+  return null;
+}
+function tierOf(amount){
+  if(amount < 1000)  return {name:"小悔",  rank:1, hp:12 + Math.floor(amount/200), scale:1.00, spikes:0};
+  if(amount < 10000) return {name:"中悔",  rank:2, hp:25 + Math.floor(amount/1000), scale:1.12, spikes:2};
+  if(amount < 100000)return {name:"大後悔",rank:3, hp:45 + Math.floor(amount/5000), scale:1.25, spikes:4};
+  return {name:"悔神", rank:4, hp:70 + Math.min(50, Math.floor(amount/20000)), scale:1.4, spikes:6};
+}
+function makeKaimyo(name, amount, rng){
+  const cat = detectCat(name);
+  const inName = cat ? cat.in : IN_FALLBACK[Math.floor(rng()*IN_FALLBACK.length)];
+  const sufList = cat ? cat.suf : SUF_FALLBACK;
+  const suf = sufList[Math.floor(rng()*sufList.length)];
+  const stem = name.replace(/[ 　・、。!！?？]/g,"").slice(0,2) || "買";
+  return inName + stem + suf + "居士";
+}
+function missionFor(amount){
+  if(amount < 1000)  return "今日のコンビニ寄り道を1回断つ。浮いた分を貯金箱へ。";
+  if(amount < 5000)  return "今週の無駄遣いを1回だけ我慢する。欲しい物は3日寝かせてから。";
+  if(amount < 20000) return "来月の衝動買い予算を半分にする。買う前に「本当に要る？」と3回唱える。";
+  return "1ヶ月、欲しい物はリストに寝かせてから買う。衝動買いの前にこの供養帳を開く。";
+}
+const TAUNTS = ["まだ買いたい…","セールは明日までだよ…","ポイント5倍だよ…","君の財布は空っぽさ…","あと1個だけ…","送料無料だよ…","限定品だよ…","今買わないと後悔するよ…"];
+
+/* ===== 状態 ===== */
+let state = "IDLE"; // IDLE | BATTLE | JUDGE | JOUBUTSU | DONE
+let monster = null; // {cells:Set, hue, eye, mouth, horns, weak:{x,y}, tier, hp, maxHp, name, amount, kaimyo, mission}
+let combo = 0, lastHit = 0, comboTimer = null;
+let floaters = [];   // {x,y,txt,life,color}
+let particles = [];  // 昇天パーティクル {x,y,vx,vy,life,color}
+let regenTimer = null, weakTimer = null, judgeRAF = null, judgePos = 0, judgeDir = 1;
+let tauntIdx = 0, joubutsuStart = 0;
+let weakBoost = false, boostTimer = null, judgeFails = 0, judgeStart = 0, zoneMin = 0.44, zoneMax = 0.56;
+let trialTimer = null, trialLeft = 0;
+
+function bodyCells(){ return monster ? monster.cells : new Set(); }
+
+/* ===== 後悔獣の生成（同じ入力→同じ獣） ===== */
+function generateMonster(name, amount){
+  const seed = hashStr(name + "|" + amount);
+  const rng = mulberry32(seed);
+  const tier = tierOf(amount);
+  const hue = Math.floor(rng()*360);
+  const cells = new Set();
+  // 左半分を中心から外へ広げて生成し、左右反転でコピー（中央が空洞にならない）
+  for(let y=2; y<15; y++){
+    const width = y<4 ? 3 : y<6 ? 5 : y<10 ? 7 : y<13 ? 6 : 4;
+    for(let x=8-width; x<8; x++){
+      if(rng() < 0.82){ cells.add(x+","+y); cells.add((15-x)+","+y); }
+    }
+  }
+  // 底辺をそろえる
+  for(let x=3; x<13; x++){ cells.add(x+",14"); }
+  // 角（トゲ）はtierで
+  const horns = rng() < 0.7;
+  if(horns){ cells.add("3,1"); cells.add("12,1"); cells.add("4,1"); cells.add("11,1"); }
+  const eyeY = 6, mouthY = 11;
+  const eyeType = Math.floor(rng()*3);   // 0:● 1:>< 2:◎
+  const mouthType = Math.floor(rng()*3); // 0:─ 1:ω 2:▼
+  const m = { cells, hue, eyeType, mouthType, horns, tier, name, amount,
+    hp: tier.hp, maxHp: tier.hp, weak: null, rng,
+    attr: (detectCat(name) || {name:"その他型"}).name };
+  m.kaimyo = makeKaimyo(name, amount, rng);
+  m.mission = missionFor(amount);
+  monster = m;
+  moveWeakPoint();
+  return m;
+}
+function moveWeakPoint(){
+  if(!monster) return;
+  const arr = [...monster.cells].filter(k => {
+    const [x,y] = k.split(",").map(Number); return y >= 4 && y <= 13;
+  });
+  if(!arr.length) return;
+  const k = arr[Math.floor(Math.random()*arr.length)];
+  const [x,y] = k.split(",").map(Number);
+  monster.weak = {x, y};
+}
+
+/* ===== 描画 ===== */
+/* 浮き文字と昇天パーティクル（背景だけの場面でも描く） */
+function drawFx(){
+  ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+  for(const f of floaters){
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  for(const p of particles){
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 7, 7);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawCell(x, y, color){
+  ctx.fillStyle = color;
+  ctx.fillRect(x*CELL, y*CELL, CELL, CELL);
+}
+function drawMonster(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // 背景：お寺の夜
+  ctx.fillStyle = "#0e0a18"; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle = "#1c1330";
+  ctx.fillRect(0, 380, 420, 40); // 地面
+  // 月
+  ctx.fillStyle = "#f5d78e";
+  ctx.beginPath(); ctx.arc(360, 50, 26, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#0e0a18";
+  ctx.beginPath(); ctx.arc(350, 44, 22, 0, Math.PI*2); ctx.fill();
+  // 成仏済み（DONE）のときは獣を描かず、背景と粒子だけにする
+  if(state === "DONE"){ drawFx(); return; }
+  if(!monster){
+    ctx.fillStyle = "#b8a8d8"; ctx.font = "20px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("ここに後悔獣が現れる", 210, 200);
+    ctx.font = "15px sans-serif"; ctx.fillStyle = "#7a6a9e";
+    ctx.fillText("品名と金額を入れて「召喚する」を押そう", 210, 230);
+    return;
+  }
+  const m = monster;
+  const s = m.tier.scale;
+  const ox = (420 - GRID*CELL*s)/2, oy = (420 - GRID*CELL*s)/2 + 6;
+  ctx.save();
+  // 成仏中は獣が徐々に消えていく
+  if(state === "JOUBUTSU") ctx.globalAlpha = Math.max(0, 1 - (Date.now()-joubutsuStart)/2000);
+  ctx.translate(ox, oy); ctx.scale(s, s);
+  const body = `hsl(${m.hue},60%,52%)`, dark = `hsl(${m.hue},55%,34%)`,
+        light = `hsl(${m.hue},70%,68%)`, eye = "#fff";
+  // トゲ
+  ctx.fillStyle = dark;
+  for(let i=0;i<m.tier.spikes;i++){
+    const sx = 2 + i*2; if(m.cells.has(sx+",2")) ctx.fillRect(sx*CELL, 1*CELL, CELL, CELL);
+  }
+  // 体
+  for(const k of m.cells){ const [x,y] = k.split(",").map(Number); drawCell(x, y, body); }
+  // 影（下部）
+  for(const k of m.cells){ const [x,y] = k.split(",").map(Number);
+    if(y >= 12) drawCell(x, y, dark); }
+  // 目（白目＋黒い瞳を小さく）
+  const eyeY = 6;
+  ctx.fillStyle = eye;
+  if(m.eyeType === 0){ drawCell(5,eyeY,eye); drawCell(10,eyeY,eye); }
+  else if(m.eyeType === 1){ drawCell(5,eyeY,"#ff5c5c"); drawCell(10,eyeY,"#ff5c5c"); }
+  else { drawCell(5,eyeY,eye); drawCell(10,eyeY,eye); drawCell(5,eyeY+1,dark); drawCell(10,eyeY+1,dark); }
+  ctx.fillStyle = "#161022";
+  ctx.fillRect(5*CELL+9, eyeY*CELL+9, 8, 8);
+  ctx.fillRect(10*CELL+9, eyeY*CELL+9, 8, 8);
+  // 口
+  const mouthY = 11;
+  ctx.fillStyle = "#161022";
+  if(m.mouthType === 0){ drawCell(6,mouthY,"#161022"); drawCell(7,mouthY,"#161022"); drawCell(8,mouthY,"#161022"); drawCell(9,mouthY,"#161022"); }
+  else if(m.mouthType === 1){ drawCell(6,mouthY,"#161022"); drawCell(7,mouthY+1,"#161022"); drawCell(8,mouthY+1,"#161022"); drawCell(9,mouthY,"#161022"); }
+  else { drawCell(7,mouthY,"#161022"); drawCell(8,mouthY,"#161022"); drawCell(7,mouthY+1,"#161022"); drawCell(8,mouthY+1,"#161022"); }
+  // 弱点（金色に光る。大チャンス中は太く光る）
+  if(state === "BATTLE" && m.weak){
+    const t = (Date.now()%600)/600;
+    ctx.strokeStyle = t < 0.5 ? "#ffd700" : "#fff3b0"; ctx.lineWidth = weakBoost ? 6 : 3;
+    ctx.strokeRect(m.weak.x*CELL+2, m.weak.y*CELL+2, CELL-4, CELL-4);
+  }
+  ctx.restore();
+  drawFx();
+}
+
+/* ===== ゲームループ ===== */
+let lastT = performance.now();
+function loop(t){
+const dt = Math.min(50, t - lastT); lastT = t;
+// コンボの期限切れ（900ms叩かなければコンボ終了・喝ボタンを無効化）
+if(state === "BATTLE" && combo > 0 && Date.now() - lastHit > 900){
+combo = 0; $("combo").textContent = "";
+$("hissatsuBtn").disabled = true; $("hissatsuBtn").textContent = "喝！（コンボ8で発動）";
+}
+// 浮き文字
+for(const f of floaters){ f.y -= dt*0.05; f.life -= dt/900;}
+floaters = floaters.filter(f => f.life > 0);
+// パーティクル
+for(const p of particles){ p.y += p.vy*dt/16; p.x += p.vx*dt/16; p.vy -= 0.02*dt/16; p.life -= dt/1800;}
+particles = particles.filter(p => p.life > 0);
+drawMonster();
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ===== UI更新 ===== */
+function updateHP(){
+if(!monster) return;
+$("hpfill").style.width = Math.max(0, monster.hp/monster.maxHp*100) + "%";
+$("hptext").textContent = monster.hp + " / " + monster.maxHp;
+$("rankLabel").textContent = "【" + monster.tier.name + (monster.reborn ? "・再臨" : "") + "】";
+$("attrTag").textContent = monster.attr ? "属性：" + monster.attr : "";
+}
+function showPanel(name){
+for(const id of ["inputPanel","battlePanel","judgePanel","resultPanel"])
+$(id).classList.toggle("hidden", id!== name);
+$("hpwrap").classList.toggle("hidden",!(name === "battlePanel" || name === "judgePanel"));
+}
+function setTaunt(t){ $("taunt").textContent = t;}
+
+/* ===== 召喚 ===== */
+function summon(trial){
+if(state === "JOUBUTSU") return; // 成仏演出中は再召喚させない
+const name = $("itemName").value.trim();
+const amount = Math.floor(Number($("amount").value));
+if(!name){ alert("買ったものを入れてください。"); $("itemName").focus(); return; }
+if(!amount || amount < 1){ alert("金額を入れてください。"); $("amount").focus(); return; }
+stopTimers();
+combo = 0; floaters = []; particles = []; judgeFails = 0; weakBoost = false;
+generateMonster(name, amount);
+// 輪廻転生：同じ品名＋金額を以前に供養していたら、HP1.5倍で再臨する
+const reborn = loadLog().some(e => e.name === name && e.amount === amount);
+if(reborn){
+monster.maxHp = Math.ceil(monster.maxHp * 1.5);
+monster.hp = monster.maxHp;
+monster.reborn = true;
+}
+state = "BATTLE";
+showPanel("battlePanel");
+updateHP();
+$("combo").textContent = "";
+$("hissatsuBtn").disabled = true;
+$("hissatsuBtn").textContent = "喝！（コンボ8で発動）";
+if(reborn){ setTaunt(name + "は以前にも供養された後悔…輪廻転生して蘇った！ HPが1.5倍だ！"); }
+else { setTaunt(name + "、" + amount.toLocaleString() + "円の後悔が獣になったぞ…"); }
+unlockSpeech();
+beep(220, .15, "triangle", .1); beep(330, .2, "triangle", .1);
+cv.classList.remove("summoned"); void cv.offsetWidth; cv.classList.add("summoned");
+floaters.push({x:210, y:200, txt:"召喚！", life:1, color:"#ffd700"});
+regenTimer = setInterval(() => {
+if(state !== "BATTLE" || !monster) return;
+if(monster.hp < monster.maxHp){
+monster.hp = Math.min(monster.maxHp, monster.hp + 2);
+updateHP();
+setTaunt(TAUNTS[tauntIdx++ % TAUNTS.length]);
+floaters.push({x:210, y:120, txt:"+2 後悔がよみがえる…", life:1, color:"#c98aff"});
+beep(160, .2, "sawtooth", .05);
+}
+}, 4000);
+weakTimer = setInterval(() => { if(state === "BATTLE") moveWeakPoint(); }, 2500);
+startBoostTimer();
+// 30秒おためし：30秒のカウントダウン。時間切れで獣は逃げる
+if(trial){
+trialLeft = 30;
+trialTimer = setInterval(() => {
+if(state !== "BATTLE" || !monster) return;
+trialLeft--;
+if(trialLeft <= 0){
+stopTimers();
+state = "IDLE"; monster = null; combo = 0;
+showPanel("inputPanel");
+setTaunt("30秒で供養できなかった…後悔獣は逃げていった。");
+$("combo").textContent = "";
+drawMonster();
+return;
+}
+$("combo").textContent = "残り" + trialLeft + "秒" + (combo >= 2 ? " · " + combo + "コンボ！" : "");
+}, 1000);
+}
+}
+function startBoostTimer(){
+if(boostTimer) clearInterval(boostTimer);
+boostTimer = setInterval(() => {
+if(state !== "BATTLE" || !monster) return;
+weakBoost = true;
+setTaunt("今だ！ 弱点が大きく光っている！");
+setTimeout(() => { weakBoost = false; }, 2000);
+}, 7000);
+}
+function stopTimers(){
+if(regenTimer) clearInterval(regenTimer);
+if(weakTimer) clearInterval(weakTimer);
+if(boostTimer) clearInterval(boostTimer);
+if(trialTimer) clearInterval(trialTimer);
+if(judgeRAF) cancelAnimationFrame(judgeRAF);
+regenTimer = weakTimer = boostTimer = trialTimer = judgeRAF = null;
+}
+
+/* ===== バトル：叩く ===== */
+function canvasPos(e){
+const r = cv.getBoundingClientRect();
+const x = (e.clientX - r.left) * cv.width / r.width;
+const y = (e.clientY - r.top) * cv.height / r.height;
+return {x, y};
+}
+function hitMonster(e){
+if(state!== "BATTLE" ||!monster) return;
+const p = canvasPos(e);
+const m = monster;
+const s = m.tier.scale;
+const ox = (420 - GRID*CELL*s)/2, oy = (420 - GRID*CELL*s)/2 + 6;
+const gx = Math.floor((p.x - ox)/(CELL*s)), gy = Math.floor((p.y - oy)/(CELL*s));
+const onBody = m.cells.has(gx+","+gy);
+const isWeak = m.weak && gx === m.weak.x && gy === m.weak.y;
+const now = Date.now();
+if(!onBody){
+// 空白を叩いても倒せない：ダメージ0＋コンボリセット
+combo = 0; lastHit = now;
+$("combo").textContent = "";
+$("hissatsuBtn").disabled = true; $("hissatsuBtn").textContent = "喝！（コンボ8で発動）";
+floaters.push({x:p.x, y:p.y, txt:"スカッ！", life:1, color:"#8a7aae"});
+beep(200, .08, "sine", .05);
+return;
+}
+combo = (now - lastHit < 900)? combo + 1: 1;
+lastHit = now;
+// 体ヒットは1固定。弱点だけがコンボ倍率で伸びる（狙う意味を取り戻す）
+let dmg = isWeak ? (1 + Math.floor(combo/10)) * (weakBoost ? 5 : 3) : 1;
+m.hp = Math.max(0, m.hp - dmg);
+updateHP();
+cv.classList.remove("shake"); void cv.offsetWidth; cv.classList.add("shake");
+floaters.push({x:p.x, y:p.y, txt:(isWeak ? (weakBoost ? "大チャンス " : "クリティカル ") : "") + "-" + dmg, life:1,
+color: isWeak? "#ffd700": "#fff"});
+beep(isWeak? 880: 440,.08, "square",.07);
+$("combo").textContent = combo >= 2? combo + "コンボ！": "";
+if(combo >= 8){ $("hissatsuBtn").disabled = false; $("hissatsuBtn").textContent = "喝！ 発動可能";}
+if(m.hp <= 0) startJudge();
+}
+function hissatsu(){
+if(state!== "BATTLE" ||!monster || combo < 8) return;
+const m = monster;
+const dmg = Math.max(10, Math.floor(m.maxHp*0.25));
+m.hp = Math.max(0, m.hp - dmg);
+combo = 0; $("combo").textContent = "";
+$("hissatsuBtn").disabled = true; $("hissatsuBtn").textContent = "喝！（コンボ8で発動）";
+floaters.push({x:210, y:180, txt:"喝ッ！ -" + dmg, life:1, color:"#ff8a5c"});
+beep(120,.3, "sawtooth",.12); beep(880,.25, "square",.08);
+updateHP();
+if(m.hp <= 0) startJudge();
+}
+
+/* ===== 成仏判定 ===== */
+function startJudge(){
+state = "JUDGE";
+stopTimers();
+showPanel("judgePanel");
+setTaunt("まだ未練がある…心を鎮めて、中央で止めるのだ");
+// 失敗するたびに成仏ゾーンを広げる（初回12%→16%→20%→24%）
+const zw = Math.min(24, 12 + judgeFails*4);
+zoneMin = (50 - zw/2)/100; zoneMax = (50 + zw/2)/100;
+const zoneEl = $("zone");
+zoneEl.style.left = (50 - zw/2) + "%";
+zoneEl.style.width = zw + "%";
+judgeStart = performance.now();
+const step = () => {
+if(state !== "JUDGE") return;
+// 時間基準で往復（約0.6/秒）。リフレッシュレートに依存しない
+const el = (performance.now() - judgeStart)/1000 * 0.6;
+const tri = el % 2;
+judgePos = tri <= 1 ? tri : 2 - tri;
+$("cursor").style.left = (judgePos*100).toFixed(1) + "%";
+judgeRAF = requestAnimationFrame(step);
+};
+step();
+}
+function stopJudge(){
+if(state!== "JUDGE") return;
+cancelAnimationFrame(judgeRAF); judgeRAF = null;
+unlockSpeech();
+if(judgePos >= zoneMin && judgePos <= zoneMax){ joubutsu();}
+else{ judgeFails++;
+// 失敗：獣がよみがえる
+state = "BATTLE";
+monster.hp = Math.ceil(monster.maxHp*0.4);
+combo = 0; $("combo").textContent = "";
+showPanel("battlePanel");
+updateHP();
+setTaunt("フッ…まだ未練が残っているよ。もう一度叩くのだ");
+beep(140,.4, "sawtooth",.1);
+regenTimer = setInterval(() => {
+if(state!== "BATTLE" ||!monster) return;
+if(monster.hp < monster.maxHp){
+monster.hp = Math.min(monster.maxHp, monster.hp + 2); updateHP();
+setTaunt(TAUNTS[tauntIdx++ % TAUNTS.length]);
+}
+}, 4000);
+weakTimer = setInterval(() => { if(state === "BATTLE") moveWeakPoint();}, 2500);
+startBoostTimer();
+}
+}
+
+/* ===== 成仏演出 ===== */
+function joubutsu(){
+state = "JOUBUTSU";
+if(trialTimer){ clearInterval(trialTimer); trialTimer = null; }
+showPanel("none"); // 演出中は全パネルを隠す（再召喚による画面破壊を防ぐ）
+$("hpwrap").classList.add("hidden");
+setTaunt("ありがとう…もう、買わないよ…");
+joubutsuStart = Date.now();
+const fl = $("flash");
+fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+beep(196, .8, "sine", .06); setTimeout(()=>beep(147, .8, "sine", .06), 400); setTimeout(()=>beep(196, 1.2, "sine", .06), 800);
+// 1ドットずつ光の粒になって昇天
+const m = monster;
+const s = m.tier.scale;
+const ox = (420 - GRID*CELL*s)/2, oy = (420 - GRID*CELL*s)/2 + 6;
+const cells = [...m.cells];
+cells.forEach((k, i) => {
+const [x,y] = k.split(",").map(Number);
+setTimeout(() => {
+particles.push({x: ox + x*CELL*s + CELL*s/2, y: oy + y*CELL*s + CELL*s/2,
+vx:(Math.random()-0.5)*1.2, vy:-(1+Math.random()*1.5), life:1,
+color:`hsl(${m.hue},80%,${65+Math.random()*20}%)`});
+beep(600 + Math.random()*600,.1, "sine",.04);
+}, i*12);
+});
+setTimeout(() => {
+if(monster !== m) return; // 演出中に再召喚されていたら古い結果を出さない
+state = "DONE";
+showPanel("resultPanel");
+$("kaimyo").textContent = "戒名：" + m.kaimyo;
+$("resultLine").textContent = "「" + m.name + "」" + m.amount.toLocaleString() + "円の後悔、供養完了。";
+$("missionText").textContent = m.mission;
+$("vowInput").value = m.mission.replace(/。.*$/,"");
+renderReceipt();
+speak(m.amount.toLocaleString() + "円の後悔、供養完了。" + m.kaimyo + "、成仏いたしました。");
+beep(523,.4, "sine",.08); setTimeout(()=>beep(784,.5,"sine",.08), 300);
+}, cells.length*12 + 900);
+}
+
+/* ===== 供養帳（localStorage） ===== */
+const LS_KEY = "koukai-kuyou-log";
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function loadLog(){ try{ return JSON.parse(localStorage.getItem(LS_KEY) || "[]");}catch(e){ return [];}}
+function saveLog(list){ try{ localStorage.setItem(LS_KEY, JSON.stringify(list));}catch(e){}}
+function renderLog(){
+const list = loadLog();
+const total = list.reduce((a,b) => a + b.amount, 0);
+$("statCount").textContent = list.length;
+$("statTotal").textContent = "¥" + total.toLocaleString();
+// 浪費属性：最頻カテゴリ
+const counts = {};
+for(const e of list){ const c = detectCat(e.name); const k = c? c.name: "その他型"; counts[k] = (counts[k]||0)+1;}
+let top = "—", topN = 0;
+for(const k in counts) if(counts[k] > topN){ top = k; topN = counts[k];}
+$("statAttr").textContent = top;
+$("logEmpty").classList.toggle("hidden", list.length > 0);
+$("logList").innerHTML = list.slice().reverse().map(e =>
+`<li><span class="k">${esc(e.kaimyo)}</span> — 「${esc(e.name)}」¥${e.amount.toLocaleString()}<br>` +
+`誓い：${esc(e.vow || "（なし）")}<br><span class="t">${esc(e.date)}</span></li>`).join("");
+// 前回の誓いバナー（次回起動時に誓いを思い出させる）
+const banner = $("vowBanner");
+if(list.length){
+const last = list[list.length-1];
+const attrName = (detectCat(last.name) || {name:"その他型"}).name;
+const attrCount = list.filter(e => (detectCat(e.name) || {name:"その他型"}).name === attrName).length;
+banner.textContent = "前回の誓い：" + (last.vow || "（なし）") + "（" + last.date + "）" + (attrCount >= 2 ? " — 「" + attrName + "」は" + attrCount + "回目の供養です" : "");
+banner.classList.remove("hidden");
+} else { banner.classList.add("hidden"); }
+}
+function renderReceipt(){
+if(!monster) return;
+const vow = $("vowInput").value.trim() || "（なし）";
+$("receipt").innerHTML =
+"―――― 供養証明書 ――――<br>" +
+"品名：" + esc(monster.name) + "<br>" +
+"金額：¥" + monster.amount.toLocaleString() + "<br>" +
+"戒名：" + esc(monster.kaimyo) + "<br>" +
+"供養日：" + new Date().toLocaleString("ja-JP") + "<br>" +
+"誓い：" + esc(vow) + "<br>" +
+"―――― 後悔獣供養 ――――";
+}
+function saveEntry(){
+if(!monster) return;
+const list = loadLog();
+list.push({name: monster.name, amount: monster.amount, kaimyo: monster.kaimyo,
+vow: $("vowInput").value.trim(),
+date: new Date().toLocaleString("ja-JP")});
+saveLog(list); renderLog(); renderReceipt();
+$("saveBtn").disabled = true; $("saveBtn").textContent = "供養帳に記しました";
+beep(660,.2, "sine",.08);
+}
+
+/* ===== 配線 ===== */
+$("summonBtn").addEventListener("click", () => summon(false));
+$("amount").addEventListener("keydown", e => { if(e.key === "Enter") summon();});
+$("itemName").addEventListener("keydown", e => { if(e.key === "Enter") $("amount").focus();});
+$("presets").addEventListener("click", e => {
+const b = e.target.closest("button[data-item]"); if(!b) return;
+$("itemName").value = b.dataset.item; $("amount").value = b.dataset.amount;
+summon(b.dataset.trial === "1");
+});
+cv.addEventListener("pointerdown", e => { e.preventDefault(); hitMonster(e);});
+$("hissatsuBtn").addEventListener("click", hissatsu);
+$("stopBtn").addEventListener("click", stopJudge);
+$("saveBtn").addEventListener("click", saveEntry);
+$("nextBtn").addEventListener("click", () => {
+stopTimers(); state = "IDLE"; monster = null; combo = 0; floaters = []; particles = [];
+$("itemName").value = ""; $("amount").value = "";
+$("saveBtn").disabled = false; $("saveBtn").textContent = "供養帳に記す";
+showPanel("inputPanel"); setTaunt("買ったものを入れて、後悔獣を召喚しよう。");
+$("combo").textContent = "";
+drawMonster(); $("itemName").focus();
+});
+$("giveupBtn").addEventListener("click", () => {
+if(!confirm("この後悔獣をあきらめますか？（供養帳には残りません）")) return;
+stopTimers(); state = "IDLE"; monster = null; combo = 0;
+showPanel("inputPanel"); setTaunt("買ったものを入れて、後悔獣を召喚しよう。");
+$("combo").textContent = ""; drawMonster();
+});
+$("clearLogBtn").addEventListener("click", () => {
+if(!confirm("供養帳の記録をすべて消しますか？")) return;
+saveLog([]); renderLog();
+});
+$("soundBtn").addEventListener("click", () => {
+soundOn =!soundOn;
+$("soundBtn").textContent = soundOn? "🔊 音あり": "🔇 音なし";
+if(!soundOn && "speechSynthesis" in window) window.speechSynthesis.cancel();
+});
+renderLog();
+drawMonster();
+</script>
+</body>
+</html>
