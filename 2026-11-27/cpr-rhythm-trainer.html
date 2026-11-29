@@ -24,10 +24,7 @@
   html,body{ height:100%; }
   body{
     font-family:var(--sans);
-    background:
-      radial-gradient(720px 420px at 50% -120px, rgba(255,71,87,.20), rgba(255,71,87,0) 62%),
-      radial-gradient(900px 620px at 85% 115%, rgba(38,84,160,.20), rgba(38,84,160,0) 60%),
-      linear-gradient(180deg,#0d1626 0%, var(--ink) 55%, #070d18 100%);
+    background:linear-gradient(180deg,#0d1626 0%, var(--ink) 55%, #070d18 100%);
     background-attachment:fixed;
     color:var(--text);
     -webkit-tap-highlight-color:transparent;
@@ -37,7 +34,7 @@
   header{ text-align:center; padding:26px 0 8px; position:relative; }
   .mark{
     font-size:44px; line-height:1; display:inline-block;
-    filter:drop-shadow(0 0 14px rgba(255,71,87,.75)) drop-shadow(0 6px 18px rgba(0,0,0,.5));
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,.45));
     animation:heartbeat 1.8s ease-in-out infinite;
   }
   @keyframes heartbeat{
@@ -54,20 +51,22 @@
   }
   h1{
     font-size:36px; font-weight:900; letter-spacing:.05em; color:#fff; margin-top:12px;
-    text-shadow:0 2px 22px rgba(255,71,87,.25), 0 2px 6px rgba(0,0,0,.55);
+    text-shadow:0 2px 6px rgba(0,0,0,.5);
+  }
+  .scribble{
+    padding-bottom:7px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C 18 2.5, 34 7, 52 4.2 C 70 1.8, 86 6, 99 4.4' fill='none' stroke='%23ff7a6b' stroke-width='2.4' stroke-linecap='round' opacity='.85'/%3E%3C/svg%3E") 0 100% / 100% 7px no-repeat;
   }
   .tagline{ color:var(--coral-2); font-weight:800; font-size:15.5px; margin-top:8px; letter-spacing:.14em; }
   .sub{ color:var(--muted); font-size:13px; line-height:1.8; margin-top:12px; }
 
   .card{
-    background:linear-gradient(165deg, rgba(255,255,255,.065), rgba(255,255,255,.02) 55%, rgba(255,71,87,.045));
+    background:rgba(255,255,255,.045);
     border:1px solid var(--line);
     border-radius:24px;
     padding:24px;
     margin-top:20px;
     box-shadow:0 4px 12px rgba(2,6,14,.35), 0 24px 48px rgba(2,6,14,.45), inset 0 1px 0 rgba(255,255,255,.09);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
   }
   .card h2{
     font-size:13px; font-weight:800; color:#fff; letter-spacing:.22em; margin-bottom:14px;
@@ -75,8 +74,7 @@
   }
   .card h2::before{
     content:""; flex:none; width:4px; height:16px; border-radius:2px;
-    background:linear-gradient(180deg,var(--coral-2),var(--coral-deep));
-    box-shadow:0 0 10px rgba(255,71,87,.7);
+    background:var(--coral);
   }
   .card p{ font-size:13.5px; line-height:1.85; color:var(--body); }
   .card p + p{ margin-top:8px; }
@@ -88,7 +86,7 @@
   .tempo-btn{
     flex:1; padding:13px 0 11px; border-radius:999px;
     border:1px solid var(--line);
-    background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+    background:rgba(255,255,255,.04);
     font-family:var(--mono);
     font-size:21px; font-weight:700; color:var(--body);
     cursor:pointer;
@@ -103,8 +101,8 @@
   .tempo-btn:active{ transform:translateY(0) scale(.98); }
   .tempo-btn.active{
     border-color:rgba(255,122,107,.65); color:#fff;
-    background:linear-gradient(160deg, rgba(255,71,87,.32), rgba(200,30,48,.20));
-    box-shadow:0 0 0 1px rgba(255,71,87,.35), 0 8px 22px rgba(255,71,87,.28), inset 0 1px 0 rgba(255,255,255,.18);
+    background:rgba(255,71,87,.20);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
   }
   .tempo-btn.active small{ color:#ffc9c2; }
   .tempo-hint{ font-size:12.5px; color:var(--muted); margin-top:12px; line-height:1.7; }
@@ -115,7 +113,7 @@
   .toggle{
     flex:1; display:flex; align-items:center; justify-content:center; gap:9px;
     padding:12px 0; border-radius:999px; border:1px solid var(--line);
-    background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+    background:rgba(255,255,255,.04);
     font-size:14px; font-weight:700; color:var(--body); cursor:pointer;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
     transition:all .25s cubic-bezier(.4,0,.2,1);
@@ -126,7 +124,7 @@
     transition:all .25s;
   }
   .toggle.on{ border-color:rgba(47,212,138,.45); color:#fff; }
-  .toggle.on .dot{ background:var(--mint); box-shadow:0 0 10px rgba(47,212,138,.85), 0 0 3px rgba(47,212,138,.9); }
+  .toggle.on .dot{ background:var(--mint); box-shadow:none; }
   .toggle:disabled{ opacity:.4; cursor:default; }
 
   .start-btn{
@@ -154,10 +152,10 @@
   .steps li::before{
     content:counter(s); position:absolute; left:0; top:0;
     width:25px; height:25px; border-radius:50%;
-    background:linear-gradient(160deg, var(--coral-2), var(--coral-deep));
+    background:var(--coral);
     color:#fff; font-size:12.5px; font-weight:800; font-family:var(--mono);
     display:flex; align-items:center; justify-content:center;
-    box-shadow:0 4px 12px rgba(255,71,87,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    box-shadow:0 3px 8px rgba(2,6,14,.4), inset 0 1px 0 rgba(255,255,255,.25);
   }
 
   /* ===== 練習画面 ===== */
@@ -167,7 +165,6 @@
     font-family:var(--mono);
     font-size:19px; font-weight:700; color:#fff; letter-spacing:.02em;
     font-variant-numeric:tabular-nums;
-    text-shadow:0 0 16px rgba(255,71,87,.35);
   }
   .quit-btn{
     border:1px solid var(--line); background:rgba(255,255,255,.05); border-radius:999px;
@@ -183,21 +180,14 @@
   }
   .progress > div{
     height:100%; width:0%; border-radius:999px;
-    background:linear-gradient(90deg, var(--coral-deep), var(--coral), var(--coral-2));
-    box-shadow:0 0 12px rgba(255,71,87,.75);
+    background:var(--coral);
     transition:width .2s linear;
   }
 
   .beat-stage{ position:relative; height:230px; display:flex; align-items:center; justify-content:center; margin-top:10px; }
-  .beat-stage::before{
-    content:""; position:absolute; width:250px; height:250px; border-radius:50%;
-    background:radial-gradient(circle, rgba(255,71,87,.20) 0%, rgba(255,71,87,.05) 45%, rgba(255,71,87,0) 70%);
-    pointer-events:none;
-  }
   .ring{
     position:absolute; border-radius:50%; border:3px solid rgba(255,122,107,.75);
     width:160px; height:160px; opacity:0; pointer-events:none;
-    box-shadow:0 0 24px rgba(255,71,87,.35), inset 0 0 24px rgba(255,71,87,.25);
   }
   .ring.go{ animation:ringout .55s ease-out forwards; }
   @keyframes ringout{
@@ -206,15 +196,15 @@
   }
   .beat-circle{
     width:160px; height:160px; border-radius:50%;
-    background:radial-gradient(circle at 50% 32%, #ff8a76 0%, var(--coral) 52%, var(--coral-deep) 88%, #9c1425 100%);
+    background:var(--coral);
     color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    box-shadow:0 0 0 1px rgba(255,160,150,.35), 0 0 44px rgba(255,71,87,.5), 0 18px 36px rgba(2,6,14,.55), inset 0 2px 6px rgba(255,255,255,.35), inset 0 -10px 22px rgba(110,8,22,.45);
+    box-shadow:0 0 0 1px rgba(255,160,150,.3), 0 18px 36px rgba(2,6,14,.55), inset 0 2px 6px rgba(255,255,255,.3), inset 0 -12px 24px rgba(110,8,22,.4);
     user-select:none; -webkit-user-select:none; touch-action:manipulation;
     will-change:transform; transition:filter .12s ease;
     outline:none; cursor:pointer;
   }
   .beat-circle:focus-visible{
-    box-shadow:0 0 0 3px var(--ink), 0 0 0 6px var(--coral-2), 0 0 44px rgba(255,71,87,.5), inset 0 2px 6px rgba(255,255,255,.35);
+    box-shadow:0 0 0 3px var(--ink), 0 0 0 6px var(--coral-2), 0 18px 36px rgba(2,6,14,.55), inset 0 2px 6px rgba(255,255,255,.3);
   }
   .beat-circle .heart{
     font-size:44px; line-height:1;
@@ -229,10 +219,10 @@
     text-align:center; min-height:68px; margin-top:6px;
   }
   .judge .word{ font-size:27px; font-weight:900; letter-spacing:.04em; color:#fff; }
-  .judge .word.perfect{ color:#ff6a5e; text-shadow:0 0 20px rgba(255,71,87,.8), 0 0 44px rgba(255,71,87,.4); }
-  .judge .word.good{ color:var(--mint); text-shadow:0 0 18px rgba(47,212,138,.55); }
-  .judge .word.off{ color:var(--amber); text-shadow:0 0 18px rgba(255,176,32,.5); }
-  .judge .word.countdown{ color:#fff; font-family:var(--mono); font-size:52px; text-shadow:0 0 26px rgba(255,71,87,.65); }
+  .judge .word.perfect{ color:#ff6a5e; }
+  .judge .word.good{ color:var(--mint); }
+  .judge .word.off{ color:var(--amber); }
+  .judge .word.countdown{ color:#fff; font-family:var(--mono); font-size:52px; }
   .judge .detail{
     font-size:13px; color:var(--muted); margin-top:5px;
     font-family:var(--mono); font-variant-numeric:tabular-nums;
@@ -241,10 +231,9 @@
   .live-stats{ display:flex; gap:16px; margin-top:16px; }
   .stat{
     flex:1;
-    background:linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    background:rgba(255,255,255,.04);
     border:1px solid var(--line); border-radius:20px;
     padding:16px 4px 14px; text-align:center;
-    box-shadow:0 3px 10px rgba(2,6,14,.3), 0 16px 32px rgba(2,6,14,.35), inset 0 1px 0 rgba(255,255,255,.07);
   }
   .stat .v{
     font-family:var(--mono);
@@ -255,35 +244,32 @@
   .combo-line{
     text-align:center; font-size:15px; font-weight:800; color:#ff6a5e; margin-top:14px; min-height:22px;
     letter-spacing:.05em;
-    text-shadow:0 0 16px rgba(255,71,87,.6);
   }
 
   /* ===== 結果画面 ===== */
   #screen-result{ display:none; }
   .score-hero{
-    text-align:center; margin-top:20px; padding:28px 24px 24px;
-    background:linear-gradient(160deg, rgba(255,122,107,.20), rgba(255,71,87,.10) 55%, rgba(200,30,48,.14));
-    border:1px solid rgba(255,122,107,.35); border-radius:24px;
-    box-shadow:0 12px 28px rgba(255,71,87,.22), 0 28px 56px rgba(2,6,14,.45), inset 0 1px 0 rgba(255,255,255,.12);
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
+    text-align:center; margin-top:20px; padding:30px 24px 26px;
+    background:rgba(255,255,255,.045);
+    border:1px solid var(--line); border-radius:24px;
+    box-shadow:0 4px 12px rgba(2,6,14,.35), 0 24px 48px rgba(2,6,14,.45), inset 0 1px 0 rgba(255,255,255,.09);
   }
   .score-label{ font-size:11px; font-weight:800; letter-spacing:.3em; color:var(--coral-2); margin-bottom:12px; }
   .score-num{
     font-family:var(--mono);
     font-size:84px; font-weight:800; color:#ff5a5f; line-height:1; letter-spacing:-.02em;
     font-variant-numeric:tabular-nums;
-    text-shadow:0 0 30px rgba(255,71,87,.55), 0 0 70px rgba(255,71,87,.3), 0 3px 10px rgba(0,0,0,.5);
+    text-shadow:0 3px 10px rgba(0,0,0,.45);
   }
   .score-num small{ font-size:20px; color:var(--muted); font-weight:700; font-family:var(--sans); }
   .score-grade{ font-size:17px; font-weight:800; color:#fff; margin-top:10px; line-height:1.6; }
   .advice{
-    background:linear-gradient(165deg, rgba(255,71,87,.14), rgba(255,71,87,.06));
-    border:1px solid rgba(255,122,107,.35); border-radius:20px;
+    background:rgba(255,71,87,.08);
+    border:1px solid rgba(255,122,107,.3); border-radius:20px;
     padding:20px; font-size:13.5px; line-height:1.85; color:#ffd9d4; margin-top:16px;
-    box-shadow:0 4px 12px rgba(2,6,14,.3), 0 20px 40px rgba(2,6,14,.35), inset 0 1px 0 rgba(255,255,255,.08);
   }
   .result-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  .result-grid .stat:first-child{ grid-column:span 2; }
   .result-grid .stat{ padding:18px 4px 16px; }
   .btn-row{ display:flex; gap:16px; margin-top:24px; }
   .btn{
@@ -321,7 +307,7 @@
   <div id="screen-top">
     <header>
       <div class="mark">❤️</div>
-      <h1>110の鼓動</h1>
+      <h1>110の<span class="scribble">鼓動</span></h1>
       <div class="tagline">110の鼓動を、あなたの手に。</div>
       <p class="sub">CPR・胸骨圧迫のリズム・トレーナー<br>1分間、メトロノームに合わせてタップするだけ。<br>正しいテンポを、体に刻もう。</p>
     </header>

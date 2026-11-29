@@ -21,7 +21,7 @@
     margin:0; color:var(--ink);
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
     background:
-      radial-gradient(1100px 520px at 50% -8%, rgba(201,162,39,.16) 0%, rgba(20,17,12,0) 55%),
+      radial-gradient(1100px 520px at 50% -8%, rgba(201,162,39,.07) 0%, rgba(20,17,12,0) 55%),
       radial-gradient(900px 700px at 85% 110%, rgba(207,69,32,.07) 0%, rgba(20,17,12,0) 60%),
       repeating-linear-gradient(0deg, rgba(242,232,213,.014) 0 2px, rgba(0,0,0,0) 2px 4px),
       linear-gradient(180deg,#181410 0%, var(--bg) 42%);
@@ -31,10 +31,12 @@
   h1{
     font-family:var(--serif); font-weight:700;
     font-size:clamp(34px,7vw,52px); margin:8px 0 4px; letter-spacing:.14em; color:var(--ink);
-    text-shadow:0 2px 0 rgba(0,0,0,.6), 0 0 32px rgba(201,162,39,.28);
+    text-shadow:0 2px 0 rgba(0,0,0,.6);
+    white-space:nowrap;
   }
-  h1 .verm{color:var(--verm); text-shadow:0 2px 0 rgba(0,0,0,.6), 0 0 26px rgba(207,69,32,.5);}
-  .copy{color:var(--muted); margin:4px 0 16px; font-size:15px; line-height:1.7;}
+  h1 .verm{color:var(--verm); text-shadow:0 2px 0 rgba(0,0,0,.6);}
+  .brush-line{display:block; margin:4px auto 2px; opacity:.85;}
+  .copy{color:var(--muted); margin:4px 0 16px; font-size:15px; line-height:1.7; text-wrap:balance;}
   .copy b{color:var(--gold2);}
   main{width:100%; max-width:640px;}
   .card{
@@ -43,14 +45,14 @@
       repeating-linear-gradient(90deg, rgba(242,232,213,.014) 0 3px, rgba(0,0,0,0) 3px 6px),
       linear-gradient(180deg, var(--bg2), var(--panel));
     border:1px solid var(--line); border-radius:22px; padding:24px;
-    box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(242,232,213,.08), inset 0 0 0 1px rgba(0,0,0,.35);
+    box-shadow:0 12px 32px rgba(0,0,0,.5), inset 0 1px 0 rgba(242,232,213,.08), inset 0 0 0 1px rgba(0,0,0,.35);
   }
   .stage{position:relative; text-align:center;}
   #cv{
     background:#0e0a18; width:100%; max-width:420px; height:auto; image-rendering:pixelated;
     cursor:pointer; touch-action:manipulation; display:block; margin:0 auto; border-radius:6px;
     border:3px solid #3a2f1e;
-    box-shadow:0 0 0 1px rgba(201,162,39,.45), 0 0 0 6px #241c10, 0 0 0 7px rgba(201,162,39,.25), 0 16px 40px rgba(0,0,0,.6);
+    box-shadow:0 0 0 1px rgba(201,162,39,.45), 0 0 0 6px #241c10, 0 12px 32px rgba(0,0,0,.55);
   }
   #cv.shake{animation:shake .12s linear;}
   @keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}100%{transform:translate(0,0)}}
@@ -77,7 +79,7 @@
     box-shadow:0 3px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.3);
     text-shadow:0 1px 2px rgba(70,20,5,.55);
   }
-  .combo{font-size:14px; color:var(--green); font-weight:700; letter-spacing:.05em; min-height:1.4em; text-shadow:0 0 12px rgba(147,177,132,.35);}
+  .combo{font-size:14px; color:var(--green); font-weight:700; letter-spacing:.05em; min-height:1.4em;}
   .row{display:flex; gap:12px; flex-wrap:wrap; margin-top:12px;}
   .row label{flex:1 1 140px; display:block; font-size:13px; color:var(--muted); letter-spacing:.03em;}
   .row input{
@@ -100,11 +102,11 @@
   .btn-main{
     background:linear-gradient(180deg,#eed88a 0%, var(--gold) 55%, #a37f1c 100%); color:#2a1f05; flex:1; min-width:160px;
     border:1px solid #7d6114;
-    box-shadow:0 12px 28px rgba(201,162,39,.30), 0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(90,66,8,.45);
+    box-shadow:0 8px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(90,66,8,.45);
     text-shadow:0 1px 0 rgba(255,255,255,.35);
   }
   .btn-main:hover:not(:disabled){
-    box-shadow:0 14px 32px rgba(201,162,39,.42), 0 8px 22px rgba(0,0,0,.5), 0 0 18px rgba(201,162,39,.35), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(90,66,8,.45);
+    box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(90,66,8,.45);
   }
   .btn-sub{
     background:linear-gradient(180deg,#33291a,#241c10); color:var(--ink); border:1px solid var(--line);
@@ -113,11 +115,11 @@
   .btn-hissatsu{
     background:linear-gradient(180deg,#e86a3a 0%, var(--verm) 55%, #9c2f12 100%); color:#fdf3e3; flex:1;
     border:1px solid #7e270e;
-    box-shadow:0 12px 28px rgba(207,69,32,.38), 0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(70,20,5,.5);
+    box-shadow:0 8px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(70,20,5,.5);
     text-shadow:0 1px 2px rgba(70,20,5,.5);
   }
   .btn-hissatsu:hover:not(:disabled){
-    box-shadow:0 14px 34px rgba(207,69,32,.5), 0 8px 22px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(70,20,5,.5);
+    box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(70,20,5,.5);
   }
   .btn-ghost{
     background:rgba(242,232,213,.04); color:var(--muted); border:1px solid var(--line);
@@ -141,11 +143,9 @@
   .zone{
     position:absolute; top:0; bottom:0; left:44%; width:12%;
     background:rgba(147,177,132,.32); border-left:2px solid var(--green); border-right:2px solid var(--green);
-    box-shadow:inset 0 0 16px rgba(147,177,132,.35);
   }
   .cursor{
     position:absolute; top:0; bottom:0; width:4px; background:var(--gold2); left:0%;
-    box-shadow:0 0 12px var(--gold2), 0 0 4px var(--gold2);
   }
   .judge p{font-size:13px; color:var(--muted); margin:8px 0; line-height:1.7;}
   .result{text-align:center; padding:8px 0 2px;}
@@ -180,6 +180,7 @@
     font-family:var(--serif); font-weight:700;
     font-size:19px; color:var(--ink); margin:28px 0 12px; letter-spacing:.1em;
     padding-bottom:8px; border-bottom:1px solid var(--line);
+    text-wrap:balance;
     text-shadow:0 1px 2px rgba(0,0,0,.6);
   }
   .stats{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;}
@@ -195,8 +196,9 @@
   .stat .n{
     font-family:var(--mono); font-size:34px; font-weight:800; color:var(--gold2);
     letter-spacing:-.01em; line-height:1.15; font-variant-numeric:tabular-nums;
-    text-shadow:0 0 18px rgba(201,162,39,.25);
   }
+  /* 主役はこの1か所だけ: 累計の供養額カードに金のグローと色付き影を残す */
+  .stat:nth-child(2) .n{text-shadow:0 0 14px rgba(201,162,39,.3);}
   .stat:nth-child(3) .n{font-size:20px; letter-spacing:.02em; line-height:1.4;}
   .stat .l{
     order:-1; font-size:11px; font-weight:700; color:var(--muted);
@@ -253,7 +255,8 @@
 <div id="flash"></div>
 <header>
   <h1>後悔獣<span class="verm">供養</span></h1>
-  <p class="copy">衝動買いの後悔を、叩いて、成仏させよう。<b>「その後悔、成仏させよう。」</b></p>
+  <svg class="brush-line" width="190" height="14" viewBox="0 0 240 14" aria-hidden="true" focusable="false"><path d="M6 9 C 48 5, 92 11, 138 7 C 176 4, 208 9, 234 6" fill="none" stroke="#cf4520" stroke-width="3.2" stroke-linecap="round" opacity=".8"/></svg>
+  <p class="copy">衝動買いの後悔を、叩いて、成仏させよう。品名と金額から生まれる獣を倒すと、戒名がついて供養帳に残る。</p>
 </header>
 <main>
   <p class="vow-banner hidden" id="vowBanner"></p>
@@ -330,7 +333,7 @@
     <div style="text-align:right;"><button class="btn-ghost" id="clearLogBtn" type="button">供養帳をすべて消す</button></div>
   </section>
 </main>
-<footer>後悔獣供養 — 買った罪は、叩いて浄化。データはこのブラウザの中だけに保存されます。音声読み上げはブラウザ標準機能です。<br>散財の罪を、笑って成仏。</footer>
+<footer>後悔獣供養 — データはこのブラウザの中だけに保存されます。音声読み上げはブラウザ標準機能です。</footer>
 <script>
 "use strict";
 /* ===== ユーティリティ ===== */
