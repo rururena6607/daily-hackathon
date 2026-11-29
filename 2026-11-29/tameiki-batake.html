@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ため息畑 — はぁ、と吐いたぶんだけ、実る。</title>
+<style>
+  :root{
+    --paper:#FBF6EC; --paper2:#F3EBD8; --soil:#6B4A2F; --soil-d:#54382A;
+    --leaf:#3E7A4E; --leaf-d:#2E5B39; --leaf-l:#7FB08A;
+    --sun:#E8A13D; --sun-d:#C9831F; --ink:#2E2A24; --ink-soft:#6E6257;
+    --line:rgba(107,74,47,.16); --card:#FFFDF7;
+    --shadow:0 2px 6px rgba(46,42,36,.06), 0 18px 36px rgba(46,42,36,.10);
+    --r:24px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    line-height:1.6; padding:0 0 64px;
+  }
+  .wrap{max-width:680px; margin:0 auto; padding:0 20px;}
+  :focus-visible{outline:3px solid var(--sun); outline-offset:2px; border-radius:8px;}
+
+  /* ---------- header ---------- */
+  header{padding:40px 0 8px;}
+  .eyebrow{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--leaf-d); text-transform:uppercase;}
+  h1{
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    font-size:34px; line-height:1.35; font-weight:800; letter-spacing:-.01em; margin:10px 0 4px;
+  }
+  h1 .ph{white-space:nowrap;}
+  h1 .wavy{position:relative; white-space:nowrap;}
+  h1 .wavy svg{position:absolute; left:0; bottom:-6px; width:100%; height:8px;}
+  .sub{font-size:14px; color:var(--ink-soft); margin-top:12px;}
+  .sub b{color:var(--ink);}
+
+  /* ---------- hero card ---------- */
+  .hero{
+    margin-top:24px; border-radius:var(--r); padding:24px 24px 20px; color:#FFFDF7;
+    background:linear-gradient(135deg,#3E7A4E 0%, #5C9468 55%, #7FB08A 100%);
+    box-shadow:0 14px 30px rgba(62,122,78,.35);
+  }
+  .hero .label{font-size:11px; font-weight:700; letter-spacing:.12em; opacity:.85;}
+  .hero .bigrow{display:flex; align-items:baseline; gap:10px; margin-top:2px;}
+  .hero .num{font-size:56px; font-weight:800; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums;}
+  .hero .unit{font-size:15px; font-weight:700; opacity:.9;}
+  .hero .meta{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;}
+  .hero .pill{background:rgba(255,253,247,.18); border:1px solid rgba(255,253,247,.35);
+    border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700;}
+  .hero .hint{font-size:12px; opacity:.85; margin-top:12px;}
+
+  /* ---------- section titles ---------- */
+  h2{font-size:13px; font-weight:800; letter-spacing:.1em; color:var(--soil); margin:36px 0 12px;
+     display:flex; align-items:center; gap:8px;}
+  h2::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:4px;}
+  .btn{
+    appearance:none; border:none; cursor:pointer; font-family:inherit;
+    min-height:48px; padding:12px 20px; border-radius:999px; font-size:15px; font-weight:700;
+    transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-primary{background:var(--leaf); color:#fff; box-shadow:0 10px 22px rgba(62,122,78,.30);}
+  .btn-primary:hover{background:var(--leaf-d);}
+  .btn-ghost{background:var(--card); color:var(--soil); border:1.5px solid var(--line); box-shadow:0 2px 8px rgba(46,42,36,.05);}
+  .btn-ghost:hover{border-color:var(--soil);}
+  .btn-sun{background:var(--sun); color:#fff; box-shadow:0 10px 22px rgba(232,161,61,.32);}
+  .btn-sun:hover{background:var(--sun-d);}
+  .btn[disabled]{opacity:.45; cursor:default; transform:none;}
+  .vol{display:flex; align-items:center; gap:8px; background:var(--card); border:1.5px solid var(--line);
+    border-radius:999px; padding:6px 14px; min-height:48px;}
+  .vol label{font-size:12px; font-weight:700; color:var(--ink-soft);}
+  .vol input[type=range]{width:110px; accent-color:var(--leaf);}
+  .vol button{border:none; background:none; cursor:pointer; font-size:16px; min-width:44px; min-height:44px; border-radius:50%;}
+
+  /* ---------- field / plots ---------- */
+  .field{display:grid; grid-template-columns:1fr; gap:16px;}
+  @media(min-width:620px){ .field{grid-template-columns:repeat(3,1fr);} }
+  .plot{
+    background:var(--card); border-radius:var(--r); padding:20px 18px 18px;
+    box-shadow:var(--shadow); border:1px solid rgba(107,74,47,.08);
+    display:flex; flex-direction:column; gap:12px;
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .plot.growing{border-color:rgba(62,122,78,.35);}
+  .plot.ready{border-color:rgba(232,161,61,.6); box-shadow:0 2px 6px rgba(46,42,36,.06), 0 18px 36px rgba(232,161,61,.22);}
+  .plot .art{height:150px; display:flex; align-items:center; justify-content:center;}
+  .plot .art svg{width:150px; height:150px; overflow:visible;}
+  .plot .name{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:19px; font-weight:800; text-align:center; min-height:28px;}
+  .plot .tags{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; min-height:26px;}
+  .tag{font-size:11px; font-weight:700; border-radius:999px; padding:3px 10px; background:var(--paper2); color:var(--soil);}
+  .tag.gold{background:#F6E3AC; color:#8A6D1B;}
+  .tag.to{ background:#E7EEF7; color:#3D5A80;}
+  .bar{height:8px; border-radius:999px; background:#EDE4D2; overflow:hidden;}
+  .bar > i{display:block; height:100%; border-radius:999px; background:var(--leaf);
+    transition:width .5s cubic-bezier(.22,1,.36,1);}
+  .plot .pct{display:flex; justify-content:space-between; font-size:12px; color:var(--ink-soft); font-weight:700;}
+  .plot .pct b{color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums;}
+  .plot .act{margin-top:2px;}
+  .plot .act .btn{width:100%;}
+  .plot .empty-note{font-size:12px; color:var(--ink-soft); text-align:center; min-height:36px;}
+  .float-up{animation:floatUp 1s ease-out forwards;}
+  @keyframes floatUp{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ---------- shelf ---------- */
+  .shelf{display:flex; flex-direction:column; gap:10px;}
+  .shelf-empty{font-size:13px; color:var(--ink-soft); background:var(--card); border:1.5px dashed var(--line);
+    border-radius:18px; padding:18px; text-align:center;}
+  .srow{display:flex; align-items:center; gap:12px; background:var(--card); border-radius:18px;
+    padding:10px 14px 10px 10px; box-shadow:0 2px 8px rgba(46,42,36,.05); border:1px solid rgba(107,74,47,.07);}
+  .srow .thumb{width:52px; height:52px; flex:none; border-radius:14px; background:var(--paper2);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .srow .thumb svg{width:48px; height:48px;}
+  .srow .info{flex:1; min-width:0;}
+  .srow .info .t{font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .srow .info .s{font-size:12px; color:var(--ink-soft);}
+  .srow .mini{border:none; background:var(--paper2); color:var(--soil); font-weight:700; font-size:12px;
+    border-radius:999px; padding:9px 13px; cursor:pointer; min-height:44px; transition:transform .15s ease;}
+  .srow .mini:active{transform:scale(.95);}
+
+  /* ---------- howto ---------- */
+  .howto{background:var(--card); border-radius:var(--r); padding:20px 22px; box-shadow:var(--shadow);
+    border:1px solid rgba(107,74,47,.08); font-size:13px; color:var(--ink-soft);}
+  .howto ol{margin-left:18px; display:flex; flex-direction:column; gap:6px;}
+  .howto b{color:var(--ink);}
+  .footnote{margin-top:20px; font-size:12px; color:var(--ink-soft); text-align:center;}
+
+  /* ---------- overlay sheets ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(46,42,36,.45); display:flex; align-items:flex-end;
+    justify-content:center; z-index:50; opacity:0; pointer-events:none; transition:opacity .25s ease;}
+  .overlay.open{opacity:1; pointer-events:auto;}
+  .sheet{background:var(--paper); border-radius:28px 28px 0 0; width:100%; max-width:680px;
+    max-height:88vh; overflow-y:auto; padding:24px 22px 32px;
+    transform:translateY(24px); transition:transform .28s cubic-bezier(.22,1,.36,1);}
+  .overlay.open .sheet{transform:translateY(0);}
+  .sheet h3{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:22px; font-weight:800; line-height:1.4;}
+  .sheet .lead{font-size:13px; color:var(--ink-soft); margin-top:6px;}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 4px;}
+  .chip{border:1.5px solid var(--line); background:var(--card); border-radius:999px; padding:10px 16px;
+    font-size:14px; font-weight:700; cursor:pointer; min-height:48px; transition:all .15s ease; font-family:inherit; color:var(--ink);}
+  .chip.on{background:var(--leaf); border-color:var(--leaf); color:#fff; box-shadow:0 8px 18px rgba(62,122,78,.28);}
+  .field-row{margin-top:16px;}
+  .field-row label{display:block; font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:6px;}
+  .field-row input[type=text]{width:100%; min-height:52px; border-radius:16px; border:1.5px solid var(--line);
+    background:var(--card); padding:12px 16px; font-size:16px; font-family:inherit; color:var(--ink);}
+  .field-row input[type=text]:focus{outline:3px solid var(--sun); outline-offset:1px; border-color:var(--sun);}
+  .sheet .actions{display:flex; gap:10px; margin-top:22px;}
+  .sheet .actions .btn{flex:1;}
+  .sheet .cancel{width:100%; margin-top:10px; background:none; border:none; color:var(--ink-soft);
+    font-size:14px; font-weight:700; cursor:pointer; min-height:48px;}
+
+  /* sigh meter */
+  .meter-wrap{margin-top:18px; background:var(--card); border-radius:20px; padding:18px; border:1px solid var(--line);}
+  .meter{height:14px; border-radius:999px; background:#EDE4D2; overflow:hidden;}
+  .meter > i{display:block; height:100%; width:0%; background:var(--leaf); border-radius:999px;}
+  .meter-live{font-size:13px; font-weight:700; color:var(--ink-soft); margin-top:10px; display:flex; justify-content:space-between;}
+  .meter-live b{color:var(--ink); font-variant-numeric:tabular-nums;}
+  .blow-btn{
+    width:100%; margin-top:16px; min-height:96px; border-radius:20px; border:2px dashed var(--leaf);
+    background:rgba(62,122,78,.07); color:var(--leaf-d); font-size:17px; font-weight:800; font-family:inherit;
+    cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none;
+    transition:background .15s ease, transform .15s ease;
+  }
+  .blow-btn.holding{background:rgba(62,122,78,.18); transform:scale(.985);}
+  .blow-btn svg{vertical-align:-3px; margin-right:4px;}
+  .blow-btn:disabled{opacity:.5; cursor:default;}
+  .vol button svg{vertical-align:-3px;}
+  .sigh-result{margin-top:14px; font-size:14px; font-weight:700; text-align:center; min-height:22px;}
+  .sigh-result.good{color:var(--leaf-d);}
+  .sigh-result.warn{color:#9A6B1A;}
+
+  /* harvest card */
+  .gift-card{background:var(--card); border-radius:20px; padding:20px; text-align:center;
+    box-shadow:var(--shadow); border:1px solid rgba(107,74,47,.08); margin-top:16px;}
+  .gift-card .art svg{width:170px; height:170px;}
+  .gift-card .gname{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:24px; font-weight:800; margin-top:4px;}
+  .gift-card .gmeta{font-size:13px; color:var(--ink-soft); margin-top:4px;}
+  .gift-card .gmsg{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:16px; margin-top:12px; line-height:1.7;
+    white-space:pre-wrap; word-break:break-word;}
+  .toast{position:fixed; left:50%; bottom:28px; transform:translate(-50%, 80px); background:var(--ink); color:#fff;
+    font-size:14px; font-weight:700; border-radius:999px; padding:12px 22px; z-index:80; opacity:0;
+    transition:all .3s cubic-bezier(.22,1,.36,1); pointer-events:none; max-width:88vw; text-align:center;}
+  .toast.show{opacity:1; transform:translate(-50%, 0);}
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ため息育成ゲーム</div>
+    <h1><span class="ph"><span class="wavy">はぁ、<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 Q 12 1 22 5 T 42 5 T 62 5 T 82 5 T 98 5" fill="none" stroke="#E8A13D" stroke-width="2.5" stroke-linecap="round"/></svg></span>と</span><span class="ph">吐いたぶんだけ、</span><br>実る。</h1>
+    <p class="sub">ため息は、ためるものじゃない。育てるものだ。<b>今日のため息、明日のひとつぶ。</b><br>マイクに息を吹きかけるたび、畑の作物が育ちます。</p>
+  </header>
+
+  <section class="hero" aria-label="今日の記録">
+    <div class="label">きょうの ため息</div>
+    <div class="bigrow"><span class="num" id="todayCount">0</span><span class="unit">かい</span></div>
+    <div class="meta">
+      <span class="pill" id="streakPill">連続 0 日目</span>
+      <span class="pill" id="harvestPill">収穫 0 個</span>
+      <span class="pill" id="sunHint" hidden>今日5回目のため息は、ひまわりになる</span>
+    </div>
+    <p class="hint">ため息は深い呼吸。吐くたびに、体も心も少しリセットされます。</p>
+  </section>
+
+  <h2>畑</h2>
+  <div class="field" id="field"></div>
+
+  <h2>収穫棚</h2>
+  <div class="shelf" id="shelf"></div>
+
+  <h2>あそびかた</h2>
+  <div class="howto">
+    <ol>
+      <li><b>空いた区画をタップ</b>して、今の気持ちを選ぶ。</li>
+      <li><b>マイクに「はぁ〜」と息を吹きかける</b>か、ボタンを長押しする。深さと長さで育つ作物が決まる。</li>
+      <li>育ったら<b>収穫</b>。作物カードに一言を添えて、リンクや画像で誰かに贈れる。</li>
+    </ol>
+  </div>
+
+  <div class="controls" style="margin-top:28px;">
+    <button class="btn btn-ghost" id="calibBtn" type="button">音の調整（2秒だけ静かに）</button>
+    <button class="btn btn-sun" id="demoBtn" type="button">デモ：深いため息をためす</button>
+    <div class="vol">
+      <button id="muteBtn" type="button" aria-label="音量のオン・オフ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+      <label for="volRange">おと</label>
+      <input type="range" id="volRange" min="0" max="100" value="60">
+    </div>
+  </div>
+  <p class="footnote">ため息の音はこの端末の中だけで測り、どこにも送りません。<br>マイクが使えないときは、長押しで育てられます。</p>
+</div>
+
+<!-- planting sheet -->
+<div class="overlay" id="plantOverlay" role="dialog" aria-modal="true" aria-labelledby="plantTitle">
+  <div class="sheet">
+    <h3 id="plantTitle">何を抱えた、ため息？</h3>
+    <p class="lead">気持ちを選ぶと、そのため息に名前がつきます。</p>
+    <div class="chips" id="feelChips"></div>
+    <div class="field-row">
+      <label for="toName">誰かのために育てる（任意）</label>
+      <input type="text" id="toName" placeholder="例：がんばる友だちへ" maxlength="20" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="plantGoBtn" type="button">ため息を吹きかける</button>
+    </div>
+    <button class="cancel" id="plantCancelBtn" type="button">やめる</button>
+  </div>
+</div>
+
+<!-- sigh sheet -->
+<div class="overlay" id="sighOverlay" role="dialog" aria-modal="true" aria-labelledby="sighTitle">
+  <div class="sheet">
+    <h3 id="sighTitle">はぁ〜、と吐いてみて</h3>
+    <p class="lead" id="sighLead">マイクに向かって、ゆっくり息を吐いてください。深さと長さを測ります。</p>
+    <div class="meter-wrap">
+      <div class="meter"><i id="meterFill"></i></div>
+      <div class="meter-live"><span>息のつよさ</span><span><b id="meterSec">0.0秒</b> ／ 深さ <b id="meterDepth">—</b></span></div>
+    </div>
+    <button class="blow-btn" id="micBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg> マイクで吹く</button>
+    <button class="blow-btn" id="holdBtn" type="button">長押しで吹く（マイクなしでもOK）</button>
+    <p class="sigh-result" id="sighResult"></p>
+    <button class="cancel" id="sighCloseBtn" type="button">とじる</button>
+  </div>
+</div>
+
+<!-- harvest sheet -->
+<div class="overlay" id="harvestOverlay" role="dialog" aria-modal="true" aria-labelledby="harvestTitle">
+  <div class="sheet">
+    <h3 id="harvestTitle">収穫！</h3>
+    <p class="lead">育った作物を、誰かに贈れます。メッセージを添えてどうぞ。</p>
+    <div class="gift-card" id="giftCard"></div>
+    <div class="field-row">
+      <label for="giftMsg">贈るメッセージ</label>
+      <input type="text" id="giftMsg" placeholder="例：おつかれさま。ひと息ついてね。" maxlength="60" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="copyLinkBtn" type="button">贈るリンクをコピー</button>
+      <button class="btn btn-ghost" id="pngBtn" type="button">画像で保存</button>
+    </div>
+    <button class="cancel" id="harvestCloseBtn" type="button">棚にしまう</button>
+  </div>
+</div>
+
+<!-- gift view -->
+<div class="overlay" id="giftOverlay" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+  <div class="sheet">
+    <h3 id="giftTitle">ため息畑から、贈り物が届きました</h3>
+    <p class="lead">誰かの「はぁ〜」から育った作物です。</p>
+    <div class="gift-card" id="giftViewCard"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="giftTakeBtn" type="button">自分の棚にしまう</button>
+    </div>
+    <button class="cancel" id="giftDismissBtn" type="button">畑へもどる</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= pure logic (testable) ================= */
+const CROPS = {
+  kaiware:  {name:"カイワレ",  target:30,  color:"#7FB08A", desc:"浅い×短いため息から"},
+  lavender: {name:"ラベンダー", target:60, color:"#8E7CC3", desc:"浅い×長いため息から"},
+  togarashi:{name:"トウガラシ", target:70, color:"#C65B4E", desc:"深い×短いため息から"},
+  kabocha:  {name:"カボチャ",  target:90, color:"#E07840", desc:"深い×長いため息から"},
+  himawari: {name:"ひまわり",  target:110, color:"#E8A13D", desc:"今日5回目のため息から"},
+};
+const FEELINGS = ["つかれた","もやもや","ほっとした","がんばった","なんとなく"];
+
+function classifySigh(peakNorm, seconds){
+  const deep = peakNorm >= 0.6, long = seconds >= 3;
+  if (deep && long) return "kabocha";
+  if (!deep && long) return "lavender";
+  if (deep && !long) return "togarashi";
+  return "kaiware";
+}
+function fertilizerFor(avgNorm, seconds){
+  return Math.min(45, Math.max(0, Math.round(avgNorm * seconds * 12)));
+}
+function decideCrop(peakNorm, seconds, todaySighs){
+  if (todaySighs >= 5) return "himawari";
+  return classifySigh(peakNorm, seconds);
+}
+function stageOf(growth, target){
+  const p = growth / target;
+  if (p >= 1) return 3;
+  if (p >= 0.67) return 2;
+  if (p >= 0.34) return 1;
+  return 0;
+}
+function encodeGift(obj){
+  const json = JSON.stringify(obj);
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  return b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeGift(str){
+  let b64 = str.replace(/-/g,"+").replace(/_/g,"/");
+  while (b64.length % 4) b64 += "=";
+  return JSON.parse(decodeURIComponent(escape(atob(b64))));
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+if (typeof window !== "undefined") {
+  window.__test = {classifySigh, fertilizerFor, decideCrop, stageOf, encodeGift, decodeGift, CROPS};
+}
+</script>
+<script>
+"use strict";
+/* ================= state ================= */
+const LS_KEY = "tameiki-batake-v1";
+const todayStr = () => new Date().toISOString().slice(0,10);
+function defaultState(){
+  return {plots:[null,null,null], shelf:[], stats:{date:todayStr(), todaySighs:0, totalSighs:0, harvests:0, streak:0, lastDate:""}};
+}
+let S = defaultState();
+try{
+  const raw = localStorage.getItem(LS_KEY);
+  if (raw){ S = Object.assign(defaultState(), JSON.parse(raw)); }
+}catch(e){}
+if (S.stats.date !== todayStr()){
+  S.stats.date = todayStr(); S.stats.todaySighs = 0;
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+}
+
+/* ================= audio ================= */
+let actx = null, muted = false, vol = 0.6;
+function audio(){
+  if (!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(freq, dur, type, gainMul, delay){
+  if (muted || vol <= 0) return;
+  const ac = audio(); if (!ac) return;
+  const t0 = ac.currentTime + (delay||0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||"sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.22*vol*(gainMul||1), t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+const sfxGrow = () => { tone(523.25, .25, "sine", .8); tone(659.25, .3, "sine", .7, .08); };
+const sfxHarvest = () => { [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.35,"triangle",.8,i*.09)); };
+const sfxSigh = () => tone(392, .5, "sine", .5);
+
+/* ================= SVG crops ================= */
+function cropSVG(cropKey, stage, golden){
+  const gold = !!golden;
+  const pal = {
+    kaiware:{c:"#7FB08A", d:"#4E7A5E"}, lavender:{c:"#8E7CC3", d:"#6A55A0"},
+    togarashi:{c:"#C65B4E", d:"#96382E"}, kabocha:{c:"#E07840", d:"#B4551F"},
+    himawari:{c:"#E8A13D", d:"#B97A1E"}
+  }[cropKey] || {c:"#7FB08A", d:"#4E7A5E"};
+  const C = gold ? "#E9B949" : pal.c, D = gold ? "#A67C1A" : pal.d;
+  const soil = '<ellipse cx="100" cy="168" rx="68" ry="13" fill="#6B4A2F"/><ellipse cx="100" cy="165" rx="58" ry="10" fill="#7D5A3C"/>';
+  const spark = gold ? '<g fill="#F6D878"><path d="M150 34 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path d="M46 52 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z"/></g>' : "";
+  let body = "";
+  if (stage === 0){
+    body = '<path d="M100 168 C 100 152 100 140 100 132" stroke="#3E7A4E" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+      + '<path d="M100 146 Q 84 136 78 122 Q 94 126 100 138" fill="#7FB08A"/>'
+      + '<path d="M100 146 Q 116 136 122 122 Q 106 126 100 138" fill="#5C9468"/>';
+  } else if (stage === 1){
+    body = '<path d="M100 168 C 100 150 100 138 100 128" stroke="#3E7A4E" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      + '<path d="M100 140 Q 82 128 76 112 Q 94 116 100 132" fill="#7FB08A"/>'
+      + '<path d="M100 140 Q 118 128 124 112 Q 106 116 100 132" fill="#5C9468"/>';
+  } else if (stage === 2){
+    body = '<path d="M100 168 C 100 140 100 118 100 100" stroke="#3E7A4E" stroke-width="5" fill="none" stroke-linecap="round"/>'
+      + '<path d="M100 132 Q 78 120 70 100 Q 92 104 100 122" fill="#7FB08A"/>'
+      + '<path d="M100 132 Q 122 120 130 100 Q 108 104 100 122" fill="#5C9468"/>'
+      + '<circle cx="100" cy="92" r="10" fill="'+C+'"/><circle cx="100" cy="92" r="10" fill="none" stroke="'+D+'" stroke-width="2"/>';
+  } else {
+    if (cropKey === "kabocha"){
+      body = '<path d="M100 168 L100 108" stroke="#3E7A4E" stroke-width="6" stroke-linecap="round"/>'
+        + '<path d="M100 128 Q 80 118 72 102 Q 92 106 100 120" fill="#7FB08A"/>'
+        + '<ellipse cx="100" cy="132" rx="46" ry="36" fill="'+C+'"/>'
+        + '<path d="M78 102 Q 74 132 78 162 M122 102 Q 126 132 122 162" stroke="'+D+'" stroke-width="3" fill="none" opacity=".55"/>'
+        + '<path d="M100 96 Q 104 88 112 86" stroke="#3E7A4E" stroke-width="5" fill="none" stroke-linecap="round"/>';
+    } else if (cropKey === "lavender"){
+      let stems = "";
+      [[82,150,74,96],[100,152,100,84],[118,150,126,96]].forEach(function(s){
+        stems += '<path d="M'+s[0]+' 168 Q '+s[1]+' 140 '+s[2]+' '+s[3]+'" stroke="#3E7A4E" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+        for (let i=0;i<5;i++){
+          const y = s[3] - 4 - i*7, x = s[2] + (i%2? 4 : -4);
+          stems += '<ellipse cx="'+x+'" cy="'+y+'" rx="6" ry="4.5" fill="'+C+'" transform="rotate('+(i%2?18:-18)+' '+x+' '+y+')"/>';
+        }
+      });
+      body = stems + '<path d="M100 168 Q 84 158 74 146 Q 92 148 100 160" fill="#7FB08A"/>';
+    } else if (cropKey === "togarashi"){
+      body = '<path d="M100 168 C 100 130 100 108 100 92" stroke="#3E7A4E" stroke-width="5" fill="none" stroke-linecap="round"/>'
+        + '<path d="M100 120 Q 80 110 72 94 Q 92 98 100 112" fill="#7FB08A"/>'
+        + '<path d="M100 120 Q 120 110 128 94 Q 108 98 100 112" fill="#5C9468"/>'
+        + '<path d="M96 96 Q 78 118 84 142 Q 96 146 96 132 Q 98 116 96 96" fill="'+C+'"/>'
+        + '<path d="M106 92 Q 124 112 120 138 Q 108 142 108 128 Q 108 110 106 92" fill="'+C+'" opacity=".92"/>';
+    } else if (cropKey === "kaiware"){
+      let stems = "";
+      for (let i=0;i<8;i++){
+        const x = 68 + i*9, h = 34 + ((i*37)%26), top = 168-h;
+        stems += '<path d="M'+x+' 168 L '+(x+((i%2)?4:-4))+' '+top+'" stroke="#3E7A4E" stroke-width="2.5" stroke-linecap="round"/>'
+          + '<ellipse cx="'+(x+((i%2)?4:-4))+'" cy="'+(top-2)+'" rx="5" ry="3.5" fill="'+(i%2? "#7FB08A":"#5C9468")+'"/>';
+      }
+      body = stems;
+    } else { /* himawari */
+      let petals = "";
+      for (let i=0;i<12;i++){
+        const a = i*30;
+        petals += '<ellipse cx="100" cy="52" rx="9" ry="20" fill="'+C+'" transform="rotate('+a+' 100 92)"/>';
+      }
+      body = '<path d="M100 168 C 100 140 100 118 100 104" stroke="#3E7A4E" stroke-width="6" fill="none" stroke-linecap="round"/>'
+        + '<path d="M100 138 Q 78 128 70 110 Q 92 114 100 130" fill="#7FB08A"/>'
+        + petals
+        + '<circle cx="100" cy="92" r="22" fill="#6B4A2F"/>'
+        + '<g fill="#8A6D3B"><circle cx="92" cy="86" r="2"/><circle cx="106" cy="98" r="2"/><circle cx="100" cy="84" r="2"/><circle cx="94" cy="99" r="2"/><circle cx="108" cy="88" r="2"/></g>';
+    }
+  }
+  return '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="作物">' + soil + body + spark + '</svg>';
+}
+
+/* ================= dom helpers ================= */
+const $ = id => document.getElementById(id);
+const fieldEl = $("field"), shelfEl = $("shelf");
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+function openOv(id){ $(id).classList.add("open"); }
+function closeOv(id){ $(id).classList.remove("open"); }
+
+/* ================= render ================= */
+function renderHero(){
+  $("todayCount").textContent = S.stats.todaySighs;
+  $("streakPill").textContent = "連続 " + S.stats.streak + " 日目";
+  $("harvestPill").textContent = "収穫 " + S.stats.harvests + " 個";
+  $("sunHint").hidden = S.stats.todaySighs < 4;
+}
+function renderField(){
+  fieldEl.innerHTML = "";
+  S.plots.forEach((plot, i) => {
+    const div = document.createElement("div");
+    div.className = "plot" + (plot ? (plot.growth >= CROPS[plot.crop].target ? " ready" : " growing") : "");
+    if (!plot){
+      div.innerHTML = '<div class="art">' + cropSVG("kaiware", 0, false).replace(/<ellipse cx="100" cy="168"[^/]*\/><ellipse[^/]*\/>/, '<ellipse cx="100" cy="168" rx="68" ry="13" fill="#EDE4D2"/>') + '</div>'
+        + '<div class="name">あきち</div>'
+        + '<p class="empty-note">まだ空っぽの区画です。<br>ため息を吹きかけて、種をまこう。</p>'
+        + '<div class="act"><button class="btn btn-primary" type="button" data-act="plant" data-i="'+i+'">種をまく</button></div>';
+    } else {
+      const c = CROPS[plot.crop];
+      const pct = Math.min(100, Math.round(plot.growth / c.target * 100));
+      const stage = stageOf(plot.growth, c.target);
+      const ready = plot.growth >= c.target;
+      const name = (plot.golden ? "金の" : "") + c.name;
+      div.innerHTML = '<div class="art">' + cropSVG(plot.crop, stage, plot.golden) + '</div>'
+        + '<div class="name">' + esc(name) + '</div>'
+        + '<div class="tags"><span class="tag">' + esc(plot.feeling) + 'のため息</span>'
+        + (plot.golden ? '<span class="tag gold">突然変異</span>' : '')
+        + (plot.toName ? '<span class="tag to">' + esc(plot.toName) + 'へ</span>' : '')
+        + '</div>'
+        + '<div class="bar"><i style="width:'+pct+'%"></i></div>'
+        + '<div class="pct"><span>せいちょう</span><b>'+pct+'%</b></div>'
+        + '<div class="act">' + (ready
+            ? '<button class="btn btn-sun" type="button" data-act="harvest" data-i="'+i+'">収穫する</button>'
+            : '<button class="btn btn-primary" type="button" data-act="sigh" data-i="'+i+'">ため息を吹きかける</button>')
+          + '</div>';
+    }
+    fieldEl.appendChild(div);
+  });
+}
+function renderShelf(){
+  shelfEl.innerHTML = "";
+  if (!S.shelf.length){
+    shelfEl.innerHTML = '<div class="shelf-empty">まだ収穫はありません。<br>育てた作物はここに並びます。</div>';
+    return;
+  }
+  S.shelf.slice().reverse().forEach((item, ri) => {
+    const idx = S.shelf.length - 1 - ri;
+    const row = document.createElement("div");
+    row.className = "srow";
+    row.innerHTML = '<div class="thumb">' + cropSVG(item.crop, 3, item.golden) + '</div>'
+      + '<div class="info"><div class="t">' + esc((item.golden ? "金の" : "") + CROPS[item.crop].name) + '</div>'
+      + '<div class="s">' + esc(item.feeling) + 'のため息 ・ ' + esc(item.date) + (item.gifted ? ' ・ 贈られたもの' : '') + '</div></div>'
+      + '<button class="mini" type="button" data-act="gift" data-i="'+idx+'">贈る</button>';
+    shelfEl.appendChild(row);
+  });
+}
+function renderAll(){ renderHero(); renderField(); renderShelf(); }
+
+/* ================= planting ================= */
+let plantIdx = -1, chosenFeeling = FEELINGS[1];
+function renderFeelChips(){
+  const box = $("feelChips"); box.innerHTML = "";
+  FEELINGS.forEach(f => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (f === chosenFeeling ? " on" : ""); b.textContent = f;
+    b.addEventListener("click", () => { chosenFeeling = f; renderFeelChips(); });
+    box.appendChild(b);
+  });
+}
+fieldEl.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]"); if (!btn) return;
+  const i = +btn.dataset.i, act = btn.dataset.act;
+  if (act === "plant"){
+    plantIdx = i; chosenFeeling = FEELINGS[1]; renderFeelChips();
+    $("toName").value = ""; openOv("plantOverlay");
+  } else if (act === "sigh"){
+    openSigh(i);
+  } else if (act === "harvest"){
+    doHarvest(i);
+  } else if (act === "gift"){
+    openGiftCard(S.shelf[i]);
+  }
+});
+$("plantCancelBtn").addEventListener("click", () => closeOv("plantOverlay"));
+$("plantGoBtn").addEventListener("click", () => {
+  const toName = $("toName").value.trim();
+  closeOv("plantOverlay");
+  openSigh(plantIdx, {feeling: chosenFeeling, toName: toName});
+});
+
+/* ================= sigh session ================= */
+let sess = null;
+let micStream = null, micCtx = null, micAnalyser = null, noiseFloor = 0.02;
+
+function openSigh(plotIdx, planting){
+  sess = {plotIdx: plotIdx, planting: planting || null, mode: null, startTs: 0, peak: 0, sum: 0, frames: 0, raf: 0, lastAbove: 0, holdT0: 0, holdPeak: 0};
+  $("meterFill").style.width = "0%";
+  $("meterSec").textContent = "0.0秒";
+  $("meterDepth").textContent = "—";
+  $("sighResult").textContent = "";
+  $("sighResult").className = "sigh-result";
+  $("micBtn").disabled = false; $("holdBtn").disabled = false;
+  openOv("sighOverlay");
+}
+function closeSigh(){ stopMicLoop(); closeOv("sighOverlay"); sess = null; }
+$("sighCloseBtn").addEventListener("click", closeSigh);
+
+function normRms(rms){
+  return Math.max(0, Math.min(1, (rms - noiseFloor) / (0.45 - noiseFloor)));
+}
+function finishSigh(peakNorm, seconds, avgNorm){
+  if (!sess) return;
+  const fert = fertilizerFor(avgNorm, seconds);
+  const res = $("sighResult");
+  if (seconds < 0.8 || fert < 3){
+    res.textContent = "短すぎたみたい。もう少し長く、はぁ〜と吐いてみて。";
+    res.className = "sigh-result warn";
+    return;
+  }
+  sfxSigh();
+  S.stats.todaySighs += 1; S.stats.totalSighs += 1;
+  const today = todayStr();
+  if (S.stats.lastDate !== today){
+    const y = new Date(); y.setDate(y.getDate()-1);
+    const yStr = y.toISOString().slice(0,10);
+    S.stats.streak = (S.stats.lastDate === yStr) ? S.stats.streak + 1 : 1;
+    S.stats.lastDate = today;
+  }
+  let cropKey, isNew = false;
+  if (sess.planting){
+    cropKey = decideCrop(peakNorm, seconds, S.stats.todaySighs);
+    S.plots[sess.plotIdx] = {crop: cropKey, growth: 0, feeling: sess.planting.feeling, toName: sess.planting.toName, golden: false, sighs: 0};
+    isNew = true;
+  } else {
+    cropKey = S.plots[sess.plotIdx].crop;
+  }
+  const p = S.plots[sess.plotIdx];
+  p.growth += fert; p.sighs += 1;
+  save();
+  const depthWord = peakNorm >= 0.6 ? "深い" : "浅い";
+  const lenWord = seconds >= 3 ? "長い" : "短い";
+  res.textContent = depthWord + "×" + lenWord + "のため息（" + seconds.toFixed(1) + "秒）→ 肥料 +" + fert + (isNew ? "　「" + CROPS[cropKey].name + "」の種がまかれた！" : "");
+  res.className = "sigh-result good";
+  sfxGrow();
+  renderAll();
+  setTimeout(() => { if (sess) closeSigh(); }, 1600);
+}
+
+/* --- mic --- */
+function stopMicLoop(){
+  if (sess && sess.raf) cancelAnimationFrame(sess.raf);
+  if (micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+}
+function micTick(){
+  if (!sess || sess.mode !== "mic") return;
+  const buf = new Uint8Array(micAnalyser.fftSize);
+  micAnalyser.getByteTimeDomainData(buf);
+  let sum = 0;
+  for (let i=0;i<buf.length;i++){ const v = (buf[i]-128)/128; sum += v*v; }
+  const rms = Math.sqrt(sum/buf.length);
+  const n = normRms(rms);
+  const now = performance.now();
+  const elapsed = (now - sess.startTs)/1000;
+  $("meterFill").style.width = Math.round(n*100) + "%";
+  $("meterSec").textContent = elapsed.toFixed(1) + "秒";
+  $("meterDepth").textContent = n >= 0.6 ? "深い" : (n >= 0.25 ? "ふつう" : "浅い");
+  if (rms > noiseFloor + 0.06){
+    sess.peak = Math.max(sess.peak, n);
+    sess.sum += n; sess.frames += 1;
+    sess.lastAbove = now;
+  } else if (sess.frames > 0 && now - sess.lastAbove > 600){
+    const secs = (sess.lastAbove - sess.startTs)/1000;
+    const avg = sess.frames ? sess.sum/sess.frames : 0;
+    const pk = sess.peak, sc = secs, av = avg;
+    sess.mode = "done";
+    finishSigh(pk, sc, av);
+    return;
+  }
+  if (elapsed > 12){
+    const secs = Math.min(12, (sess.lastAbove - sess.startTs)/1000);
+    const avg = sess.frames ? sess.sum/sess.frames : 0;
+    sess.mode = "done";
+    finishSigh(sess.peak, secs, avg);
+    return;
+  }
+  sess.raf = requestAnimationFrame(micTick);
+}
+$("micBtn").addEventListener("click", async () => {
+  if (!sess || sess.mode) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast("この端末ではマイクが使えません。長押しボタンで育てられます。");
+    return;
+  }
+  try{
+    $("micBtn").disabled = true; $("holdBtn").disabled = true;
+    $("sighLead").textContent = "マイクを準備しています…";
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false}});
+    if (!sess){ micStream.getTracks().forEach(t=>t.stop()); micStream = null; return; }
+    micCtx = micCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const src = micCtx.createMediaStreamSource(micStream);
+    micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 2048;
+    src.connect(micAnalyser);
+    $("sighLead").textContent = "音を調整中…1秒だけ静かにしていてください";
+    const calBuf = new Uint8Array(2048); let calSum = 0, calN = 0;
+    await new Promise(res => {
+      const t0 = performance.now();
+      (function cal(){
+        micAnalyser.getByteTimeDomainData(calBuf);
+        let s = 0; for (let i=0;i<calBuf.length;i++){ const v=(calBuf[i]-128)/128; s+=v*v; }
+        calSum += Math.sqrt(s/calBuf.length); calN++;
+        if (performance.now()-t0 < 1200) requestAnimationFrame(cal); else res();
+      })();
+    });
+    const measured = calSum/Math.max(1,calN);
+    noiseFloor = Math.min(0.12, Math.max(0.015, measured*1.4));
+    if (!sess){ if (micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream = null; } return; }
+    sess.mode = "mic"; sess.startTs = performance.now(); sess.lastAbove = sess.startTs;
+    $("sighLead").textContent = "マイクに向かって、ゆっくり息を吐いてください。";
+    sess.raf = requestAnimationFrame(micTick);
+  }catch(e){
+    $("micBtn").disabled = false; $("holdBtn").disabled = false;
+    $("sighLead").textContent = "マイクが使えませんでした。長押しボタンで育てられます。";
+  }
+});
+
+/* --- long press --- */
+const holdBtn = $("holdBtn");
+let holdRaf = 0;
+function holdTick(){
+  if (!sess || sess.mode !== "hold") return;
+  const elapsed = (performance.now() - sess.holdT0)/1000;
+  const peak = Math.min(1, elapsed/2);
+  sess.holdPeak = peak;
+  $("meterFill").style.width = Math.round(peak*100) + "%";
+  $("meterSec").textContent = elapsed.toFixed(1) + "秒";
+  $("meterDepth").textContent = peak >= 0.6 ? "深い" : (peak >= 0.25 ? "ふつう" : "浅い");
+  holdRaf = requestAnimationFrame(holdTick);
+}
+function holdStart(e){
+  if (!sess || sess.mode) return;
+  e.preventDefault();
+  sess.mode = "hold"; sess.holdT0 = performance.now(); sess.holdPeak = 0;
+  $("micBtn").disabled = true;
+  holdBtn.classList.add("holding");
+  holdTick();
+}
+function holdEnd(){
+  if (!sess || sess.mode !== "hold") return;
+  cancelAnimationFrame(holdRaf);
+  holdBtn.classList.remove("holding");
+  const secs = (performance.now() - sess.holdT0)/1000;
+  const peak = sess.holdPeak;
+  const avg = peak * 0.75;
+  sess.mode = "done";
+  finishSigh(peak, secs, avg);
+}
+holdBtn.addEventListener("pointerdown", holdStart);
+holdBtn.addEventListener("pointerup", holdEnd);
+holdBtn.addEventListener("pointercancel", holdEnd);
+holdBtn.addEventListener("pointerleave", holdEnd);
+
+/* ================= harvest & gift ================= */
+let currentGift = null;
+function doHarvest(i){
+  const p = S.plots[i]; if (!p) return;
+  const golden = Math.random() < 0.10;
+  p.golden = golden;
+  const item = {crop: p.crop, golden: golden, feeling: p.feeling, toName: p.toName, date: todayStr(), gifted: false, msg: ""};
+  S.shelf.push(item);
+  S.stats.harvests += 1;
+  S.plots[i] = null;
+  save(); sfxHarvest(); renderAll();
+  currentGift = item;
+  openGiftCard(item, true);
+}
+function giftCardHTML(item){
+  const name = (item.golden ? "金の" : "") + CROPS[item.crop].name;
+  return '<div class="art">' + cropSVG(item.crop, 3, item.golden) + '</div>'
+    + '<div class="gname">' + esc(name) + '</div>'
+    + '<div class="gmeta">' + esc(item.feeling) + 'のため息から育ちました ・ ' + esc(item.date)
+    + (item.toName ? ' ・ ' + esc(item.toName) + 'へ' : '') + '</div>'
+    + (item.msg ? '<div class="gmsg">“' + esc(item.msg) + '”</div>' : '');
+}
+function openGiftCard(item, isHarvest){
+  currentGift = item;
+  $("harvestTitle").textContent = isHarvest ? "収穫！" : "この作物を贈る";
+  $("giftCard").innerHTML = giftCardHTML(item);
+  $("giftMsg").value = item.msg || "";
+  openOv("harvestOverlay");
+}
+$("giftMsg").addEventListener("input", () => {
+  if (currentGift) currentGift.msg = $("giftMsg").value.trim();
+});
+$("harvestCloseBtn").addEventListener("click", () => {
+  if (currentGift){ save(); renderShelf(); }
+  closeOv("harvestOverlay");
+});
+function giftURL(item){
+  const data = {c:item.crop, g:item.golden?1:0, f:item.feeling, m:item.msg||"", d:item.date, t:item.toName||""};
+  return location.href.split("#")[0] + "#gift=" + encodeGift(data);
+}
+$("copyLinkBtn").addEventListener("click", async () => {
+  if (!currentGift) return;
+  currentGift.msg = $("giftMsg").value.trim(); save();
+  const url = giftURL(currentGift);
+  try{ await navigator.clipboard.writeText(url); toast("贈るリンクをコピーしました"); }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); toast("贈るリンクをコピーしました"); }catch(_){ toast("コピーできませんでした。URL: " + url); }
+    ta.remove();
+  }
+  renderShelf();
+});
+$("pngBtn").addEventListener("click", () => {
+  if (!currentGift) return;
+  currentGift.msg = $("giftMsg").value.trim(); save();
+  const item = currentGift;
+  const name = (item.golden ? "金の" : "") + CROPS[item.crop].name;
+  const cv = document.createElement("canvas"); cv.width = 900; cv.height = 1080;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#FBF6EC"; ctx.fillRect(0,0,900,1080);
+  ctx.fillStyle = "#FFFDF7";
+  ctx.beginPath(); ctx.roundRect(60,60,780,960,48); ctx.fill();
+  ctx.shadowColor = "rgba(46,42,36,.15)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
+  ctx.fill(); ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  const svgStr = cropSVG(item.crop, 3, item.golden);
+  const img = new Image();
+  const blob = new Blob([svgStr], {type:"image/svg+xml;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    ctx.drawImage(img, 225, 130, 450, 450);
+    URL.revokeObjectURL(url);
+    ctx.fillStyle = "#2E2A24"; ctx.textAlign = "center";
+    ctx.font = "800 64px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    ctx.fillText(name, 450, 660);
+    ctx.font = "700 30px sans-serif"; ctx.fillStyle = "#6E6257";
+    ctx.fillText(item.feeling + "のため息から育ちました", 450, 720);
+    if (item.msg){
+      ctx.font = "32px 'Hiragino Mincho ProN','Yu Mincho',serif"; ctx.fillStyle = "#2E2A24";
+      wrapText(ctx, "“" + item.msg + "”", 450, 800, 700, 48);
+    }
+    ctx.font = "700 26px sans-serif"; ctx.fillStyle = "#3E7A4E";
+    ctx.fillText("ため息畑 — はぁ、と吐いたぶんだけ、実る。", 450, 950);
+    const a = document.createElement("a");
+    a.download = "tameiki-" + item.crop + ".png";
+    a.href = cv.toDataURL("image/png");
+    a.click();
+    toast("画像を保存しました");
+  };
+  img.onerror = () => toast("画像の作成に失敗しました");
+  img.src = url;
+});
+function wrapText(ctx, text, x, y, maxW, lh){
+  const chars = Array.from(text); let line = "", yy = y;
+  for (const ch of chars){
+    if (ctx.measureText(line + ch).width > maxW){ ctx.fillText(line, x, yy); line = ch; yy += lh; }
+    else line += ch;
+  }
+  ctx.fillText(line, x, yy);
+}
+
+/* ================= gift receive ================= */
+function showGiftFromHash(){
+  const m = location.hash.match(/^#gift=(.+)$/);
+  if (!m) return;
+  let data;
+  try{ data = decodeGift(m[1]); }catch(e){ return; }
+  if (!data || !CROPS[data.c]) return;
+  const item = {crop:data.c, golden:!!data.g, feeling:data.f||"なんとなく", toName:data.t||"", date:data.d||todayStr(), gifted:true, msg:data.m||""};
+  $("giftViewCard").innerHTML = giftCardHTML(item);
+  openOv("giftOverlay");
+  $("giftTakeBtn").onclick = () => {
+    S.shelf.push(item); save(); renderShelf();
+    history.replaceState(null, "", location.pathname + location.search);
+    closeOv("giftOverlay"); toast("棚にしまいました");
+  };
+  $("giftDismissBtn").onclick = () => {
+    history.replaceState(null, "", location.pathname + location.search);
+    closeOv("giftOverlay");
+  };
+}
+
+/* ================= misc controls ================= */
+$("calibBtn").addEventListener("click", async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast("この端末ではマイクが使えません"); return; }
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:true});
+    const ac = new (window.AudioContext||window.webkitAudioContext)();
+    const an = ac.createAnalyser(); an.fftSize = 2048;
+    ac.createMediaStreamSource(st).connect(an);
+    toast("音を調整中…2秒だけ静かにしていてください");
+    const buf = new Uint8Array(2048); let sum=0, n=0;
+    await new Promise(res => {
+      const t0 = performance.now();
+      (function cal(){
+        an.getByteTimeDomainData(buf);
+        let s=0; for (let i=0;i<buf.length;i++){ const v=(buf[i]-128)/128; s+=v*v; }
+        sum += Math.sqrt(s/buf.length); n++;
+        if (performance.now()-t0 < 2000) requestAnimationFrame(cal); else res();
+      })();
+    });
+    noiseFloor = Math.min(0.12, Math.max(0.015, (sum/Math.max(1,n))*1.4));
+    st.getTracks().forEach(t=>t.stop()); ac.close();
+    toast("音の調整ができました");
+  }catch(e){ toast("マイクが使えませんでした"); }
+});
+$("demoBtn").addEventListener("click", () => {
+  let idx = S.plots.findIndex(p => p && p.growth < CROPS[p.crop].target);
+  if (idx < 0) idx = S.plots.findIndex(p => !p);
+  if (idx < 0){ toast("畑がいっぱいです。収穫して空けてください"); return; }
+  const planting = (sess && sess.plotIdx === idx && sess.planting) ? sess.planting
+    : (S.plots[idx] ? null : {feeling:"がんばった", toName:""});
+  openSigh(idx, planting);
+  $("sighLead").textContent = "デモ：深いため息をシミュレーションしています（本番と同じ計算です）…";
+  sess.mode = "demo";
+  const t0 = performance.now();
+  $("meterFill").style.width = "0%";
+  (function demoTick(){
+    const el = (performance.now()-t0)/1000;
+    const peak = Math.min(1, el/2);
+    $("meterFill").style.width = Math.round(peak*100) + "%";
+    $("meterSec").textContent = Math.min(el,4).toFixed(1) + "秒";
+    $("meterDepth").textContent = "深い";
+    if (el < 4 && sess && sess.mode === "demo") requestAnimationFrame(demoTick);
+    else if (sess && sess.mode === "demo") finishSigh(0.85, 4.0, 0.85*0.85);
+  })();
+});
+$("volRange").addEventListener("input", e => { vol = e.target.value/100; muted = vol === 0; setMuteIcon(); });
+const ICON_SND_ON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_SND_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+function setMuteIcon(){ $("muteBtn").innerHTML = muted ? ICON_SND_OFF : ICON_SND_ON; }
+$("muteBtn").addEventListener("click", () => {
+  muted = !muted;
+  setMuteIcon();
+  if (muted) $("volRange").value = 0; else if (vol === 0){ vol = 0.6; $("volRange").value = 60; }
+});
+
+/* ================= init ================= */
+renderAll();
+showGiftFromHash();
+if (typeof window !== "undefined") window.__test2 = {getState: () => S, openSigh, finishSigh, doHarvest, cropSVG};
+</script>
+</body>
+</html>
