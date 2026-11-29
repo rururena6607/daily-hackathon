@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EC"/>
+      <stop offset="1" stop-color="#F3E9D5"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <!-- sun -->
+  <circle cx="960" cy="130" r="86" fill="#E8A13D"/>
+  <circle cx="960" cy="130" r="58" fill="#F2B45C"/>
+  <!-- breath swirls -->
+  <g fill="none" stroke="#3E7A4E" stroke-width="7" stroke-linecap="round" opacity="0.55">
+    <path d="M640,180 q40,-28 80,0 q40,28 80,0"/>
+    <path d="M700,230 q32,-22 64,0 q32,22 64,0"/>
+  </g>
+  <!-- field rows -->
+  <g>
+    <ellipse cx="880" cy="520" rx="300" ry="34" fill="#8A6A48"/>
+    <ellipse cx="880" cy="520" rx="300" ry="34" fill="none" stroke="#6B4A2F" stroke-width="4"/>
+    <ellipse cx="880" cy="440" rx="220" ry="26" fill="#8A6A48"/>
+    <ellipse cx="880" cy="440" rx="220" ry="26" fill="none" stroke="#6B4A2F" stroke-width="4"/>
+  </g>
+  <!-- pumpkin -->
+  <g>
+    <path d="M800,470 C800,400 860,360 920,360 C980,360 1040,400 1040,470 C1040,530 980,560 920,560 C860,560 800,530 800,470 Z" fill="#E07840" stroke="#C25A28" stroke-width="5"/>
+    <path d="M880,366 C868,430 868,500 880,556" fill="none" stroke="#C25A28" stroke-width="4" opacity="0.7"/>
+    <path d="M960,366 C972,430 972,500 960,556" fill="none" stroke="#C25A28" stroke-width="4" opacity="0.7"/>
+    <path d="M920,362 C920,340 930,330 946,326" fill="none" stroke="#3E7A4E" stroke-width="8" stroke-linecap="round"/>
+    <path d="M880,340 q-30,-26 -58,-12 q26,22 58,12" fill="#5C9468"/>
+    <path d="M960,338 q30,-26 58,-12 q-26,22 -58,12" fill="#3E7A4E"/>
+  </g>
+  <!-- lavender sprout -->
+  <g>
+    <path d="M700,520 C700,470 700,450 700,430" stroke="#3E7A4E" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <circle cx="700" cy="420" r="16" fill="#8E7CC3"/>
+    <circle cx="700" cy="420" r="16" fill="none" stroke="#6B4A2F" stroke-width="3"/>
+    <path d="M700,480 Q676,468 668,448 Q690,452 700,470" fill="#7FB08A"/>
+    <path d="M700,480 Q724,468 732,448 Q710,452 700,470" fill="#5C9468"/>
+  </g>
+  <!-- feeling flower (moyamoya purple) -->
+  <g>
+    <circle cx="1060" cy="420" r="9" fill="#9A7BD0"/>
+    <circle cx="1076" cy="432" r="9" fill="#9A7BD0"/>
+    <circle cx="1070" cy="452" r="9" fill="#9A7BD0"/>
+    <circle cx="1050" cy="452" r="9" fill="#9A7BD0"/>
+    <circle cx="1044" cy="432" r="9" fill="#9A7BD0"/>
+    <circle cx="1060" cy="436" r="7" fill="#FFFDF7"/>
+  </g>
+  <text x="70" y="560" font-size="64" font-weight="bold" fill="#2E2A24" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">ため息畑</text>
+  <text x="72" y="600" font-size="26" fill="#3E7A4E" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">はぁ、と吐いたぶんだけ、実る。</text>
+</svg>
