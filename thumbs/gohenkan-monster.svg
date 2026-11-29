@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#241d3a"/>
+      <stop offset="1" stop-color="#14101f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.75">
+      <stop offset="0" stop-color="#ffc53d" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffc53d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <!-- monster: horned round body with crown -->
+  <g>
+    <circle cx="880" cy="290" r="215" fill="none" stroke="#7ee0c2" stroke-width="3" opacity="0.3"/>
+    <circle cx="880" cy="290" r="165" fill="none" stroke="#7ee0c2" stroke-width="2" opacity="0.18"/>
+    <path d="M800,180 L780,110 L830,160 Z" fill="#2e9e7e"/>
+    <path d="M960,180 L980,110 L930,160 Z" fill="#2e9e7e"/>
+    <circle cx="880" cy="300" r="140" fill="#3ecf9e"/>
+    <path d="M820,268 h120 M820,322 h120" stroke="rgba(255,255,255,.45)" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="838" cy="282" r="22" fill="#ffffff"/>
+    <circle cx="838" cy="284" r="11" fill="#14101f"/>
+    <circle cx="922" cy="282" r="22" fill="#ffffff"/>
+    <circle cx="922" cy="284" r="11" fill="#14101f"/>
+    <path d="M842,344 q38,26 76,0" fill="none" stroke="#14101f" stroke-width="11" stroke-linecap="round"/>
+    <path d="M838,178 L852,138 L880,162 L908,138 L922,178 Z" fill="#ffc53d" stroke="#8a6d00" stroke-width="4"/>
+    <!-- stars -->
+    <text x="700" y="120" font-size="44" fill="#ffc53d" font-family="sans-serif">★ ★ ★ ★ ★</text>
+  </g>
+  <!-- conversion candidates -->
+  <g font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">
+    <rect x="70" y="120" width="300" height="92" rx="14" fill="#2e2547" stroke="#453a68" stroke-width="2"/>
+    <text x="100" y="178" font-size="44" font-weight="bold" fill="#f2eefc">会議</text>
+    <text x="100" y="140" font-size="20" fill="#b3a8d6">かいぎ</text>
+    <rect x="70" y="230" width="300" height="92" rx="14" fill="#3a2f10" stroke="#ffc53d" stroke-width="3"/>
+    <text x="100" y="288" font-size="44" font-weight="bold" fill="#ffc53d">怪疑</text>
+    <text x="100" y="250" font-size="20" fill="#b3a8d6">★5 モンスター誕生！</text>
+    <rect x="70" y="340" width="300" height="92" rx="14" fill="#2e2547" stroke="#453a68" stroke-width="2"/>
+    <text x="100" y="398" font-size="44" font-weight="bold" fill="#f2eefc">議会</text>
+    <text x="100" y="360" font-size="20" fill="#b3a8d6">かいぎ</text>
+  </g>
+  <text x="70" y="560" font-size="64" font-weight="bold" fill="#ffffff" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">誤変換モンスター</text>
+  <text x="72" y="600" font-size="26" fill="#ffc53d" font-family="'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif">間違えるほど、レアに出会える。</text>
+</svg>

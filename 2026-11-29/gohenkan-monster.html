@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>誤変換モンスター — 間違えるほど、レアに出会える。</title>
+<style>
+  :root{
+    --bg:#14101f; --bg2:#1e1830; --surface:#241d3a; --surface2:#2e2547;
+    --border:#453a68; --text:#f2eefc; --muted:#b3a8d6; --accent:#ffc53d;
+    --accent2:#7ee0c2; --danger:#ff5d73; --good:#7ee0c2; --focus:#8ab4ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{background:var(--bg); color:var(--text); font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif; line-height:1.6; min-height:100vh;}
+  button{font-family:inherit; cursor:pointer; touch-action:manipulation;}
+  [hidden]{display:none !important;}
+  .wrap{max-width:720px; margin:0 auto; padding:20px 16px 64px;}
+  header.top{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 0 16px;}
+  .logo{font-size:20px; font-weight:bold; letter-spacing:.02em;}
+  .logo span{color:var(--accent);}
+  .soundctl{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted);}
+  .soundctl input[type=range]{width:90px; accent-color:var(--accent);}
+  .soundctl button{background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:4px 10px; font-size:13px;}
+  h1{font-size:clamp(30px,7vw,44px); line-height:1.25; letter-spacing:.01em;}
+  h1 .hl{color:var(--accent);}
+  .catch{font-size:16px; color:var(--muted); margin:10px 0 4px;}
+  .catch b{color:var(--accent2);}
+  .screen{margin-top:18px;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px;}
+  .btn{display:inline-block; background:var(--accent); color:#241a05; font-weight:bold; border:none; border-radius:12px; padding:14px 22px; font-size:17px; text-decoration:none;}
+  .btn:hover{opacity:.9;}
+  .btn.secondary{background:var(--surface2); color:var(--text); border:1px solid var(--border);}
+  .btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--border); font-size:14px; padding:10px 16px;}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;}
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px;}
+  .stat{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 8px; text-align:center;}
+  .stat .n{font-size:24px; font-weight:bold; color:var(--accent);}
+  .stat .l{font-size:11px; color:var(--muted); margin-top:2px;}
+  .howto{margin-top:16px; font-size:14px; color:var(--muted);}
+  .howto li{margin:6px 0 6px 18px;}
+  .howto b{color:var(--text);}
+  .demo-note{margin-top:14px; font-size:13px; color:var(--muted); background:var(--bg2); border:1px dashed var(--border); border-radius:10px; padding:10px 12px;}
+  /* game */
+  .hud{display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--muted); margin-bottom:10px; flex-wrap:wrap;}
+  .hud b{color:var(--text);}
+  .bar{height:10px; background:var(--bg2); border-radius:999px; overflow:hidden; border:1px solid var(--border);}
+  .bar > div{height:100%; border-radius:999px; transition:width .15s linear;}
+  #timeFill{background:var(--accent);}
+  #timeFill.low{background:var(--danger);}
+  #focusFill{background:var(--focus);}
+  .barlabel{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin:8px 0 4px;}
+  .topic{font-size:15px; color:var(--muted); margin:14px 0 6px;}
+  .steps{display:flex; gap:8px; align-items:center; margin:10px 0 2px; font-size:13px; color:var(--muted);}
+  .step{padding:4px 12px; border-radius:999px; border:1px solid var(--border);}
+  .step.active{background:var(--accent); color:#241a05; border-color:var(--accent); font-weight:bold;}
+  .step.done{color:var(--accent2); border-color:var(--accent2);}
+  .rare-banner{font-size:18px; font-weight:bold; color:var(--accent); margin:6px 0;}
+  .overlay .panel.rare5{border-color:var(--accent); box-shadow:0 0 40px rgba(255,197,61,.45);}
+  .monster-pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes pop{0%{transform:scale(.4); opacity:0;}100%{transform:scale(1); opacity:1;}}
+  .sentence{font-size:clamp(22px,5.5vw,30px); font-weight:bold; line-height:1.9; letter-spacing:.04em; min-height:2.6em;}
+  .sentence .part{padding:2px 4px; border-radius:8px;}
+  .sentence .part.done{color:var(--accent2);}
+  .sentence .part.done-wrong{color:var(--danger);}
+  .sentence .part.done-missed{color:#ffc53d; opacity:.75; text-decoration:underline dotted;}
+  .sentence .part.current{background:var(--surface2); outline:2px solid var(--accent);}
+  .sentence .part.todo{color:var(--muted);}
+  .kana-hint{font-size:15px; color:var(--muted); margin-top:10px;}
+  .kana-hint .target{font-size:26px; font-weight:bold; color:var(--text); letter-spacing:.1em;}
+  .typed-line{font-size:26px; letter-spacing:.12em; min-height:1.6em; margin-top:6px; word-break:break-all;}
+  .typed-line .ok{color:var(--accent2);}
+  .typed-line .ng{color:var(--danger); text-decoration:line-through;}
+  .typed-line .cursor{display:inline-block; width:3px; height:1.1em; background:var(--accent); vertical-align:-0.15em; animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .phase{font-size:13px; color:var(--accent); font-weight:bold; margin-top:14px; letter-spacing:.06em;}
+  .cand{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px;}
+  .cand button{background:var(--surface2); color:var(--text); border:2px solid var(--border); border-radius:12px; padding:16px 6px; font-size:clamp(19px,5vw,24px); font-weight:bold; line-height:1.3;}
+  .cand button small{display:block; font-size:11px; color:var(--muted); font-weight:normal; margin-top:4px;}
+  .cand button:hover{border-color:var(--accent);}
+  .cand button:disabled{opacity:.45; cursor:default;}
+  .kb{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:14px;}
+  .kb button{background:var(--surface2); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:10px 0; font-size:17px;}
+  .kb button:active{background:var(--accent); color:#241a05;}
+  .kb button.wide{grid-column:span 2;}
+  .msg{margin-top:14px; font-size:15px; min-height:1.6em; text-align:center;}
+  .msg.good{color:var(--good);} .msg.bad{color:var(--danger);} .msg.info{color:var(--muted);}
+  /* overlay (monster birth / capture) */
+  .overlay{position:fixed; inset:0; background:rgba(8,5,16,.93); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  .overlay .panel{background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:24px 20px; max-width:520px; width:100%; text-align:center; max-height:92vh; overflow:auto;}
+  .overlay h2{font-size:24px; margin:10px 0 4px;}
+  .overlay .sub{color:var(--muted); font-size:14px;}
+  .stars{color:var(--accent); font-size:22px; letter-spacing:.1em; margin:6px 0;}
+  .monster-svg{width:min(280px,70vw); height:auto; margin:0 auto; display:block;}
+  .capbar{position:relative; height:26px; background:var(--bg2); border:1px solid var(--border); border-radius:999px; margin:18px 0 8px; overflow:hidden;}
+  .capzone{position:absolute; top:0; bottom:0; background:rgba(126,224,194,.45); border-left:2px solid var(--good); border-right:2px solid var(--good);}
+  .capmarker{position:absolute; top:-2px; bottom:-2px; width:6px; background:var(--accent); border-radius:3px; transform:translateX(-3px);}
+  .tag{display:inline-block; font-size:12px; border:1px solid var(--border); border-radius:999px; padding:2px 10px; color:var(--muted); margin:2px;}
+  .tag.hot{color:var(--accent); border-color:var(--accent);}
+  /* zukan */
+  .zukan-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:14px;}
+  .zukan-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px; text-align:center; cursor:pointer;}
+  .zukan-card:hover{border-color:var(--accent);}
+  .zukan-card svg{width:100%; height:auto;}
+  .zukan-card .nm{font-weight:bold; font-size:14px; margin-top:6px;}
+  .zukan-card .meta{font-size:12px; color:var(--muted);}
+  .zukan-card .lv{font-size:12px; color:var(--accent);}
+  .empty{color:var(--muted); text-align:center; padding:28px 0; font-size:14px;}
+  /* battle */
+  .battle-log{background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:12px 14px; font-size:14px; min-height:120px; max-height:220px; overflow:auto; margin-top:12px;}
+  .battle-log div{margin:3px 0;}
+  .hpbar{height:12px; background:var(--bg2); border-radius:999px; overflow:hidden; border:1px solid var(--border); margin:4px 0 10px;}
+  .hpbar > div{height:100%; background:var(--good); transition:width .3s;}
+  .hpbar > div.low{background:var(--danger);}
+  .fighter{display:flex; gap:12px; align-items:center; margin:10px 0;}
+  .fighter svg{width:84px; height:84px; flex:none;}
+  .fighter .who{flex:1;}
+  .fighter .who .nm{font-weight:bold;}
+  .fighter .who .hp{font-size:12px; color:var(--muted);}
+  .pick{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  .pick button{background:var(--surface2); color:var(--text); border:2px solid var(--border); border-radius:10px; padding:8px 12px; font-size:14px;}
+  .pick button.sel{border-color:var(--accent); background:#3a2f10; color:var(--accent);}
+  .result-big{font-size:26px; font-weight:bold; text-align:center; margin:16px 0 6px;}
+  .result-sub{text-align:center; color:var(--muted); font-size:14px;}
+  footer{margin-top:40px; color:var(--muted); font-size:12px; text-align:center;}
+  @media (max-width:480px){ .stats{grid-template-columns:repeat(2,1fr);} .cand button{font-size:17px; padding:12px 4px;} }
+  button:focus-visible{outline:3px solid var(--focus); outline-offset:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">誤変換<span>モンスター</span></div>
+    <div class="soundctl">
+      <button id="muteBtn" type="button">🔊 音ON</button>
+      <input id="volSlider" type="range" min="0" max="100" value="60" aria-label="音量">
+    </div>
+  </header>
+
+  <!-- ホーム -->
+  <section id="screen-home" class="screen">
+    <h1>間違えるほど、<span class="hl">レア</span>に出会える。</h1>
+    <p class="catch">誤変換は、恥じゃない。<b>新種との遭遇</b>だ。お題を打って、変換を間違えるたびにモンスターが生まれる。間違いを集めて、図鑑を埋めて、対戦で勝とう。</p>
+    <div class="btnrow">
+      <button class="btn" id="btnStart" type="button">▶ はじめる</button>
+      <button class="btn secondary" id="btnContinue" type="button" hidden>つづきから</button>
+      <button class="btn secondary" id="btnDemo" type="button">デモ：怪疑の飼料を捕まえる</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="statZukan">0</div><div class="l">捕まえたモンスター</div></div>
+      <div class="stat"><div class="n" id="statCorrect">0/13</div><div class="l">矯正済みのお題</div></div>
+      <div class="stat"><div class="n" id="statWpm">—</div><div class="l">最高 かな/分</div></div>
+      <div class="stat"><div class="n" id="statWin">0</div><div class="l">対戦勝利</div></div>
+    </div>
+    <div class="card howto">
+      <b>あそびかた</b>
+      <ol>
+        <li>お題の文を、ローマ字タイピングでひらがなを打つ（スマホは画面のひらがなキーでも打てる）。</li>
+        <li>文節ごとに漢字の候補が3つ出る。どれが正解かは選ぶまで分からない。正解なら「矯正」、<b>誤変換ならその場でモンスター誕生</b>。誤変換を選ぶほど次の捕獲が難しくなる（リスク上昇）。</li>
+        <li>誕生したモンスターはタイミングゲージで「捕獲！」を押して捕まえる。レアほどゲージの当たりが狭い。</li>
+        <li>同じ誤変換をもう一度出すとLvアップ。お題をノーミスで打つと「矯正済み」になり、進化の種で1体がLvアップ。</li>
+        <li>図鑑から3体選んで、CPU「正確すぎるタイピスト」と対戦。勝つと敵モンスターを1体ゲット。</li>
+      </ol>
+    </div>
+    <div class="demo-note">💡 デモのコツ：お題「かいぎのしりょうをおくります」で、候補から「怪疑」「飼料」を選ぶと ★5 のモンスターが生まれます。誤変換を選ぶほどレアが出ますが、捕獲のリスクも上がります。</div>
+    <div class="btnrow">
+      <button class="btn ghost" id="btnZukan" type="button">📖 誤字図鑑を見る</button>
+      <button class="btn ghost" id="btnBattle" type="button">⚔ 対戦する</button>
+    </div>
+  </section>
+
+  <!-- ゲーム -->
+  <section id="screen-game" class="screen" hidden>
+    <div class="hud">
+      <span>お題 <b id="hudTopic">1/13</b> <span id="hudDiff"></span></span>
+      <span>集中力 <b id="hudFocus">100</b></span>
+      <span>リスク <b id="hudRisk">Lv0</b></span>
+      <span>捕獲 <b id="hudCaught">0</b>体</span>
+      <span>正解率 <b id="hudAcc">—</b></span>
+    </div>
+    <div class="barlabel"><span id="timeLabel">タイピング</span><span id="timeLeft"></span></div>
+    <div class="bar"><div id="timeFill" style="width:100%"></div></div>
+    <div class="barlabel"><span>集中力</span></div>
+    <div class="bar"><div id="focusFill" style="width:100%"></div></div>
+    <p class="topic" id="topicTitle"></p>
+    <div class="steps"><span id="step1" class="step active">① 打つ</span><span>→</span><span id="step2" class="step">② 選ぶ</span></div>
+    <div class="sentence" id="sentence"></div>
+    <p class="kana-hint">打つひらがな：<span class="target" id="kanaTarget"></span></p>
+    <div class="typed-line" id="typedLine"><span class="cursor"></span></div>
+    <p class="phase" id="phaseLabel">ローマ字で打ってね（Backspaceで1文字消せるよ）</p>
+    <div class="cand" id="candRow" hidden></div>
+    <div class="msg info" id="gameMsg"></div>
+    <div class="kb" id="kbRow"></div>
+    <div class="btnrow">
+      <button class="btn ghost" id="btnQuitGame" type="button">やめる</button>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="screen-result" class="screen" hidden>
+    <div class="card" style="text-align:center">
+      <div class="result-big" id="resultTitle">お題クリア！</div>
+      <div class="result-sub" id="resultSub"></div>
+      <div class="stats" style="grid-template-columns:repeat(4,1fr)">
+        <div class="stat"><div class="n" id="resAcc">—</div><div class="l">正解率</div></div>
+        <div class="stat"><div class="n" id="resWpm">—</div><div class="l">かな/分</div></div>
+        <div class="stat"><div class="n" id="resCaught">0</div><div class="l">捕獲</div></div>
+        <div class="stat"><div class="n" id="resNew">0</div><div class="l">新発見</div></div>
+      </div>
+      <div id="resMonsters" style="margin-top:14px"></div>
+      <div class="btnrow" style="justify-content:center">
+        <button class="btn" id="btnNextTopic" type="button">次のお題へ</button>
+        <button class="btn secondary" id="btnRetryTopic" type="button">もう一度</button>
+        <button class="btn ghost" id="btnHomeFromResult" type="button">ホームへ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 図鑑 -->
+  <section id="screen-zukan" class="screen" hidden>
+    <h1 style="font-size:26px">📖 誤字図鑑</h1>
+    <p class="catch" id="zukanSummary"></p>
+    <div class="zukan-grid" id="zukanGrid"></div>
+    <div class="btnrow"><button class="btn ghost" id="btnHomeFromZukan" type="button">ホームへ</button></div>
+  </section>
+
+  <!-- 対戦 -->
+  <section id="screen-battle" class="screen" hidden>
+    <h1 style="font-size:26px">⚔ ミスパーティ対戦</h1>
+    <p class="catch">図鑑から3体選んで、CPU「正確すぎるタイピスト」と自動対戦。勝つと敵モンスターを1体ゲットできる。相性：変換→転置→打鍵→脱字→衍字→変換の順で有利（ダメージ1.5倍）。15%で必殺（2倍）。対戦中に「💥 必殺チャンス！」ボタンが出たら押すと、次の自分の攻撃が必ず必殺になる。</p>
+    <div id="battlePick">
+      <p id="pickStatus" style="font-size:14px; color:var(--muted)">出す3体を選んでね（強い順に並んでるよ）</p>
+      <div class="pick" id="pickRow"></div>
+      <div class="btnrow">
+        <button class="btn" id="btnBattleStart" type="button">対戦スタート</button>
+        <button class="btn ghost" id="btnHomeFromBattle" type="button">ホームへ</button>
+      </div>
+    </div>
+    <div id="battleField" hidden>
+      <div id="battleFighters"></div>
+      <div class="battle-log" id="battleLog"></div>
+      <div class="btnrow">
+        <button class="btn" id="btnCrit" type="button" hidden>💥 必殺チャンス！</button>
+        <button class="btn" id="btnBattleAgain" type="button" hidden>もう一度戦う</button>
+        <button class="btn ghost" id="btnBattleHome" type="button">ホームへ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- モンスター誕生・捕獲オーバーレイ -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="panel" id="overlayPanel"></div>
+  </div>
+
+  <footer>誤変換モンスター — 間違えるほど、レアに出会える。／ 1日2回ハッカソン 第5回</footer>
+</div>
+<script>
+"use strict";
+
+/* ============ データ ============ */
+const TOPICS = [
+  {id:1, diff:"かんたん", text:"会議の資料を送ります", parts:[
+    {kana:"かいぎ", kanji:"会議", wrong:[{kanji:"怪疑", type:"変換型", rare:5},{kanji:"議会", type:"転置型"}]},
+    {kana:"の", kanji:null},
+    {kana:"しりょう", kanji:"資料", wrong:[{kanji:"飼料", type:"変換型", rare:5},{kanji:"料資", type:"転置型"}]},
+    {kana:"を", kanji:null},
+    {kana:"おくります", kanji:"送ります", wrong:[{kanji:"遅ります", type:"変換型"},{kanji:"贈ります", type:"変換型"}]}]},
+  {id:2, diff:"かんたん", text:"今日の天気は晴れです", parts:[
+    {kana:"きょう", kanji:"今日", wrong:[{kanji:"京", type:"変換型"},{kanji:"卿", type:"変換型"}]},
+    {kana:"の", kanji:null},
+    {kana:"てんき", kanji:"天気", wrong:[{kanji:"転機", type:"変換型"},{kanji:"電気", type:"変換型"}]},
+    {kana:"は", kanji:null},
+    {kana:"はれ", kanji:"晴れ", wrong:[{kanji:"腫れ", type:"変換型"},{kanji:"破れ", type:"変換型"}]},
+    {kana:"です", kanji:null}]},
+  {id:3, diff:"かんたん", text:"先生に質問をします", parts:[
+    {kana:"せんせい", kanji:"先生", wrong:[{kanji:"先制", type:"変換型"},{kanji:"宣誓", type:"変換型"}]},
+    {kana:"に", kanji:null},
+    {kana:"しつもん", kanji:"質問", wrong:[{kanji:"失問", type:"変換型"},{kanji:"問質", type:"転置型"}]},
+    {kana:"を", kanji:null},
+    {kana:"します", kanji:null}]},
+  {id:4, diff:"かんたん", text:"電車が遅れています", parts:[
+    {kana:"でんしゃ", kanji:"電車", wrong:[{kanji:"伝者", type:"変換型"},{kanji:"電者", type:"変換型"}]},
+    {kana:"が", kanji:null},
+    {kana:"おくれています", kanji:"遅れています", wrong:[{kanji:"送れています", type:"変換型"},{kanji:"贈れています", type:"変換型"}]}]},
+  {id:5, diff:"ふつう", text:"友達と映画を見ます", parts:[
+    {kana:"ともだち", kanji:"友達", wrong:[{kanji:"友立", type:"変換型"},{kanji:"朋達", type:"変換型"}]},
+    {kana:"と", kanji:null},
+    {kana:"えいが", kanji:"映画", wrong:[{kanji:"永河", type:"変換型"},{kanji:"栄画", type:"変換型"}]},
+    {kana:"を", kanji:null},
+    {kana:"みます", kanji:"見ます", wrong:[{kanji:"診ます", type:"変換型"},{kanji:"看ます", type:"変換型"}]}]},
+  {id:6, diff:"ふつう", text:"新しい企画を考えます", parts:[
+    {kana:"あたらしい", kanji:"新しい", wrong:[{kanji:"当たらしい", type:"変換型"},{kanji:"新らしい", type:"変換型"}]},
+    {kana:"きかく", kanji:"企画", wrong:[{kanji:"規格", type:"変換型"},{kanji:"奇覚", type:"変換型"}]},
+    {kana:"を", kanji:null},
+    {kana:"かんがえます", kanji:"考えます", wrong:[{kanji:"感がえます", type:"変換型"},{kanji:"考がえます", type:"変換型"}]}]},
+  {id:7, diff:"ふつう", text:"雨の日に傘を差しました", parts:[
+    {kana:"あめ", kanji:"雨", wrong:[{kanji:"飴", type:"変換型"},{kanji:"天", type:"変換型"}]},
+    {kana:"の", kanji:null},
+    {kana:"ひ", kanji:"日", wrong:[{kanji:"火", type:"変換型"},{kanji:"陽", type:"変換型"}]},
+    {kana:"に", kanji:null},
+    {kana:"かさ", kanji:"傘", wrong:[{kanji:"笠", type:"変換型"},{kanji:"嵩", type:"変換型"}]},
+    {kana:"を", kanji:null},
+    {kana:"さしました", kanji:"差しました", wrong:[{kanji:"指しました", type:"変換型"},{kanji:"刺しました", type:"変換型"}]}]},
+  {id:8, diff:"ふつう", text:"昨日の試合に勝った", parts:[
+    {kana:"きのう", kanji:"昨日", wrong:[{kanji:"機能", type:"変換型"},{kanji:"帰納", type:"変換型"}]},
+    {kana:"の", kanji:null},
+    {kana:"しあい", kanji:"試合", wrong:[{kanji:"市合", type:"変換型"},{kanji:"仕合い", type:"変換型"}]},
+    {kana:"に", kanji:null},
+    {kana:"かった", kanji:"勝った", wrong:[{kanji:"買った", type:"変換型"},{kanji:"飼った", type:"変換型"}]}]},
+  {id:9, diff:"むずかしい", text:"本を図書館で借ります", parts:[
+    {kana:"ほん", kanji:"本", wrong:[{kanji:"奔", type:"変換型"},{kanji:"盆", type:"変換型"}]},
+    {kana:"を", kanji:null},
+    {kana:"としょかん", kanji:"図書館", wrong:[{kanji:"図書間", type:"変換型"},{kanji:"図書感", type:"変換型"}]},
+    {kana:"で", kanji:null},
+    {kana:"かります", kanji:"借ります", wrong:[{kanji:"狩ります", type:"変換型"},{kanji:"駆ります", type:"変換型"}]}]},
+  {id:10, diff:"むずかしい", text:"宿題を終わらせます", parts:[
+    {kana:"しゅくだい", kanji:"宿題", wrong:[{kanji:"題宿", type:"転置型"},{kanji:"祝大", type:"変換型"}]},
+    {kana:"を", kanji:null},
+    {kana:"おわらせます", kanji:"終わらせます", wrong:[{kanji:"終わせます", type:"変換型"},{kanji:"負わせます", type:"変換型"}]}]},
+  {id:11, diff:"むずかしい", text:"来週の予定を確認します", parts:[
+    {kana:"らいしゅう", kanji:"来週", wrong:[{kanji:"来集", type:"変換型"},{kanji:"来州", type:"変換型"}]},
+    {kana:"の", kanji:null},
+    {kana:"よてい", kanji:"予定", wrong:[{kanji:"預定", type:"変換型"},{kanji:"定予", type:"転置型"}]},
+    {kana:"を", kanji:null},
+    {kana:"かくにん", kanji:"確認", wrong:[{kanji:"確忍", type:"変換型"},{kanji:"認確", type:"転置型"}]},
+    {kana:"します", kanji:null}]},
+  {id:12, diff:"むずかしい", text:"学校の授業が始まります", parts:[
+    {kana:"がっこう", kanji:"学校", wrong:[{kanji:"学好", type:"変換型"},{kanji:"楽校", type:"変換型"}]},
+    {kana:"の", kanji:null},
+    {kana:"じゅぎょう", kanji:"授業", wrong:[{kanji:"業授", type:"転置型"},{kanji:"受業", type:"変換型"}]},
+    {kana:"が", kanji:null},
+    {kana:"はじまります", kanji:"始まります", wrong:[{kanji:"弾まります", type:"変換型"},{kanji:"恥まります", type:"変換型"}]}]},
+  {id:13, diff:"むずかしい", text:"駅で友達と会います", parts:[
+    {kana:"えき", kanji:"駅", wrong:[{kanji:"液", type:"変換型"},{kanji:"益", type:"変換型"}]},
+    {kana:"で", kanji:null},
+    {kana:"ともだち", kanji:"友達", wrong:[{kanji:"友立", type:"変換型"},{kanji:"朋達", type:"変換型"}]},
+    {kana:"と", kanji:null},
+    {kana:"あいます", kanji:"会います", wrong:[{kanji:"合います", type:"変換型"},{kanji:"逢います", type:"変換型"}]}]}
+];
+const TYPE_SUFFIX = {
+  "変換型":["ドラ","ゴン","キング","ウン","モン"],
+  "転置型":["サカサ","リバース","クルリ","ヒックリ"],
+  "脱字型":["ヌケ","ポッカリ","スカスカ"],
+  "衍字型":["モリモリ","ダブダブ","ヨケイ"],
+  "打鍵型":["ポチ","ミスミス","カチカチ"]
+};
+const TYPE_SKILL = {
+  "変換型":"同音パンチ", "転置型":"入れ替えアタック", "脱字型":"すり抜けタックル",
+  "衍字型":"増殖プレス", "打鍵型":"タイプミス連打"
+};
+const ENEMY_PARTY = [
+  {name:"カンペキドラゴン", type:"変換型", atk:48, hp:110, hue:0, shape:1, eyes:2},
+  {name:"セイカクキング", type:"転置型", atk:42, hp:130, hue:210, shape:0, eyes:3},
+  {name:"ミスゼロクイーン", type:"打鍵型", atk:45, hp:120, hue:300, shape:2, eyes:2}
+];
+/* タイプ相性：変換→転置→打鍵→脱字→衍字→変換の順で有利（ダメージ1.5倍） */
+const TYPE_ADV = {"変換型":"転置型", "転置型":"打鍵型", "打鍵型":"脱字型", "脱字型":"衍字型", "衍字型":"変換型"};
+
+/* ============ ローマ字→ひらがな ============ */
+const ROMA = {
+  a:"あ", i:"い", u:"う", e:"え", o:"お",
+  ka:"か", ki:"き", ku:"く", ke:"け", ko:"こ",
+  sa:"さ", si:"し", su:"す", se:"せ", so:"そ",
+  ta:"た", ti:"ち", tu:"つ", te:"て", to:"と",
+  na:"な", ni:"に", nu:"ぬ", ne:"ね", no:"の",
+  ha:"は", hi:"ひ", hu:"ふ", he:"へ", ho:"ほ",
+  ma:"ま", mi:"み", mu:"む", me:"め", mo:"も",
+  ya:"や", yu:"ゆ", yo:"よ",
+  ra:"ら", ri:"り", ru:"る", re:"れ", ro:"ろ",
+  wa:"わ", wo:"を", nn:"ん", n:"ん",
+  ga:"が", gi:"ぎ", gu:"ぐ", ge:"げ", go:"ご",
+  za:"ざ", zi:"じ", zu:"ず", ze:"ぜ", zo:"ぞ",
+  da:"だ", di:"ぢ", du:"づ", de:"で", do:"ど",
+  ba:"ば", bi:"び", bu:"ぶ", be:"べ", bo:"ぼ",
+  pa:"ぱ", pi:"ぴ", pu:"ぷ", pe:"ぺ", po:"ぽ",
+  kya:"きゃ", kyu:"きゅ", kyo:"きょ",
+  sya:"しゃ", syu:"しゅ", syo:"しょ",
+  tya:"ちゃ", tyu:"ちゅ", tyo:"ちょ",
+  nya:"にゃ", nyu:"にゅ", nyo:"にょ",
+  hya:"ひゃ", hyu:"ひゅ", hyo:"ひょ",
+  mya:"みゃ", myu:"みゅ", myo:"みょ",
+  rya:"りゃ", ryu:"りゅ", ryo:"りょ",
+  gya:"ぎゃ", gyu:"ぎゅ", gyo:"ぎょ",
+  zya:"じゃ", zyu:"じゅ", zyo:"じょ",
+  bya:"びゃ", byu:"びゅ", byo:"びょ",
+  pya:"ぴゃ", pyu:"ぴゅ", pyo:"ぴょ",
+  fa:"ふぁ", fi:"ふぃ", fe:"ふぇ", fo:"ふぉ",
+  ja:"じゃ", ju:"じゅ", je:"じぇ", jo:"じょ",
+  jya:"じゃ", jyu:"じゅ", jyo:"じょ",
+  cha:"ちゃ", chu:"ちゅ", che:"ちぇ", cho:"ちょ",
+  cya:"ちゃ", cyu:"ちゅ", cyo:"ちょ",
+  sha:"しゃ", shu:"しゅ", she:"しぇ", sho:"しょ",
+  tsu:"つ", chi:"ち", shi:"し", ji:"じ", zu:"ず",
+  ca:"か", cu:"く", co:"こ", fu:"ふ",
+  wi:"うぃ", we:"うぇ",
+  xa:"ぁ", xi:"ぃ", xu:"ぅ", xe:"ぇ", xo:"ぉ",
+  la:"ぁ", li:"ぃ", lu:"ぅ", le:"ぇ", lo:"ぉ",
+  ltu:"っ", lya:"ゃ", lyu:"ゅ", lyo:"ょ", lwa:"ゎ",
+  xya:"ゃ", xyu:"ゅ", xyo:"ょ", xtu:"っ", xtsu:"っ",
+  vu:"ゔ", va:"ゔぁ", vi:"ゔぃ", ve:"ゔぇ", vo:"ゔぉ"
+};
+const ROMA_KEYS = Object.keys(ROMA);
+function isVowel(c){ return c==="a"||c==="i"||c==="u"||c==="e"||c==="o"; }
+function isConsonant(c){ return !!c && !isVowel(c) && c!=="n" && c!=="y"; }
+/* バッファ先頭を1音分だけ変換する。{kana, consumed} / kana=nullは無効文字1文字破棄 / nullは入力待ち */
+function matchRomaji(buf){
+  if(!buf) return null;
+  // "nn": 後ろに母音・yが来れば1文字目だけ「ん」にし、残りのnは次の音節へ。
+  // ちょうど "nn" のときは次の文字を待つ。子音が来れば2文字とも消費して「ん」。
+  if(buf.length>=2 && buf[0]==="n" && buf[1]==="n"){
+    if(buf.length===2) return null;
+    if(isVowel(buf[2]) || buf[2]==="y") return {kana:"ん", consumed:1};
+    return {kana:"ん", consumed:2};
+  }
+  if(buf.length>=2 && buf[0]===buf[1] && isConsonant(buf[0])) return {kana:"っ", consumed:1};
+  // buf がより長いキーの接頭辞なら入力待ち（例：'n'→'na'、'ny'→'nya'）
+  if(ROMA_KEYS.some(k=>k.length>buf.length && k.startsWith(buf))) return null;
+  for(let len=3; len>=1; len--){
+    if(buf.length>=len){
+      const k = ROMA[buf.slice(0,len)];
+      if(k) return {kana:k, consumed:len};
+    }
+  }
+  if(buf[0]==="n" && buf.length>=2 && isConsonant(buf[1])) return {kana:"ん", consumed:1};
+  if(buf.length>=2){
+    const couldBePrefix = ROMA_KEYS.some(k=>k.startsWith(buf.slice(0,2)) || (buf.length>=3 && k.startsWith(buf.slice(0,3))));
+    if(!couldBePrefix && !ROMA_KEYS.some(k=>k.startsWith(buf[0]))) return {kana:null, consumed:1};
+    if(!ROMA_KEYS.some(k=>k.startsWith(buf))) return {kana:null, consumed:1};
+    return null;
+  }
+  if(!ROMA_KEYS.some(k=>k.startsWith(buf))) return {kana:null, consumed:1};
+  return null;
+}
+function createTyper(targetKana){
+  const NA_ROW = ["な","に","ぬ","ね","の"];
+  return {
+    target: targetKana, pos: 0, typed: [], mistyped: "",
+    events: [], pending: "", correct: 0, mistakes: 0, skipNextN: false,
+    feedKana(kana){
+      // kana は1〜2文字（拗音は「きゃ」のように2文字で来る）。1文字ずつ処理する。
+      let last = "ignore";
+      for(const ch of kana){
+        if(this.pos >= this.target.length) return "done";
+        const expected = this.target[this.pos];
+        if(ch === expected){
+          this.typed.push(ch); this.events.push({kana:ch, ok:true});
+          this.pos++; this.correct++;
+          last = this.pos>=this.target.length ? "done" : "ok";
+        } else {
+          this.typed.push(ch); this.events.push({kana:ch, ok:false});
+          this.mistyped += ch; this.mistakes++;
+          last = "miss";
+        }
+      }
+      return last;
+    },
+    feedRomaji(ch){
+      ch = ch.toLowerCase();
+      if(!/[a-z]/.test(ch)) return "ignore";
+      // 「ん」を即確定した直後の、習慣的な2回目の n は1回だけ捨てる
+      if(this.skipNextN){
+        this.skipNextN = false;
+        if(ch === "n") return "ignore";
+      }
+      this.pending += ch;
+      let last = "ignore";
+      for(let guard=0; guard<12; guard++){
+        const r = matchRomaji(this.pending);
+        if(!r) break;
+        const consumedCh = this.pending[0];
+        this.pending = this.pending.slice(r.consumed);
+        if(r.kana){ last = this.feedKana(r.kana); if(last==="done"){ this.pending=""; break; } }
+        else {
+          // 存在しない綴りもミスとして数える（静かに捨てない）
+          this.typed.push(consumedCh); this.events.push({kana:consumedCh, ok:false});
+          this.mistyped += consumedCh; this.mistakes++;
+          last = "miss";
+        }
+      }
+      // 末尾の 'n'：次に期待する文字が「ん」で、その後が な行・「ん」でない場合だけ即確定する
+      // （「かんな」のような な行続きでは、後ろの n が次の音節の頭になるため待つ）
+      if(this.pending==="n" && this.target[this.pos]==="ん"){
+        const after = this.target[this.pos+1];
+        if(after === undefined || (after !== "ん" && NA_ROW.indexOf(after) === -1)){
+          this.pending = "";
+          this.skipNextN = true;
+          last = this.feedKana("ん");
+        }
+      }
+      return last;
+    },
+    backspace(){
+      // 打ちかけのローマ字があれば、まずそれだけを消す
+      if(this.pending){ this.pending = ""; this.skipNextN = false; return; }
+      const ev = this.events.pop();
+      if(!ev) return;
+      this.typed.pop();
+      if(ev.ok){ this.pos--; this.correct--; }
+      else { this.mistyped = this.mistyped.slice(0,-1); this.mistakes--; }
+      this.pending = "";
+    }
+  };
+}
+
+/* ============ ハッシュ・モンスター生成 ============ */
+function fnv1a(str){
+  let h = 0x811c9dc5;
+  for(const ch of str){ h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+function kanaToKatakana(s){
+  return s.replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+}
+function makeMonsterKey(wrongKanji, type){ return type + ":" + wrongKanji; }
+function generateMonster(opts){
+  // opts: {wrongKanji, kana, type, correctKanji, isNew}
+  const seedStr = opts.correctKanji + "|" + opts.wrongKanji + "|" + opts.type;
+  const h = fnv1a(seedStr);
+  const shape = h % 5;
+  const hue = h % 360;
+  const eyes = Math.min(4, Math.max(1, [...opts.wrongKanji].length));
+  const suffixes = TYPE_SUFFIX[opts.type] || TYPE_SUFFIX["打鍵型"];
+  const suffix = suffixes[Math.floor(h / 5) % suffixes.length];
+  // 名前は誤字そのもの＋接尾辞（正解の読みから作ると別々の誤字が同名になる）
+  const nameBase = /^[ぁ-んー]+$/.test(opts.wrongKanji) ? kanaToKatakana(opts.wrongKanji) : opts.wrongKanji;
+  const name = nameBase + suffix;
+  const len = [...opts.wrongKanji].length;
+  // レア度は誤字そのものだけで決める（初発見ボーナスを入れると、同じ誤字で★が変わってしまう）
+  // 実在する同音異義語の有名どころ（お題データの rare 指定）だけ★5にする
+  let rarity = 1;
+  if(opts.type === "変換型") rarity += 2;
+  if(opts.type === "転置型") rarity += 1;
+  if(opts.type === "脱字型") rarity += 1;
+  if(opts.type === "衍字型") rarity += 1;
+  if(len >= 2) rarity += 1;
+  if(opts.rarity) rarity = opts.rarity;
+  rarity = Math.min(5, rarity);
+  const atk = len * 10 + (h % 10) + (rarity * 4);
+  const hp = len * 20 + 40 + (rarity * 10);
+  return {
+    key: makeMonsterKey(opts.wrongKanji, opts.type),
+    name, type: opts.type, wrongKanji: opts.wrongKanji, kana: opts.kana,
+    correctKanji: opts.correctKanji, shape, hue, eyes,
+    skill: TYPE_SKILL[opts.type] || TYPE_SKILL["打鍵型"],
+    rarity, atk, hp, level: 1
+  };
+}
+function monsterSVG(m, size){
+  const hue = m.hue, s = size || 200;
+  const c1 = `hsl(${hue},70%,55%)`, c2 = `hsl(${(hue+40)%360},75%,45%)`;
+  const cx = 100, cy = 112;
+  let body = "";
+  if(m.shape===0){ body = `<circle cx="${cx}" cy="${cy}" r="58" fill="${c1}"/>`; }
+  else if(m.shape===1){
+    body = `<path d="M62,78 L48,28 L84,62 Z" fill="${c2}"/><path d="M138,78 L152,28 L116,62 Z" fill="${c2}"/><circle cx="${cx}" cy="${cy}" r="58" fill="${c1}"/>`;
+  } else if(m.shape===2){
+    body = `<ellipse cx="52" cy="96" rx="34" ry="16" fill="${c2}" transform="rotate(-28 52 96)"/><ellipse cx="148" cy="96" rx="34" ry="16" fill="${c2}" transform="rotate(28 148 96)"/><ellipse cx="${cx}" cy="${cy}" rx="52" ry="60" fill="${c1}"/>`;
+  } else if(m.shape===3){
+    body = `<polygon points="100,46 118,76 148,60 140,92 172,96 142,112 158,140 124,138 118,168 100,146 82,168 76,138 42,140 58,112 28,96 60,92 52,60 82,76" fill="${c1}"/>`;
+  } else {
+    body = `<rect x="62" y="52" width="76" height="118" rx="38" fill="${c1}"/>`;
+  }
+  let pattern = "";
+  if(m.type==="変換型"){ pattern = `<path d="M64,96 h72 M64,128 h72" stroke="rgba(255,255,255,.45)" stroke-width="7" stroke-linecap="round"/>`; }
+  else if(m.type==="脱字型"){ pattern = `<circle cx="100" cy="128" r="16" fill="rgba(20,16,31,.55)"/>`; }
+  else if(m.type==="衍字型"){ pattern = `<circle cx="70" cy="80" r="10" fill="${c2}"/><circle cx="132" cy="82" r="10" fill="${c2}"/><circle cx="100" cy="150" r="8" fill="${c2}"/>`; }
+  else if(m.type==="転置型"){ pattern = `<path d="M78,120 a22,22 0 1,1 22,22 a15,15 0 1,0 -15,-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`; }
+  else { pattern = `<circle cx="72" cy="100" r="6" fill="#fff" opacity=".7"/><circle cx="128" cy="112" r="6" fill="#fff" opacity=".7"/><circle cx="98" cy="140" r="5" fill="#fff" opacity=".7"/>`; }
+  let eyes = "";
+  const eyeYs = [96, 96, 112, 112];
+  const eyeXs = m.eyes===1 ? [100] : m.eyes===2 ? [80,120] : m.eyes===3 ? [72,100,128] : [66,88,112,134];
+  for(let i=0;i<m.eyes;i++){
+    eyes += `<circle cx="${eyeXs[i]}" cy="${eyeYs[i]}" r="9" fill="#fff"/><circle cx="${eyeXs[i]}" cy="${eyeYs[i]+1}" r="4.5" fill="#14101f"/>`;
+  }
+  const mouth = `<path d="M84,138 q16,12 32,0" fill="none" stroke="#14101f" stroke-width="5" stroke-linecap="round"/>`;
+  const crown = m.rarity >= 5 ? `<path d="M78,54 L86,30 L100,46 L114,30 L122,54 Z" fill="#ffc53d" stroke="#8a6d00" stroke-width="2"/>` : "";
+  return `<svg class="monster-svg" viewBox="0 0 200 200" width="${s}" height="${s}" role="img" aria-label="${m.name}"><rect width="200" height="200" rx="24" fill="hsl(${hue},45%,16%)"/>${body}${pattern}${eyes}${mouth}${crown}</svg>`;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ============ 保存・音 ============ */
+const LS_KEY = "gohenkan-monster-v1";
+let save = { zukan:{}, corrected:[], stats:{totalTyped:0, totalCorrect:0, bestWpm:0, battlesWon:0}, muted:false, volume:60, lastTopic:-1 };
+function loadSave(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const d = JSON.parse(raw); save = Object.assign(save, d); save.stats = Object.assign({totalTyped:0,totalCorrect:0,bestWpm:0,battlesWon:0}, d.stats||{}); }
+  }catch(e){ /* 保存が読めなければ初期状態で続ける */ }
+}
+function persist(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(save)); }catch(e){} }
+let audioCtx = null;
+function beep(freq, dur, type, vol){
+  if(save.muted) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    const v = (vol==null?0.5:vol) * (save.volume/100);
+    g.gain.setValueAtTime(v, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+function sfx(name){
+  if(name==="type") beep(880, .05, "square", .12);
+  else if(name==="miss") beep(160, .12, "sawtooth", .18);
+  else if(name==="correct") { beep(660,.09,"sine",.3); setTimeout(()=>beep(880,.12,"sine",.3), 90); }
+  else if(name==="birth") { beep(110,.5,"sawtooth",.4); setTimeout(()=>beep(220,.4,"square",.25), 120); }
+  else if(name==="capture") { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.14,"sine",.35), i*90)); }
+  else if(name==="escape") { beep(300,.3,"sawtooth",.25); setTimeout(()=>beep(180,.4,"sawtooth",.2), 140); }
+  else if(name==="win") { [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.16,"triangle",.35), i*110)); }
+  else if(name==="lose") { [400,350,300].forEach((f,i)=>setTimeout(()=>beep(f,.2,"sawtooth",.2), i*130)); }
+}
+
+/* ============ ゲーム状態 ============ */
+let G = null; // 現在のお題セッション
+let timerId = null;
+function timeLimitFor(topic, phase){
+  const d = topic.diff;
+  if(phase==="type") return d==="かんたん" ? 14 : d==="ふつう" ? 12 : 10;
+  return d==="かんたん" ? 8 : d==="ふつう" ? 7 : 6;
+}
+function startTopic(idx, demo){
+  const topic = TOPICS[idx];
+  G = {
+    topic, idx, demo: !!demo, partIdx: 0, phase: "type",
+    focus: 100, risk: 0, caught: 0, newFound: 0, totalParts: topic.parts.length,
+    convParts: topic.parts.filter(p=>p.kanji).length,
+    correctConv: 0, typedChars: 0, correctChars: 0, startTime: Date.now(),
+    caughtMonsters: [], partResults: [], typer: null, timeLeft: 0, timeTotal: 1,
+    hadMiss: false
+  };
+  showScreen("game");
+  document.getElementById("hudTopic").textContent = (idx+1) + "/" + TOPICS.length;
+  document.getElementById("hudDiff").textContent = "・" + topic.diff;
+  // お題はかな表示（漢字＝答えを隠す）
+  document.getElementById("topicTitle").textContent = "お題：" + topic.parts.map(p=>p.kana).join("");
+  document.getElementById("gameMsg").textContent = demo ? "デモ：『怪疑』『飼料』を選ぶと ★5 モンスターが生まれるよ！" : "";
+  document.getElementById("gameMsg").className = "msg info";
+  updateHud();
+  nextPart();
+}
+function updateHud(){
+  if(!G) return;
+  document.getElementById("hudFocus").textContent = Math.max(0, Math.round(G.focus));
+  document.getElementById("hudCaught").textContent = G.caught;
+  const acc = G.typedChars ? Math.round(G.correctChars / G.typedChars * 100) : null;
+  document.getElementById("hudAcc").textContent = acc==null ? "—" : acc + "%";
+  document.getElementById("focusFill").style.width = Math.max(0, G.focus) + "%";
+  document.getElementById("hudRisk").textContent = "Lv" + G.risk;
+}
+function renderSentence(){
+  const el = document.getElementById("sentence");
+  el.innerHTML = "";
+  G.topic.parts.forEach((p, i)=>{
+    const span = document.createElement("span");
+    span.className = "part " + (i < G.partIdx ? (G.partResults[i] && G.partResults[i].wrong ? "done-wrong" : G.partResults[i] && G.partResults[i].missed ? "done-missed" : "done") : i === G.partIdx ? "current" : "todo");
+    const r = G.partResults[i];
+    // 未確定の文節はかな表示（答え＝漢字を隠す）。確定済みは選んだ漢字を表示。
+    span.textContent = r ? (r.display || p.kanji || p.kana) : p.kana;
+    el.appendChild(span);
+  });
+}
+function renderTyped(){
+  const el = document.getElementById("typedLine");
+  el.innerHTML = "";
+  const t = G.typer;
+  t.typed.forEach((k, i)=>{
+    const s = document.createElement("span");
+    s.className = t.events[i].ok ? "ok" : "ng";
+    s.textContent = k;
+    el.appendChild(s);
+  });
+  const cur = document.createElement("span");
+  cur.className = "cursor";
+  el.appendChild(cur);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+function startTimer(seconds, label, onTimeout){
+  stopTimer();
+  G.timeTotal = seconds; G.timeLeft = seconds;
+  document.getElementById("timeLabel").textContent = label;
+  const fill = document.getElementById("timeFill");
+  const leftEl = document.getElementById("timeLeft");
+  const tick = ()=>{
+    G.timeLeft = Math.max(0, G.timeLeft - 0.1);
+    fill.style.width = (G.timeLeft / G.timeTotal * 100) + "%";
+    fill.classList.toggle("low", G.timeLeft <= 3);
+    leftEl.textContent = G.timeLeft.toFixed(1) + "秒";
+    if(G.timeLeft <= 0){ stopTimer(); onTimeout(); }
+  };
+  fill.style.width = "100%"; fill.classList.remove("low");
+  leftEl.textContent = seconds.toFixed(1) + "秒";
+  timerId = setInterval(tick, 100);
+}
+function updateSteps(){
+  const s1 = document.getElementById("step1"), s2 = document.getElementById("step2");
+  if(!s1 || !s2 || !G) return;
+  if(G.phase === "convert"){ s1.className = "step done"; s2.className = "step active"; }
+  else { s1.className = "step active"; s2.className = "step"; }
+}
+function nextPart(){
+  if(!G) return;
+  if(G.partIdx >= G.topic.parts.length){ finishTopic(); return; }
+  const part = G.topic.parts[G.partIdx];
+  G.phase = "type";
+  G.typer = createTyper(part.kana);
+  document.getElementById("kanaTarget").textContent = part.kana;
+  document.getElementById("candRow").hidden = true;
+  document.getElementById("candRow").innerHTML = "";
+  document.getElementById("phaseLabel").textContent = "ローマ字で打ってね（Backspaceで1文字消せるよ）";
+  renderSentence(); renderTyped();
+  updateSteps();
+  startTimer(timeLimitFor(G.topic, "type"), "タイピング", onTypeTimeout);
+}
+function onTypeTimeout(){
+  if(!G || G.phase !== "type") return;
+  const part = G.topic.parts[G.partIdx];
+  const missing = part.kana.slice(G.typer.pos);
+  G.typedChars += G.typer.typed.length; G.correctChars += G.typer.correct;
+  G.focus -= 10;
+  G.hadMiss = true;
+  setMsg("時間切れ！「" + missing + "」が抜けちゃった…", "bad");
+  sfx("miss");
+  // 何も打たずに時間切れのときはモンスターを出さない（放置で増えるのを防ぐ）
+  if(missing && G.typer.typed.length > 0){
+    const m = generateMonster({wrongKanji: missing, kana: missing, type:"脱字型", correctKanji: part.kanji || part.kana, isNew: !save.zukan[makeMonsterKey(missing, "脱字型")]});
+    birthMonster(m, ()=>{
+      G.partResults[G.partIdx] = {wrong:true, display: part.kanji || part.kana};
+      G.partIdx++;
+      if(G.focus <= 0){ focusOut(); return; }
+      updateHud(); nextPart();
+    });
+    return;
+  }
+  // 抜けた文字がない／何も打っていない場合はモンスターなしで次へ（時間切れ色で表示）
+  G.partResults[G.partIdx] = {wrong:false, missed:true, display: part.kanji || part.kana};
+  G.partIdx++;
+  if(G.focus <= 0){ focusOut(); return; }
+  updateHud(); nextPart();
+}
+function handleTypedResult(res){
+  if(res==="ok" || res==="done"){ sfx("type"); }
+  else if(res==="miss"){ sfx("miss"); }
+  renderTyped();
+  if(res==="done"){
+    stopTimer();
+    G.typedChars += G.typer.typed.length; G.correctChars += G.typer.correct;
+    if(G.typer.mistakes > 0) G.hadMiss = true;
+    updateHud();
+    // 誤打があれば打鍵型／衍字型モンスター（1文字のミスでも小型モンスターが生まれる）
+    const t = G.typer;
+    if(t.mistyped.length >= 1){
+      const type = t.mistyped.length >= 3 ? "衍字型" : "打鍵型";
+      const part = G.topic.parts[G.partIdx];
+      const m = generateMonster({wrongKanji: t.mistyped, kana: t.mistyped, type, correctKanji: part.kanji || part.kana, isNew: !save.zukan[makeMonsterKey(t.mistyped, type)]});
+      birthMonster(m, ()=>{ enterConversion(); });
+      return;
+    }
+    enterConversion();
+  }
+}
+function enterConversion(){
+  const part = G.topic.parts[G.partIdx];
+  if(!part.kanji){ // 変換なしの文節はそのまま次へ
+    G.partResults[G.partIdx] = {wrong:false, display: part.kana};
+    G.partIdx++;
+    nextPart();
+    return;
+  }
+  G.phase = "convert";
+  const row = document.getElementById("candRow");
+  row.hidden = false; row.innerHTML = "";
+  document.getElementById("phaseLabel").textContent = "変換候補から1つ選んでね（1・2・3キーでも選べるよ）";
+  const cands = [{kanji: part.kanji, type:"正解"}].concat(part.wrong.map(w=>({kanji:w.kanji, type:w.type, rare:w.rare})));
+  // シャッフル
+  for(let i=cands.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); const tmp=cands[i]; cands[i]=cands[j]; cands[j]=tmp; }
+  cands.forEach((c, i)=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    // どれが正解かは表示しない（選ぶまで分からない＝「うっかり」の賭け）
+    b.innerHTML = esc(c.kanji) + "<small>" + (i+1) + "キー</small>";
+    b.addEventListener("click", ()=>chooseConversion(c));
+    row.appendChild(b);
+  });
+  updateSteps();
+  startTimer(timeLimitFor(G.topic, "convert"), "変換", onConvertTimeout);
+}
+function onConvertTimeout(){
+  if(!G || G.phase !== "convert") return;
+  const part = G.topic.parts[G.partIdx];
+  G.focus -= 5;
+  G.hadMiss = true;
+  setMsg("変換しそこねた…（正解は「" + part.kanji + "」）", "bad");
+  sfx("miss");
+  G.partResults[G.partIdx] = {wrong:false, missed:true, display: part.kanji};
+  G.partIdx++;
+  if(G.focus <= 0){ focusOut(); return; }
+  updateHud(); nextPart();
+}
+function chooseConversion(c){
+  if(!G || G.phase !== "convert") return;
+  stopTimer();
+  const row = document.getElementById("candRow");
+  row.querySelectorAll("button").forEach(b=>b.disabled = true);
+  const part = G.topic.parts[G.partIdx];
+  if(c.type === "正解"){
+    G.correctConv++;
+    G.focus = Math.min(100, G.focus + 10);
+    G.risk = Math.max(0, G.risk - 1);
+    setMsg("正解！「" + part.kanji + "」", "good");
+    sfx("correct");
+    G.partResults[G.partIdx] = {wrong:false, display: part.kanji};
+    G.partIdx++;
+    updateHud();
+    const g = G;
+    setTimeout(()=>{ if(G===g) nextPart(); }, 650);
+    return;
+  }
+  // 誤変換 → モンスター誕生。集中力は減らさない代わりにリスク上昇（捕獲が難しくなる）
+  G.risk = Math.min(5, G.risk + 1);
+  updateHud();
+  const m = generateMonster({wrongKanji: c.kanji, kana: part.kana, type: c.type, correctKanji: part.kanji, rarity: c.rare, isNew: !save.zukan[makeMonsterKey(c.kanji, c.type)]});
+  birthMonster(m, ()=>{
+    G.partResults[G.partIdx] = {wrong:true, display: c.kanji};
+    G.partIdx++;
+    if(G.focus <= 0){ focusOut(); return; }
+    updateHud(); nextPart();
+  });
+}
+function focusOut(){
+  stopTimer();
+  G.focusOutFlag = true;
+  setMsg("集中力が切れた…お題終了！", "bad");
+  sfx("lose");
+  const g = G;
+  setTimeout(()=>{ if(G===g) finishTopic(); }, 900);
+}
+function setMsg(text, cls){
+  const el = document.getElementById("gameMsg");
+  el.textContent = text;
+  el.className = "msg " + (cls || "info");
+}
+
+/* ---- モンスター誕生＆捕獲 ---- */
+function birthMonster(m, after){
+  sfx("birth");
+  if(G) { G.hadMiss = true; G.phase = "overlay"; }
+  const ov = document.getElementById("overlay");
+  const panel = document.getElementById("overlayPanel");
+  ov.hidden = false;
+  const isNew = !save.zukan[m.key];
+  const isRare5 = m.rarity >= 5;
+  panel.className = "panel" + (isRare5 ? " rare5" : "");
+  panel.innerHTML =
+    '<p class="sub">その誤字、レアです。</p>' +
+    (isRare5 ? '<p class="rare-banner">🌟 ★5 モンスター誕生！ 🌟</p>' : '') +
+    '<h2>' + esc(m.name) + '</h2>' +
+    '<div class="stars">' + "★".repeat(m.rarity) + "☆".repeat(5 - m.rarity) + '</div>' +
+    '<div class="monster-pop">' + monsterSVG(m, 220) + '</div>' +
+    '<p><span class="tag hot">' + esc(m.type) + '</span><span class="tag">' + esc(m.skill) + '</span>' +
+    '<span class="tag">ATK ' + m.atk + '</span><span class="tag">HP ' + m.hp + '</span></p>' +
+    '<p class="sub">「' + esc(m.correctKanji) + '」を「' + esc(m.wrongKanji) + '」と間違えた！' +
+    (isNew ? ' <b style="color:var(--accent)">新発見！</b>' : ' （前に捕まえたことがあるよ。もう一度捕まえるとLvアップ）') + '</p>' +
+    '<div class="capbar" id="capBar"><div class="capzone" id="capZone"></div><div class="capmarker" id="capMarker"></div></div>' +
+    '<p class="sub">黄色いバーが緑のゾーンに来たら「捕獲！」を押してね（SpaceキーでもOK）</p>' +
+    '<div class="btnrow" style="justify-content:center"><button class="btn" id="btnCapture" type="button">捕獲！</button></div>';
+  // リスクが高いほど当たり幅が狭くなる（誤変換の代償は捕獲の難しさ）
+  const risk = G ? G.risk : 0;
+  const zoneW = Math.max(10, 38 - m.rarity * 5 - risk * 2);
+  const zoneStart = 5 + (fnv1a(m.key) % (95 - zoneW));
+  const zone = document.getElementById("capZone");
+  zone.style.left = zoneStart + "%";
+  zone.style.width = zoneW + "%";
+  const marker = document.getElementById("capMarker");
+  // 時間ベースで動かす（120Hzの画面でも同じ速さになる）
+  let pos = 0, dir = 1, raf = null, stopped = false, lastT = null;
+  const SPEED = 0.11 * (1 + 0.15 * risk); // %/ms（往復 約1.8秒。リスクで加速）
+  const step = (t)=>{
+    if(stopped) return;
+    if(lastT == null) lastT = t;
+    const dt = Math.min(50, t - lastT);
+    lastT = t;
+    pos += dir * SPEED * dt;
+    if(pos >= 100){ pos = 100; dir = -1; }
+    if(pos <= 0){ pos = 0; dir = 1; }
+    marker.style.left = pos + "%";
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  const finish = (caught)=>{
+    stopped = true;
+    if(raf) cancelAnimationFrame(raf);
+    if(caught){
+      sfx("capture");
+      const existing = save.zukan[m.key];
+      if(existing){
+        existing.level = Math.min(9, existing.level + 1);
+        existing.atk += 5; existing.hp += 10;
+        persist();
+        if(G){ G.caught++; G.caughtMonsters.push(m.name + " (Lvアップ)"); }
+        panel.innerHTML = '<h2>捕まえた！</h2><p class="sub">' + esc(m.name) + ' は Lv' + existing.level + ' に上がった！</p><div class="btnrow" style="justify-content:center"><button class="btn" id="btnCloseOv" type="button">つづける</button></div>';
+      } else {
+        const rec = Object.assign({}, m, {fromTopic: G ? G.topic.text : "", discoveredAt: new Date().toISOString().slice(0,10)});
+        save.zukan[m.key] = rec;
+        if(G){ G.caught++; G.newFound++; G.caughtMonsters.push(m.name); }
+        persist();
+        panel.innerHTML = '<h2>捕まえた！</h2><p class="sub">' + esc(m.name) + ' が図鑑に登録された！</p><div>' + monsterSVG(rec, 180) + '</div><div class="btnrow" style="justify-content:center"><button class="btn" id="btnCloseOv" type="button">つづける</button></div>';
+      }
+      updateHud();
+    } else {
+      sfx("escape");
+      panel.innerHTML = '<h2>逃げられた…</h2><p class="sub">' + esc(m.name) + ' は闇に消えた。もう一度同じ誤変換を出せば会えるよ。</p><div class="btnrow" style="justify-content:center"><button class="btn" id="btnCloseOv" type="button">つづける</button></div>';
+    }
+    const closeBtn = document.getElementById("btnCloseOv");
+    closeBtn.addEventListener("click", ()=>{
+      ov.hidden = true;
+      panel.className = "panel";
+      after();
+    });
+    closeBtn.focus();
+  };
+  const capBtn = document.getElementById("btnCapture");
+  capBtn.addEventListener("click", ()=>{
+    if(stopped) return;
+    const inZone = pos >= zoneStart && pos <= zoneStart + zoneW;
+    finish(inZone);
+  });
+  capBtn.focus();
+}
+function finishTopic(){
+  stopTimer();
+  if(!G) return;
+  const elapsedMin = Math.max(1/60, (Date.now() - G.startTime) / 60000);
+  const wpm = Math.round(G.correctChars / elapsedMin);
+  const acc = G.typedChars ? Math.round(G.correctChars / G.typedChars * 100) : 100;
+  const allCorrect = G.correctConv === G.convParts && !G.hadMiss;
+  if(allCorrect && !save.corrected.includes(G.topic.id)){
+    save.corrected.push(G.topic.id);
+    // 進化の種：図鑑のランダムな1体がLvアップ
+    const keys = Object.keys(save.zukan);
+    if(keys.length){
+      const k = keys[Math.floor(Math.random()*keys.length)];
+      const mon = save.zukan[k];
+      mon.level = Math.min(9, mon.level + 1); mon.atk += 5; mon.hp += 10;
+    }
+  }
+  save.stats.totalTyped += G.typedChars;
+  save.stats.totalCorrect += G.correctChars;
+  if(wpm > save.stats.bestWpm) save.stats.bestWpm = wpm;
+  save.lastTopic = G.idx;
+  persist();
+  document.getElementById("resultTitle").textContent = allCorrect ? "矯正完了！ノーミス！" : (G.focusOutFlag ? "集中力切れ…" : "お題クリア！");
+  document.getElementById("resultSub").textContent = "「" + G.topic.text + "」" + (allCorrect ? " — 全文節を正しく変換できた！進化の種で図鑑の1体がLvアップしたよ。" : G.focusOutFlag ? " — 集中力が切れてお題が終わったよ。捕まえたモンスターは図鑑に残ってるよ。" : "");
+  document.getElementById("resAcc").textContent = acc + "%";
+  document.getElementById("resWpm").textContent = wpm;
+  document.getElementById("resCaught").textContent = G.caught;
+  document.getElementById("resNew").textContent = G.newFound;
+  const rm = document.getElementById("resMonsters");
+  rm.innerHTML = "";
+  if(G.caughtMonsters.length){
+    const p = document.createElement("p");
+    p.style.cssText = "font-size:14px;color:var(--muted)";
+    p.textContent = "捕まえたモンスター：" + G.caughtMonsters.join(" ／ ");
+    rm.appendChild(p);
+  } else {
+    const p = document.createElement("p");
+    p.style.cssText = "font-size:14px;color:var(--muted)";
+    p.textContent = "今回はモンスターは生まれなかったよ。わざと誤変換を選ぶと生まれるよ。";
+    rm.appendChild(p);
+  }
+  const nextBtn = document.getElementById("btnNextTopic");
+  nextBtn.hidden = G.idx >= TOPICS.length - 1;
+  showScreen("result");
+  if(allCorrect) sfx("win");
+  G = null;
+}
+
+/* ============ 画面切替・ホーム ============ */
+function showScreen(name){
+  ["home","game","result","zukan","battle"].forEach(n=>{
+    document.getElementById("screen-" + n).hidden = (n !== name);
+  });
+  window.scrollTo(0, 0);
+}
+function refreshHome(){
+  const z = Object.keys(save.zukan).length;
+  document.getElementById("statZukan").textContent = z;
+  document.getElementById("statCorrect").textContent = save.corrected.length + "/" + TOPICS.length;
+  document.getElementById("statWpm").textContent = save.stats.bestWpm ? save.stats.bestWpm : "—";
+  document.getElementById("statWin").textContent = save.stats.battlesWon;
+  const cont = document.getElementById("btnContinue");
+  cont.hidden = !(save.lastTopic >= 0 && save.lastTopic < TOPICS.length - 1);
+  if(!cont.hidden) cont.textContent = "つづきから（お題" + (save.lastTopic + 2) + "）";
+}
+
+/* ============ 図鑑 ============ */
+function renderZukan(){
+  const grid = document.getElementById("zukanGrid");
+  grid.innerHTML = "";
+  const list = Object.values(save.zukan).sort((a,b)=> (b.rarity - a.rarity) || (b.level - a.level));
+  document.getElementById("zukanSummary").textContent =
+    list.length ? "捕まえたモンスターは " + list.length + " 体。タップすると詳細が見られるよ。" : "まだモンスターはいないよ。お題を打って、誤変換を捕まえよう！";
+  if(!list.length){
+    const d = document.createElement("div");
+    d.className = "empty";
+    d.textContent = "図鑑はまだ空っぽです。";
+    grid.appendChild(d);
+    return;
+  }
+  list.forEach(m=>{
+    const card = document.createElement("div");
+    card.className = "zukan-card";
+    card.innerHTML = monsterSVG(m, 150) +
+      '<div class="nm">' + esc(m.name) + '</div>' +
+      '<div class="meta">' + esc(m.type) + ' ・ ' + "★".repeat(m.rarity) + '</div>' +
+      '<div class="lv">Lv' + m.level + ' ／ ATK ' + m.atk + ' ／ HP ' + m.hp + '</div>' +
+      '<div class="meta">「' + esc(m.correctKanji) + '」→「' + esc(m.wrongKanji) + '」</div>';
+    card.addEventListener("click", ()=>showMonsterDetail(m));
+    grid.appendChild(card);
+  });
+}
+function showMonsterDetail(m){
+  const ov = document.getElementById("overlay");
+  const panel = document.getElementById("overlayPanel");
+  ov.hidden = false;
+  panel.innerHTML =
+    '<h2>' + esc(m.name) + '</h2>' +
+    '<div class="stars">' + "★".repeat(m.rarity) + "☆".repeat(5 - m.rarity) + '</div>' +
+    '<div>' + monsterSVG(m, 220) + '</div>' +
+    '<p><span class="tag hot">' + esc(m.type) + '</span><span class="tag">' + esc(m.skill) + '</span>' +
+    '<span class="tag">Lv' + m.level + '</span><span class="tag">ATK ' + m.atk + '</span><span class="tag">HP ' + m.hp + '</span></p>' +
+    '<p class="sub">「' + esc(m.correctKanji) + '」を「' + esc(m.wrongKanji) + '」と間違えて誕生。<br>発見したお題：「' + esc(m.fromTopic || "—") + '」／ ' + esc(m.discoveredAt || "") + '</p>' +
+    '<div class="btnrow" style="justify-content:center"><button class="btn" id="btnCloseOv2" type="button">とじる</button></div>';
+  document.getElementById("btnCloseOv2").addEventListener("click", ()=>{ ov.hidden = true; });
+}
+
+/* ============ 対戦 ============ */
+let battlePick = [];
+let battleId = 0;
+function renderBattlePick(){
+  document.getElementById("pickStatus").textContent = "出す3体を選んでね（" + battlePick.length + "/3体選択中・強い順に並んでるよ）";
+  const row = document.getElementById("pickRow");
+  row.innerHTML = "";
+  const list = Object.values(save.zukan).sort((a,b)=> b.atk - a.atk);
+  if(list.length < 3){
+    row.innerHTML = '<p style="font-size:14px;color:var(--muted)">対戦にはモンスターが3体必要だよ。今は ' + list.length + ' 体。お題で捕まえてきてね。</p>';
+    document.getElementById("btnBattleStart").disabled = true;
+    return;
+  }
+  document.getElementById("btnBattleStart").disabled = false;
+  list.forEach(m=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = m.name + " (Lv" + m.level + "・ATK" + m.atk + ")";
+    if(battlePick.includes(m.key)) b.classList.add("sel");
+    b.addEventListener("click", ()=>{
+      if(battlePick.includes(m.key)) battlePick = battlePick.filter(k=>k!==m.key);
+      else if(battlePick.length < 3) battlePick.push(m.key);
+      renderBattlePick();
+    });
+    row.appendChild(b);
+  });
+}
+function startBattle(){
+  if(battlePick.length !== 3) return;
+  const myId = ++battleId;
+  document.getElementById("battlePick").hidden = true;
+  document.getElementById("battleField").hidden = false;
+  document.getElementById("btnBattleAgain").hidden = true;
+  const log = document.getElementById("battleLog");
+  log.innerHTML = "";
+  const fighters = document.getElementById("battleFighters");
+  fighters.innerHTML = "";
+  const mine = battlePick.map(k=>{
+    const m = save.zukan[k];
+    return {name:m.name, type:m.type, skill:m.skill, atk:m.atk, hp:m.hp, maxHp:m.hp, hue:m.hue, shape:m.shape, eyes:m.eyes, side:"mine"};
+  });
+  const foe = ENEMY_PARTY.map(e=>({name:e.name, type:e.type, skill:"完璧パンチ", atk:e.atk, hp:e.hp, maxHp:e.hp, hue:e.hue, shape:e.shape, eyes:e.eyes, side:"foe"}));
+  const all = mine.concat(foe);
+  const addLog = (t)=>{ const d=document.createElement("div"); d.textContent=t; log.appendChild(d); log.scrollTop=log.scrollHeight; };
+  const renderFighters = ()=>{
+    fighters.innerHTML = "";
+    all.forEach(f=>{
+      const div = document.createElement("div");
+      div.className = "fighter";
+      const hpPct = Math.max(0, f.hp / f.maxHp * 100);
+      div.innerHTML = monsterSVG(f, 84) +
+        '<div class="who"><div class="nm">' + (f.side==="mine"?"🟢 ":"🔴 ") + esc(f.name) + '</div>' +
+        '<div class="hp">HP ' + Math.max(0,f.hp) + ' / ' + f.maxHp + ' ・ ATK ' + f.atk + '</div>' +
+        '<div class="hpbar"><div class="' + (hpPct<30?"low":"") + '" style="width:' + hpPct + '%"></div></div></div>';
+      fighters.appendChild(div);
+    });
+  };
+  renderFighters();
+  addLog("対戦スタート！「正確すぎるタイピスト」が現れた！");
+  let turn = 0;
+  // 必殺チャンス：3.5秒ごとに1.5秒だけボタンが出る。押すと次の自分の攻撃が必ず必殺。
+  let critBoost = false;
+  let critTimer = null;
+  const critBtn = document.getElementById("btnCrit");
+  critBtn.hidden = true;
+  const showCrit = ()=>{
+    if(myId !== battleId){ if(critTimer) clearInterval(critTimer); return; }
+    if(!mine.some(f=>f.hp>0) || !foe.some(f=>f.hp>0)){ if(critTimer) clearInterval(critTimer); return; }
+    critBtn.hidden = false;
+    setTimeout(()=>{ critBtn.hidden = true; }, 1500);
+  };
+  critTimer = setInterval(showCrit, 3500);
+  critBtn.onclick = ()=>{ if(!critBtn.hidden){ critBoost = true; critBtn.hidden = true; addLog("💥 必殺チャンスをつかんだ！次の攻撃は必殺だ！"); } };
+  const step = ()=>{
+    if(myId !== battleId) return; // 古い対戦ループは止める
+    const aliveMine = mine.filter(f=>f.hp>0), aliveFoe = foe.filter(f=>f.hp>0);
+    if(!aliveMine.length || !aliveFoe.length){
+      if(critTimer) clearInterval(critTimer);
+      critBtn.hidden = true;
+      const win = aliveMine.length > 0;
+      if(win){
+        sfx("win");
+        save.stats.battlesWon++;
+        const get = ENEMY_PARTY[Math.floor(Math.random()*ENEMY_PARTY.length)];
+        const key = makeMonsterKey(get.name, get.type);
+        let getMsg = "";
+        if(!save.zukan[key]){
+          const rec = {key, name:get.name, type:get.type, wrongKanji:get.name, kana:"", correctKanji:"正確すぎるタイピスト", shape:get.shape, hue:get.hue, eyes:get.eyes, skill:"完璧パンチ", rarity:4, atk:get.atk, hp:get.hp, level:1, fromTopic:"対戦勝利", discoveredAt:new Date().toISOString().slice(0,10)};
+          save.zukan[key] = rec;
+          getMsg = "「" + get.name + "」をゲットして図鑑に登録した！";
+        } else { getMsg = "敵の「" + get.name + "」はすでに図鑑にいるよ。"; }
+        persist();
+        addLog("🎉 勝利！正確すぎるタイピストを倒した！ " + getMsg);
+      } else {
+        sfx("lose");
+        addLog("😢 敗北…正確すぎるタイピストは強かった。モンスターを育てて再挑戦しよう！");
+      }
+      document.getElementById("btnBattleAgain").hidden = false;
+      return;
+    }
+    const attacker = all[turn % all.length];
+    turn++;
+    if(attacker.hp <= 0){ setTimeout(step, 120); return; }
+    const targets = attacker.side === "mine" ? foe.filter(f=>f.hp>0) : mine.filter(f=>f.hp>0);
+    const target = targets[Math.floor(Math.random()*targets.length)];
+    const adv = TYPE_ADV[attacker.type] === target.type;
+    let crit = Math.random() < 0.15;
+    if(attacker.side === "mine" && critBoost){ crit = true; critBoost = false; }
+    let dmg = attacker.atk + Math.floor(Math.random()*10);
+    if(adv) dmg = Math.round(dmg * 1.5);
+    if(crit) dmg *= 2;
+    target.hp -= dmg;
+    addLog(attacker.name + " の " + attacker.skill + "！" + (adv ? " 相性バツグン！" : "") + (crit ? " 必殺！" : "") + " " + target.name + " に " + dmg + " ダメージ！");
+    if(target.hp <= 0) addLog(target.name + " は倒れた！");
+    beep(attacker.side==="mine" ? 520 : 200, .12, "square", .2);
+    renderFighters();
+    setTimeout(step, 750);
+  };
+  setTimeout(step, 900);
+}
+
+/* ============ キーボード入力 ============ */
+function buildKanaKeyboard(){
+  // タッチ端末だけで表示する（PCでは約80キーが画面を占領するため）
+  const kb0 = document.getElementById("kbRow");
+  if(!("ontouchstart" in window) && navigator.maxTouchPoints === 0){ kb0.style.display = "none"; return; }
+  const rows = ["あいうえお","かきくけこ","さしすせそ","たちつてと","なにぬねの","はひふへほ","まみむめも","やゆよ","らりるれろ","わをん",
+    "がぎぐげご","ざじずぜぞ","だぢづでど","ばびぶべぼ","ぱぴぷぺぽ"];
+  const kb = document.getElementById("kbRow");
+  kb.innerHTML = "";
+  rows.forEach(r=>{
+    [...r].forEach(k=>{
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = k;
+      b.addEventListener("click", ()=>{ if(G && G.phase==="type") handleTypedResult(G.typer.feedKana(k)); });
+      kb.appendChild(b);
+    });
+  });
+  ["ゃ","ゅ","ょ"].forEach(k=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = k;
+    b.addEventListener("click", ()=>{ if(G && G.phase==="type") handleTypedResult(G.typer.feedKana(k)); });
+    kb.appendChild(b);
+  });
+  const small = document.createElement("button");
+  small.type = "button"; small.textContent = "っ"; small.className = "wide";
+  small.addEventListener("click", ()=>{ if(G && G.phase==="type") handleTypedResult(G.typer.feedKana("っ")); });
+  kb.appendChild(small);
+  const bs = document.createElement("button");
+  bs.type = "button"; bs.textContent = "⌫ 消す"; bs.className = "wide";
+  bs.addEventListener("click", ()=>{ if(G && G.phase==="type"){ G.typer.backspace(); renderTyped(); } });
+  kb.appendChild(bs);
+}
+function onKeyDown(e){
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  // IMEがONだとキーが "Process" で届く。英数入力への切替を促す
+  if(e.key === "Process" || e.isComposing){
+    if(G && G.phase === "type") setMsg("IMEがONになっているよ。英数入力に切り替えてね（半角/全角キーなど）", "bad");
+    return;
+  }
+  if(!G) return;
+  if(G.phase === "overlay"){
+    if(e.key === " " || e.key === "Enter"){
+      e.preventDefault();
+      const cap = document.getElementById("btnCapture");
+      if(cap){ cap.click(); return; }
+      // 捕獲後は「つづける」ボタンをキーで押せるようにする
+      const closeBtn = document.getElementById("btnCloseOv");
+      if(closeBtn) closeBtn.click();
+    }
+    return;
+  }
+  if(G.phase === "type"){
+    if(e.key === "Backspace"){ e.preventDefault(); G.typer.backspace(); renderTyped(); return; }
+    if(e.key.length === 1 && /[a-zA-Z]/.test(e.key)){
+      e.preventDefault();
+      handleTypedResult(G.typer.feedRomaji(e.key));
+    }
+  } else if(G.phase === "convert"){
+    if(e.key === "1" || e.key === "2" || e.key === "3"){
+      const btns = document.querySelectorAll("#candRow button");
+      const b = btns[Number(e.key) - 1];
+      if(b && !b.disabled) b.click();
+    }
+  }
+}
+
+/* ============ 初期化 ============ */
+function init(){
+  loadSave();
+  refreshHome();
+  buildKanaKeyboard();
+  document.getElementById("btnStart").addEventListener("click", ()=>startTopic(0, false));
+  document.getElementById("btnContinue").addEventListener("click", ()=>startTopic(Math.min(save.lastTopic + 1, TOPICS.length - 1), false));
+  document.getElementById("btnDemo").addEventListener("click", ()=>startTopic(0, true));
+  document.getElementById("btnZukan").addEventListener("click", ()=>{ renderZukan(); showScreen("zukan"); });
+  document.getElementById("btnBattle").addEventListener("click", ()=>{ battlePick = []; document.getElementById("battlePick").hidden = false; document.getElementById("battleField").hidden = true; renderBattlePick(); showScreen("battle"); });
+  document.getElementById("btnQuitGame").addEventListener("click", ()=>{ stopTimer(); G = null; refreshHome(); showScreen("home"); });
+  document.getElementById("btnNextTopic").addEventListener("click", ()=>{ const n = save.lastTopic + 1; startTopic(Math.min(n, TOPICS.length - 1), false); });
+  document.getElementById("btnRetryTopic").addEventListener("click", ()=>startTopic(save.lastTopic, false));
+  document.getElementById("btnHomeFromResult").addEventListener("click", ()=>{ refreshHome(); showScreen("home"); });
+  document.getElementById("btnHomeFromZukan").addEventListener("click", ()=>{ refreshHome(); showScreen("home"); });
+  document.getElementById("btnHomeFromBattle").addEventListener("click", ()=>{ battleId++; refreshHome(); showScreen("home"); });
+  document.getElementById("btnBattleHome").addEventListener("click", ()=>{ battleId++; refreshHome(); showScreen("home"); });
+  document.getElementById("btnBattleStart").addEventListener("click", startBattle);
+  document.getElementById("btnBattleAgain").addEventListener("click", ()=>{ battlePick = []; document.getElementById("battlePick").hidden = false; document.getElementById("battleField").hidden = true; renderBattlePick(); });
+  document.getElementById("muteBtn").addEventListener("click", function(){
+    save.muted = !save.muted; persist();
+    this.textContent = save.muted ? "🔇 音OFF" : "🔊 音ON";
+  });
+  document.getElementById("volSlider").addEventListener("input", function(){
+    save.volume = Number(this.value); persist();
+  });
+  document.getElementById("muteBtn").textContent = save.muted ? "🔇 音OFF" : "🔊 音ON";
+  document.getElementById("volSlider").value = save.volume;
+  document.addEventListener("keydown", onKeyDown);
+}
+if(typeof document !== "undefined" && document.addEventListener){
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+}
+</script>
+</body>
+</html>
