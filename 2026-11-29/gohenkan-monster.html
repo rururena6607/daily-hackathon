@@ -41,7 +41,8 @@
   }
   .soundctl button:hover{filter:brightness(1.15);}
   .soundctl button:active{transform:translateY(2px); box-shadow:0 1px 0 #05070f, inset 0 1px 0 rgba(255,255,255,.08);}
-  h1{font-size:clamp(32px,7.5vw,48px); font-weight:800; line-height:1.25; letter-spacing:.03em; text-shadow:0 3px 18px rgba(0,0,0,.55);}
+  h1{font-size:clamp(32px,7.5vw,48px); font-weight:800; line-height:1.25; letter-spacing:.03em; text-shadow:0 3px 18px rgba(0,0,0,.55); text-wrap:balance;}
+  h1 .nw{white-space:nowrap;}
   h1 .hl{color:var(--accent); text-shadow:0 0 18px rgba(255,197,61,.5);}
   .catch{font-size:16px; color:var(--muted); margin:12px 0 4px;}
   .catch b{color:var(--accent2);}
@@ -235,7 +236,7 @@
 
   <!-- ホーム -->
   <section id="screen-home" class="screen">
-    <h1>間違えるほど、<span class="hl">レア</span>に出会える。</h1>
+    <h1>間違えるほど、<span class="nw"><span class="hl">レア</span>に出会える。</span></h1>
     <p class="catch">誤変換は、恥じゃない。<b>新種との遭遇</b>だ。お題を打って、変換を間違えるたびにモンスターが生まれる。間違いを集めて、図鑑を埋めて、対戦で勝とう。</p>
     <div class="btnrow">
       <button class="btn" id="btnStart" type="button">▶ はじめる</button>
