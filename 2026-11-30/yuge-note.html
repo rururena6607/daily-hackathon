@@ -60,6 +60,8 @@
     font-variant-numeric:tabular-nums;letter-spacing:-.02em;
   }
   .counter .num em{font-style:normal;font-size:12px;font-weight:700;color:#5A6B7A;margin-left:2px}
+  .counter.pop .num{animation:pop .6s ease}
+  @keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.28)}100%{transform:scale(1)}}
 
   /* ---------- フッター ---------- */
   footer{
@@ -120,6 +122,7 @@
   }
   .btn-ghost:hover{background:rgba(255,255,255,.7)}
   .btn-ghost:active{transform:scale(.96)}
+  .btn-ghost.on{background:var(--night);color:#fff;border-color:var(--night)}
   .btn-ghost:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
   .spacer{flex:1}
 
@@ -177,8 +180,8 @@
     <div class="title-block">
       <h1>湯気ノート<small>消えるから、書ける本音がある。</small></h1>
     </div>
-    <div class="counter" role="status" aria-label="今日、手放せたことの数">
-      <div class="lbl">今日、手放せたこと</div>
+    <div class="counter" id="counter" role="status" aria-label="手放せたことの数">
+      <div class="lbl">手放せたこと</div>
       <div class="num"><span id="count">0</span><em>こ</em></div>
     </div>
   </header>
@@ -187,7 +190,7 @@
 
   <footer>
     <div class="microcopy">保存も送信も履歴も、ありません。書いたものは、あなたの指先にだけ。</div>
-    <div class="panel" id="panel">
+    <div class="panel collapsed" id="panel">
       <div class="row collapsible" role="group" aria-label="いまの気持ち">
         <span class="row-label">いまの気持ち</span>
         <button class="chip on" data-mood="moyamoya" type="button"><span class="dot" style="background:#9FB3C2"></span>もやもや</button>
@@ -209,7 +212,8 @@
         <button class="chip small" data-speed="fast" type="button">はやい</button>
         <button class="chip small on" data-speed="normal" type="button">ふつう</button>
         <button class="chip small" data-speed="slow" type="button">ゆっくり</button>
-        <button class="btn-ghost" id="panel-toggle" type="button" aria-expanded="true">しまう</button>
+        <button class="btn-ghost" id="mic-breath" type="button" title="録音・送信はしません。音量だけをその場で見ます">マイクで息</button>
+        <button class="btn-ghost" id="panel-toggle" type="button" aria-expanded="false">ひらく</button>
         <button class="btn-ghost" id="howto" type="button">使い方</button>
       </div>
     </div>
@@ -268,10 +272,19 @@ var glows = [];
 var floatWords = [];
 var groups = [];
 var refogFlash = null;
-var drawing = false, breathing = false;
+var drawing = false, breathing = false, lpBreathing = false, micBreathing = false;
 var activeId = null, lastPt = null, lastMoveT = 0, curMark = null, curGroup = null;
 var pressTimer = null, pressOrigin = null, pressMoved = false;
 var lastAmbient = 0;
+var demoToken = 0, autoDemoDone = false;
+var micStream = null, micCtx = null, micAnalyser = null, micOn = false, micBlowUntil = 0;
+
+function syncBreathing(){
+  var b = lpBreathing || micBreathing;
+  if(b === breathing) return;
+  breathing = b;
+  document.getElementById("breath-hint").classList.toggle("show", b);
+}
 
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function rand(a,b){ return a + Math.random()*(b-a); }
@@ -399,9 +412,13 @@ function currentGroup(now, forceNew){
 function onGroupFaded(group){
   if(group.counted) return;
   group.counted = true;
-  if(group.totalLen <= 60) return;
-  released++;
-  document.getElementById("count").textContent = released;
+  if(group.totalLen <= 150) return;
+  if(!group.noCount){
+    released++;
+    document.getElementById("count").textContent = released;
+    var ce = document.getElementById("counter");
+    ce.classList.remove("pop"); void ce.offsetWidth; ce.classList.add("pop");
+  }
   glows.push({x:group.cx, y:group.cy, r:6, alpha:.85, color:group.color});
   floatWords.push({x:group.cx, y:Math.max(90, group.cy - 46), text:group.word, t0:performance.now()});
 }
@@ -410,7 +427,7 @@ function onGroupFaded(group){
 function startStroke(x,y,now){
   drawing = true;
   curGroup = currentGroup(now, false);
-  curMark = {kind:"path", pts:[[x,y,17]], elapsed:0, fadeDelay:0,
+  curMark = {kind:"path", pts:[[x,y,14]], elapsed:0, fadeDelay:0,
     fadeDur:SPEEDS[speedKey].fade, group:curGroup, len:0};
   marks.push(curMark);
   lastPt = {x:x, y:y}; lastMoveT = now;
@@ -421,7 +438,7 @@ function moveStroke(x,y,now){
   var dtMs = Math.max(1, now - lastMoveT);
   var dist = Math.hypot(x-p.x, y-p.y);
   var v = dist/dtMs; /* px/ms: ゆっくり=小さい */
-  var r = clamp(26 - v*5, 12, 26);
+  var r = clamp(20 - v*4, 10, 20);
   r *= 0.55 + 0.45*Math.min(1, curMark.len/60); /* 描き始めは柔らかく */
   curMark.pts.push([x,y,r]);
   curMark.len += dist;
@@ -442,7 +459,8 @@ function endStroke(now){
       g.lastMark = curMark; curMark.isLastOfGroup = true;
       scheduleDrips(curMark);
     } else {
-      marks.splice(marks.indexOf(curMark), 1); /* 短すぎる点は跡にしない */
+      var idx = marks.indexOf(curMark);
+      if(idx >= 0) marks.splice(idx, 1); /* 短すぎる点は跡にしない */
     }
   }
   curMark = null; lastPt = null;
@@ -492,7 +510,8 @@ function updateDrips(now, dt){
 
 /* ---------- 毎フレーム: 霧を描き直し、マークを消していく ---------- */
 function markProgress(m, dt){
-  m.elapsed += dt * (breathing ? 4 : 1);
+  /* 描いている最中・書き込み中はフェード時計を止める（書き終わる前に消えない） */
+  if(m !== curMark && !m.writing) m.elapsed += dt * (breathing ? 4 : 1);
   var p = clamp((m.elapsed - m.fadeDelay)/m.fadeDur, 0, 1);
   return p < HOLD ? 0 : smooth((p-HOLD)/(1-HOLD));
 }
@@ -502,13 +521,10 @@ function eraseMark(m, a){
   fctx.lineCap = "round"; fctx.lineJoin = "round";
   if(m.kind === "path"){
     var pts = m.pts;
-    if(pts.length === 1){
-      fctx.beginPath(); fctx.arc(pts[0][0], pts[0][1], pts[0][2], 0, 7); fctx.fill();
-    } else {
-      for(var j=0;j<pts.length-1;j++){
-        fctx.lineWidth = pts[j+1][2]*2;
-        fctx.beginPath(); fctx.moveTo(pts[j][0], pts[j][1]); fctx.lineTo(pts[j+1][0], pts[j+1][1]); fctx.stroke();
-      }
+    if(pts.length < 2) return; /* まだ動いていない点は拭わない（長押しの穴を作らない） */
+    for(var j=0;j<pts.length-1;j++){
+      fctx.lineWidth = pts[j+1][2]*2;
+      fctx.beginPath(); fctx.moveTo(pts[j][0], pts[j][1]); fctx.lineTo(pts[j+1][0], pts[j+1][1]); fctx.stroke();
     }
   } else if(m.kind === "text"){
     fctx.font = m.font; fctx.textAlign = "center"; fctx.textBaseline = "middle";
@@ -533,6 +549,11 @@ function renderFog(dt){
       marks.splice(i,1);
       if(m.group && m.isLastOfGroup) onGroupFaded(m.group);
       continue;
+    }
+    /* 消える直前に灯りがきらめく（クライマックスの余韻） */
+    if(pe >= 0.8 && m.group && m.isLastOfGroup && !m.shimmered){
+      m.shimmered = true;
+      glows.push({x:m.group.cx, y:m.group.cy, r:4, alpha:.5, color:m.group.color});
     }
     eraseMark(m, 1 - pe);
   }
@@ -603,9 +624,9 @@ function loop(now){
 /* ---------- ポインタ操作 ---------- */
 var fogEl = fogC;
 function stopBreathing(){
-  if(!breathing) return;
-  breathing = false;
-  document.getElementById("breath-hint").classList.remove("show");
+  if(!lpBreathing) return;
+  lpBreathing = false;
+  syncBreathing();
 }
 fogEl.addEventListener("pointerdown", function(e){
   if(!e.isPrimary || activeId !== null) return;
@@ -619,10 +640,10 @@ fogEl.addEventListener("pointerdown", function(e){
   clearTimeout(pressTimer);
   pressTimer = setTimeout(function(){
     if(drawing && !pressMoved){
-      breathing = true;
-      document.getElementById("breath-hint").classList.add("show");
+      lpBreathing = true;
+      syncBreathing();
     }
-  }, 500);
+  }, 900);
 });
 fogEl.addEventListener("pointermove", function(e){
   if(!drawing || e.pointerId !== activeId) return;
@@ -650,7 +671,7 @@ fogEl.addEventListener("pointercancel", endPointer);
 fogEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 
 /* ---------- デモで書く: 文字を一文字ずつ拭い取る ---------- */
-function demoWrite(text){
+function demoWrite(text, count){
   var now = performance.now();
   var cx = W/2, cy = H*.42;
   var size = Math.min(54, Math.max(34, W*.11));
@@ -659,8 +680,9 @@ function demoWrite(text){
   var total = fctx.measureText(text).width;
   var startX = cx - total/2;
   var group = currentGroup(now, true);
+  group.noCount = !count;
   var mark = {kind:"text", chars:[], samplePts:[], elapsed:0, fadeDelay:0,
-    fadeDur:SPEEDS[speedKey].fade, group:group, len:text.length*size, font:font};
+    fadeDur:SPEEDS[speedKey].fade, group:group, len:text.length*size, font:font, writing:true};
   marks.push(mark);
   group.totalLen = text.length*size;
   group.cx = cx; group.cy = cy;
@@ -669,9 +691,12 @@ function demoWrite(text){
   for(var k=0;k<text.length*4;k++){
     mark.samplePts.push([startX + total*(k/(text.length*4)) + rand(-6,6), cy + size*.28 + rand(-4,4)]);
   }
+  var token = ++demoToken;
   var i = 0;
   (function next(){
+    if(token !== demoToken) return; /* 曇らせ直し等で破棄された書き込みは止める */
     if(i >= text.length){
+      mark.writing = false;
       scheduleDrips(mark);
       return;
     }
@@ -702,13 +727,15 @@ document.querySelectorAll("[data-speed]").forEach(function(b){
 document.querySelectorAll("[data-demo]").forEach(function(b){
   b.addEventListener("click", function(){
     hideGuide();
-    demoWrite(b.getAttribute("data-demo"));
+    demoWrite(b.getAttribute("data-demo"), true);
   });
 });
 document.getElementById("refog").addEventListener("click", function(){
   marks.forEach(function(m){
     m.elapsed = Math.max(0, m.fadeDelay + m.fadeDur - 0.6);
   });
+  drips = drips.filter(function(d){ return d.trail; }); /* まだ出ていない水滴は破棄する */
+  demoToken++;
   refogFlash = {t0: performance.now()};
 });
 document.getElementById("panel-toggle").addEventListener("click", function(){
@@ -717,10 +744,15 @@ document.getElementById("panel-toggle").addEventListener("click", function(){
   this.textContent = collapsed ? "ひらく" : "しまう";
   this.setAttribute("aria-expanded", String(!collapsed));
 });
-function hideGuide(){
+function hideGuide(autoDemo){
   var g = document.getElementById("guide");
   g.classList.add("hide");
   setTimeout(function(){ g.hidden = true; }, 320);
+  /* 初回だけ、窓を開けた直後に「もう無理」を自動で一筆書きする */
+  if(autoDemo && !autoDemoDone){
+    autoDemoDone = true;
+    setTimeout(function(){ demoWrite("もう無理", false); }, 450);
+  }
 }
 function showGuide(){
   var g = document.getElementById("guide");
@@ -728,11 +760,64 @@ function showGuide(){
   requestAnimationFrame(function(){ g.classList.remove("hide"); });
   document.getElementById("start").focus();
 }
-document.getElementById("start").addEventListener("click", hideGuide);
+document.getElementById("start").addEventListener("click", function(){ hideGuide(true); });
 document.getElementById("guide").addEventListener("click", function(e){
   if(e.target === this) hideGuide();
 });
 document.getElementById("howto").addEventListener("click", showGuide);
+
+/* ---------- マイクで息を吹きかける（録音・送信なし。音量だけをその場で見る） ---------- */
+var micBtn = document.getElementById("mic-breath");
+function micLoop(){
+  if(!micOn || !micAnalyser) return;
+  var buf = new Uint8Array(micAnalyser.fftSize);
+  micAnalyser.getByteTimeDomainData(buf);
+  var sum = 0;
+  for(var i=0;i<buf.length;i++){ var v = buf[i]-128; sum += v*v; }
+  var rms = Math.sqrt(sum/buf.length)/128;
+  var now = performance.now();
+  if(rms > 0.08){
+    micBlowUntil = now + 400;
+    if(!micBreathing){ micBreathing = true; syncBreathing(); }
+  } else if(micBreathing && now > micBlowUntil){
+    micBreathing = false; syncBreathing();
+  }
+  setTimeout(micLoop, 50);
+}
+function stopMic(silent){
+  micOn = false;
+  micBreathing = false; syncBreathing();
+  if(micStream){ micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
+  if(micCtx){ micCtx.close().catch(function(){}); micCtx = null; }
+  micAnalyser = null;
+  if(!silent && micBtn){
+    micBtn.textContent = "マイクで息";
+    micBtn.classList.remove("on");
+  }
+}
+micBtn.addEventListener("click", async function(){
+  if(micOn){ stopMic(); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    micBtn.textContent = "マイク非対応";
+    setTimeout(function(){ if(!micOn) micBtn.textContent = "マイクで息"; }, 2000);
+    return;
+  }
+  try{
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false}});
+    micCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var src = micCtx.createMediaStreamSource(micStream);
+    micAnalyser = micCtx.createAnalyser();
+    micAnalyser.fftSize = 512;
+    src.connect(micAnalyser);
+    micOn = true;
+    micBtn.textContent = "息を聴いています…";
+    micBtn.classList.add("on");
+    micLoop();
+  }catch(err){
+    micBtn.textContent = "マイクが使えません";
+    setTimeout(function(){ if(!micOn) micBtn.textContent = "マイクで息"; }, 2500);
+  }
+});
 
 window.addEventListener("resize", resize);
 resize();
