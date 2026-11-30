@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>看取り冷蔵庫 — 食べることは、看取ること。</title>
+<style>
+  :root{
+    --navy:#1B2A3A;
+    --navy-soft:#24394E;
+    --cream:#F4F1EA;
+    --cream-2:#EDE8DB;
+    --tomato:#E4572E;
+    --kiku:#E8C872;
+    --mint:#7FB5A0;
+    --ink:#1B2A3A;
+    --muted:#5A6B7A;
+    --line:rgba(27,42,58,.14);
+    --shadow:0 10px 28px rgba(27,42,58,.16), 0 2px 6px rgba(27,42,58,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--cream);
+    color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+    font-size:15px;line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:20px 20px 64px}
+  .serif{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif}
+
+  /* ---- header ---- */
+  header{padding:28px 4px 8px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+  h1{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.3;margin:6px 0 4px}
+  h1 .accent{color:var(--tomato)}
+  .copy{font-size:19px;font-weight:700;line-height:1.6}
+  .copy .wave{position:relative;white-space:nowrap}
+  .copy .wave svg{position:absolute;left:0;bottom:-6px;width:100%;height:7px}
+  .sub{margin-top:14px;font-size:13.5px;color:var(--muted)}
+  .note-inline{margin-top:10px;font-size:12.5px;color:var(--muted);background:var(--cream-2);border-radius:12px;padding:10px 14px}
+
+  /* ---- hero card ---- */
+  .hero{
+    margin-top:22px;border-radius:24px;padding:26px 26px 22px;color:var(--cream);
+    background:linear-gradient(150deg,#22374C 0%,#1B2A3A 62%,#16222F 100%);
+    box-shadow:0 18px 40px rgba(27,42,58,.30);
+    position:relative;overflow:hidden;
+  }
+  .hero::after{ /* 庫内ライトのにじみ: 理由のある発光はここ1か所だけ */
+    content:"";position:absolute;top:-70px;right:-40px;width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(circle,rgba(232,200,114,.28),rgba(232,200,114,0) 70%);
+    pointer-events:none;
+  }
+  .hero .label{font-size:11px;font-weight:700;letter-spacing:.1em;opacity:.75}
+  .hero .name{font-size:24px;font-weight:800;margin-top:6px;line-height:1.35}
+  .hero .days-row{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+  .hero .days{font-size:64px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--kiku)}
+  .hero .days-unit{font-size:15px;font-weight:700;opacity:.9}
+  .hero .band{display:inline-block;margin-top:12px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(232,200,114,.16);color:var(--kiku);border:1px solid rgba(232,200,114,.45)}
+  .hero .band.danger{background:rgba(228,87,46,.18);color:#FF9A7A;border-color:rgba(228,87,46,.55)}
+  .hero .lastwords{margin-top:14px;font-size:17px;line-height:1.8;opacity:.95}
+  .hero .lastwords.tremble{animation:tremble .9s ease-in-out infinite}
+  @keyframes tremble{
+    0%,100%{transform:translate(0,0)}
+    20%{transform:translate(.6px,-.4px)} 40%{transform:translate(-.6px,.4px)}
+    60%{transform:translate(.4px,.5px)} 80%{transform:translate(-.4px,-.5px)}
+  }
+  .hero .cta-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .btn{
+    appearance:none;border:none;cursor:pointer;font-family:inherit;
+    min-height:44px;padding:12px 22px;border-radius:999px;
+    font-size:15px;font-weight:700;letter-spacing:.02em;
+    transition:transform .18s ease, box-shadow .18s ease, background .18s ease, opacity .18s ease;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn:focus-visible{outline:3px solid var(--kiku);outline-offset:2px}
+  .btn-gold{background:var(--kiku);color:var(--navy);box-shadow:0 10px 22px rgba(232,200,114,.35)}
+  .btn-gold:hover{background:#F0D68A}
+  .btn-ghost{background:transparent;color:var(--cream);border:1.5px solid rgba(244,241,234,.5)}
+  .btn-ghost:hover{border-color:var(--cream)}
+  .btn-navy{background:var(--navy);color:var(--cream);box-shadow:0 10px 22px rgba(27,42,58,.28)}
+  .btn-navy:hover{background:var(--navy-soft)}
+  .btn-mint{background:var(--mint);color:var(--navy)}
+  .btn-mint:hover{background:#8FC2AF}
+  .btn-tomato{background:var(--tomato);color:#fff}
+  .btn-tomato:hover{background:#EC6B45}
+  .btn-line{background:transparent;color:var(--navy);border:1.5px solid var(--line)}
+  .btn-line:hover{border-color:var(--navy)}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .hero-empty{font-size:15px;opacity:.9;margin-top:8px}
+
+  /* ---- sections ---- */
+  section{margin-top:32px}
+  h2{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.4}
+  h2 .small{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em;margin-left:8px;vertical-align:middle}
+  .sec-desc{font-size:13.5px;color:var(--muted);margin-top:4px}
+
+  /* ---- register form ---- */
+  .card{background:#FBFAF6;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+  .chip{
+    appearance:none;cursor:pointer;font-family:inherit;min-height:44px;
+    padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;
+    background:rgba(127,181,160,.14);color:var(--navy);border:1.5px solid transparent;
+    transition:background .18s ease,border-color .18s ease,transform .18s ease;
+  }
+  .chip:hover{border-color:var(--mint)}
+  .chip:active{transform:scale(.96)}
+  .chip.on{background:var(--mint);color:var(--navy);border-color:var(--mint)}
+  .field{margin-top:14px}
+  .field label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+  .field input[type="text"],.field input[type="date"],.field select{
+    width:100%;min-height:48px;padding:10px 14px;border-radius:12px;
+    border:1.5px solid var(--line);background:#fff;font-family:inherit;font-size:16px;color:var(--ink);
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(127,181,160,.25)}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .kind-row{display:flex;gap:8px}
+  .kind{
+    flex:1;appearance:none;cursor:pointer;font-family:inherit;min-height:48px;
+    border-radius:12px;border:1.5px solid var(--line);background:#fff;
+    font-size:14px;font-weight:700;color:var(--muted);
+    transition:background .18s ease,border-color .18s ease,color .18s ease;
+  }
+  .kind.on{background:var(--navy);color:var(--cream);border-color:var(--navy)}
+  .kind.on.danger{background:var(--tomato);border-color:var(--tomato);color:#fff}
+  .form-error{color:#B3371A;font-size:13px;font-weight:700;margin-top:8px;min-height:20px}
+  .form-actions{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+  /* ---- ingredient list ---- */
+  .list{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  .row{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    background:#FBFAF6;border:1px solid var(--line);border-radius:16px;
+    padding:14px 16px;cursor:pointer;font-family:inherit;
+    box-shadow:0 4px 14px rgba(27,42,58,.07);
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .row:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(27,42,58,.12)}
+  .row:active{transform:scale(.99)}
+  .row:focus-visible{outline:3px solid var(--kiku);outline-offset:2px}
+  .row .dot{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:rgba(127,181,160,.16);color:var(--navy)}
+  .row .dot.warn{background:rgba(232,200,114,.22)}
+  .row .dot.danger{background:rgba(228,87,46,.14);color:var(--tomato)}
+  .row .dot.done{background:rgba(27,42,58,.08);color:var(--muted)}
+  .row .mid{flex:1;min-width:0}
+  .row .rname{font-size:16px;font-weight:800;line-height:1.4}
+  .row .rsub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .row .pill{flex:none;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+  .pill.ok{background:rgba(127,181,160,.18);color:#2E6B57}
+  .pill.warn{background:rgba(232,200,114,.28);color:#7A5E12}
+  .pill.danger{background:var(--tomato);color:#fff}
+  .pill.over{background:rgba(27,42,58,.10);color:var(--muted)}
+  .pill.done-gold{background:rgba(232,200,114,.30);color:#7A5E12}
+  .pill.done-gray{background:rgba(27,42,58,.10);color:var(--muted)}
+  .row .del{
+    flex:none;appearance:none;cursor:pointer;width:44px;height:44px;border-radius:50%;
+    border:none;background:transparent;color:var(--muted);font-size:20px;line-height:1;
+  }
+  .row .del:hover{background:rgba(228,87,46,.12);color:var(--tomato)}
+  .empty-list{padding:22px;text-align:center;color:var(--muted);font-size:14px;background:#FBFAF6;border:1px dashed var(--line);border-radius:16px}
+
+  /* ---- chat ---- */
+  .chat{margin-top:14px}
+  .chat-head{display:flex;align-items:center;gap:12px;padding:16px 20px 0}
+  .chat-head .avatar{flex:none;width:48px;height:48px;border-radius:50%;background:var(--navy);color:var(--kiku);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+  .chat-head .who{font-size:16px;font-weight:800}
+  .chat-head .who-sub{font-size:12.5px;color:var(--muted)}
+  .chat-head .close{margin-left:auto;appearance:none;cursor:pointer;width:44px;height:44px;border-radius:50%;border:none;background:transparent;font-size:20px;color:var(--muted)}
+  .chat-head .close:hover{background:rgba(27,42,58,.07)}
+  .chat-body{padding:16px 20px 8px;display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto}
+  .bubble{max-width:88%;padding:12px 16px;border-radius:18px;font-size:15px;line-height:1.8;animation:pop .28s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+  .bubble.food{background:var(--cream-2);border-bottom-left-radius:6px;align-self:flex-start}
+  .bubble.food .serif{font-size:17px}
+  .bubble.user{background:var(--navy);color:var(--cream);border-bottom-right-radius:6px;align-self:flex-end}
+  .bubble.sys{background:rgba(232,200,114,.22);align-self:center;font-size:13px;font-weight:700;color:#7A5E12;text-align:center}
+  .bubble.tremble{animation:tremble .9s ease-in-out infinite, pop .28s cubic-bezier(.2,.9,.3,1.2)}
+  .choices{padding:8px 20px 20px;display:flex;flex-direction:column;gap:8px}
+  .choices .btn{width:100%}
+  .warn-box{margin:0 20px 16px;padding:12px 14px;border-radius:12px;background:rgba(228,87,46,.10);border:1.5px solid rgba(228,87,46,.45);color:#8F2D12;font-size:13.5px;font-weight:700;line-height:1.7}
+
+  /* ---- recipe card ---- */
+  .recipe{margin:4px 20px 16px;border-radius:16px;padding:18px;background:var(--navy);color:var(--cream);box-shadow:0 12px 28px rgba(27,42,58,.25)}
+  .recipe .r-label{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--kiku)}
+  .recipe .r-title{font-size:21px;font-weight:800;margin-top:4px;line-height:1.4}
+  .recipe .r-time{font-size:13px;opacity:.8;margin-top:2px}
+  .recipe ol{margin:12px 0 0 20px;font-size:14.5px;line-height:1.9}
+  .recipe .r-pair{margin-top:12px;font-size:13px;color:var(--kiku)}
+
+  /* ---- log ---- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .stat{background:#FBFAF6;border:1px solid var(--line);border-radius:16px;padding:16px 12px;text-align:center;box-shadow:0 4px 14px rgba(27,42,58,.06)}
+  .stat .num{font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .stat .cap{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin-top:6px}
+  .log-list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .log-item{display:flex;align-items:center;gap:12px;background:#FBFAF6;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+  .log-item .mark{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+  .log-item .mark.gold{background:rgba(232,200,114,.32);color:#7A5E12}
+  .log-item .mark.gray{background:rgba(27,42,58,.09);color:var(--muted)}
+  .log-item .txt{flex:1;min-width:0;font-size:14px;line-height:1.6}
+  .log-item .date{flex:none;font-size:12px;color:var(--muted)}
+  .empty-log{padding:18px;text-align:center;color:var(--muted);font-size:13.5px;background:#FBFAF6;border:1px dashed var(--line);border-radius:14px}
+
+  /* ---- footer ---- */
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+  footer h3{font-size:14px;font-weight:800}
+  footer p{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.8}
+  .reset-link{appearance:none;background:none;border:none;cursor:pointer;color:var(--muted);font-size:12.5px;text-decoration:underline;padding:12px 0;min-height:44px}
+
+  /* ---- ascend overlay ---- */
+  .ascend{
+    position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(27,42,58,.82);color:var(--cream);text-align:center;padding:24px;
+    animation:fadein .3s ease;
+  }
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .ascend .big{font-size:26px;font-weight:800;line-height:1.5}
+  .ascend .small{margin-top:10px;font-size:14px;opacity:.85}
+  .ascend .motes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .ascend .mote{
+    position:absolute;bottom:18%;width:8px;height:8px;border-radius:50%;
+    background:var(--kiku);box-shadow:0 0 12px 2px rgba(232,200,114,.7);
+    animation:rise 2s ease-out forwards;
+  }
+  @keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-46vh);opacity:0}}
+
+  [hidden]{display:none !important}
+  @media (max-width:480px){
+    .hero .days{font-size:54px}
+    h1{font-size:26px}
+    .field-row{grid-template-columns:1fr}
+    .stats .num{font-size:26px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">冷蔵庫の片隅で、今日も誰かが語っている</p>
+    <h1 class="serif">看取り<span class="accent">冷蔵庫</span></h1>
+    <p class="copy serif">食べることは、<span class="wave">看取ること。<svg viewBox="0 0 120 7" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q 15 1 30 4 T 60 4 T 90 4 T 120 4" fill="none" stroke="#E4572E" stroke-width="2.4" stroke-linecap="round"/></svg></span></p>
+    <p class="sub">捨てないで。その前に、聞いてほしい。賞味期限が迫る食材たちが、最後にどう調理されたいかを熱く語ります。あなたはその願いを叶える料理人です。</p>
+    <p class="note-inline">賞味期限は「おいしく食べられる目安」、消費期限は「安全に食べられる期限」です。消費期限を過ぎたものは、食べないでください。</p>
+  </header>
+
+  <!-- hero: 一番危ない食材 -->
+  <div class="hero" id="hero" aria-live="polite"></div>
+
+  <!-- register -->
+  <section aria-labelledby="reg-h">
+    <h2 id="reg-h">食材を迎える</h2>
+    <p class="sec-desc">冷蔵庫の中の食材を登録すると、残り日数に応じて口調が変わります。</p>
+    <div class="card" style="margin-top:14px">
+      <div class="field" style="margin-top:0">
+        <label>よくある食材から選ぶ（タップで入力欄に入ります）</label>
+        <div class="chips" id="presetChips"></div>
+      </div>
+      <div class="field">
+        <label for="inName">食材の名前</label>
+        <input type="text" id="inName" placeholder="例：豆腐" maxlength="20" autocomplete="off">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="inDate">期限の日付</label>
+          <input type="date" id="inDate">
+        </div>
+        <div class="field">
+          <label for="inCat">種類</label>
+          <select id="inCat">
+            <option value="野菜">野菜</option>
+            <option value="肉・魚">肉・魚</option>
+            <option value="乳製品">乳製品</option>
+            <option value="パン・ごはん">パン・ごはん</option>
+            <option value="その他" selected>その他</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>期限の種類</label>
+        <div class="kind-row" role="group" aria-label="期限の種類">
+          <button type="button" class="kind on" id="kindBest" aria-pressed="true">賞味期限</button>
+          <button type="button" class="kind danger" id="kindUse" aria-pressed="false">消費期限</button>
+        </div>
+        <p class="hint" id="kindHint">賞味期限：おいしく食べられる目安。過ぎてもすぐに危険ではありません。</p>
+      </div>
+      <p class="form-error" id="formError" role="alert"></p>
+      <div class="form-actions">
+        <button class="btn btn-navy" id="addBtn" type="button">冷蔵庫に迎える</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- list -->
+  <section aria-labelledby="list-h">
+    <h2 id="list-h">冷蔵庫の中 <span class="small" id="listCount"></span></h2>
+    <div class="list" id="itemList"></div>
+  </section>
+
+  <!-- chat -->
+  <section class="chat" id="chatSection" hidden aria-labelledby="chat-h">
+    <h2 id="chat-h" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">食材との会話</h2>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="chat-head">
+        <div class="avatar" id="chatAvatar">豆</div>
+        <div>
+          <div class="who" id="chatWho">豆腐</div>
+          <div class="who-sub" id="chatWhoSub">賞味期限まであと0日</div>
+        </div>
+        <button class="close" id="chatClose" type="button" aria-label="会話を閉じる">×</button>
+      </div>
+      <div class="chat-body" id="chatBody" aria-live="polite"></div>
+      <div id="chatWarn"></div>
+      <div id="chatRecipe"></div>
+      <div class="choices" id="chatChoices"></div>
+    </div>
+  </section>
+
+  <!-- log -->
+  <section aria-labelledby="log-h">
+    <h2 id="log-h">供養帳</h2>
+    <p class="sec-desc">調理して成仏した食材と、捨ててしまった食材の記録です。記録はこの端末にだけ残ります。</p>
+    <div class="stats">
+      <div class="stat"><div class="num" id="statCooked" style="color:#7A5E12">0</div><div class="cap">成仏した食材</div></div>
+      <div class="stat"><div class="num" id="statDiscarded" style="color:var(--muted)">0</div><div class="cap">無念だった食材</div></div>
+      <div class="stat"><div class="num" id="statRate" style="color:#2E6B57">—</div><div class="cap">救済率</div></div>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </section>
+
+  <footer>
+    <h3>賞味期限と消費期限のちがい</h3>
+    <p>賞味期限は「おいしく食べられる目安」で、過ぎたからといってすぐに食べられなくなるわけではありません（見た目・におい・味を確認して判断してください）。消費期限は「安全に食べられる期限」で、過ぎたものは食べないでください。このアプリは期限の目安を伝えるもので、安全性の判断はあなたにお任せします。</p>
+    <button class="reset-link" id="resetBtn" type="button">最初からやり直す（登録と記録をすべて消す）</button>
+  </footer>
+
+</div>
+
+<div id="ascendRoot"></div>
+
+<script>
+"use strict";
+/* 看取り冷蔵庫 — 食材の最期の願いを聞き、叶える調理で使い切る。外部通信なし。 */
+
+/* ============ ユーティリティ ============ */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function pick(rnd, arr){ return arr[Math.floor(rnd()*arr.length)]; }
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function parseDate(s){ const p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function addDays(n){
+  const d = new Date(); d.setDate(d.getDate()+n);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function daysLeft(expiry){
+  const a = parseDate(expiry), b = parseDate(todayStr());
+  return Math.round((a - b) / 86400000);
+}
+function fmtDate(s){
+  const p = s.split("-");
+  return (+p[1]) + "月" + (+p[2]) + "日";
+}
+
+/* ============ データ: 食材別 願い×レシピ ============ */
+/* 願いは食材の「最期の願い」。レシピは料理名・所要時間・手順3ステップ・相性のいい食材。 */
+const PRESETS = {
+  "豆腐": { cat:"その他", wishes:[
+    { wish:"冷奴のまま、醤油をちょろりとかけられて最期を迎えたい。冷たいままが、僕の誇りなんだ。",
+      recipe:{ title:"薬味たっぷり冷奴", time:"5分", steps:["豆腐を水切りして、お皿にそっと置く","しょうが・ねぎ・かつお節をたっぷりのせる","醤油をちょろり。冷たいまま、いただく"], pair:"ねぎ・しょうが" } },
+    { wish:"麻婆豆腐になって、辛く、熱く、燃え尽きたい。最期くらい、派手にいかせてくれ。",
+      recipe:{ title:"麻婆豆腐", time:"15分", steps:["豆腐をさいの目に切り、熱湯でさっと下ゆでする","ひき肉と豆板醤を炒め、スープを加える","豆腐を入れてとろみをつけ、仕上げにラー油をひと回し"], pair:"ひき肉・ねぎ" } }
+  ]},
+  "卵": { cat:"その他", wishes:[
+    { wish:"半熟の目玉焼きになって、黄身をとろりとさせたい。白身はカリッと、黄身はとろりと。それが僕の美学だ。",
+      recipe:{ title:"半熟の目玉焼き", time:"5分", steps:["フライパンを中火で熱し、油を薄くひく","卵を割り入れ、白身が固まるまで2分ほど焼く","ふたをして30秒。黄身がとろりとしていたら完成"], pair:"食パン・ベーコン" } },
+    { wish:"ふわふわのオムレツに包まれて、誰かの朝をやさしく始めたい。ケチャップでハートを描いてくれたら、もう思い残すことはないよ。",
+      recipe:{ title:"ふわふわオムレツ", time:"10分", steps:["卵2個をよく溶き、牛乳大さじ1と塩を混ぜる","バターを溶かしたフライパンで、かき混ぜながら半熟に","形を整えてお皿へ。ケチャップで好きな絵を描く"], pair:"牛乳・ケチャップ" } }
+  ]},
+  "牛乳": { cat:"乳製品", wishes:[
+    { wish:"ホットミルクになって、誰かの眠りを守りたい。温められて、はちみつをひとさじ。それだけで、僕は幸せだよ。",
+      recipe:{ title:"はちみつホットミルク", time:"5分", steps:["牛乳を小鍋に入れ、弱火でゆっくり温める","沸騰する前に火を止め、カップに注ぐ","はちみつをひとさじ。よく混ぜて、温かいうちに"], pair:"はちみつ" } },
+    { wish:"クリームシチューに溶け込んで、みんなの体を芯から温めたい。僕ひとりじゃ主役になれないけど、支える役も悪くない。",
+      recipe:{ title:"クリームシチュー", time:"30分", steps:["野菜と肉を炒め、水を加えて15分煮る","牛乳を加え、沸騰させないよう弱火で5分","塩・こしょうで味を整えて、温かいうちに"], pair:"にんじん・玉ねぎ" } }
+  ]},
+  "キャベツ": { cat:"野菜", wishes:[
+    { wish:"千切りになって、とんかつの横で輝きたい。シャキッと切られて、ソースをまとう。それが僕の晴れ舞台だ。",
+      recipe:{ title:"とんかつの横の千切りキャベツ", time:"5分", steps:["キャベツの芯を外し、葉を重ねて丸める","できるだけ細く、リズムよく千切りにする","水にさらしてシャキッとさせ、水気を切って盛る"], pair:"とんかつ・ソース" } },
+    { wish:"お好み焼きの生地に混ざって、ふわっと焼き上がりたい。粉もんの国で、僕も主役のひとりになりたいんだ。",
+      recipe:{ title:"お好み焼き", time:"20分", steps:["キャベツを粗みじんに切り、小麦粉・卵・水と混ぜる","ホットプレートで両面こんがり焼く","ソース・マヨネーズ・青のりをかけて完成"], pair:"豚肉・小麦粉" } }
+  ]},
+  "鶏むね肉": { cat:"肉・魚", wishes:[
+    { wish:"唐揚げになって、カリッと揚がりたい。衣の音が「カリッ」と鳴った瞬間、僕は最高の自分になれるんだ。",
+      recipe:{ title:"鶏むね肉の唐揚げ", time:"25分", steps:["一口大に切り、醤油・酒・しょうがに10分漬ける","片栗粉をまぶし、170度の油で4分揚げる","油を切って、レモンを添える"], pair:"レモン・キャベツ" } },
+    { wish:"茹で鶏になって、サラダの主役になりたい。しっとりやわらかく、ほぐされて。ヘルシーな最期も悪くないよ。",
+      recipe:{ title:"しっとり茹で鶏", time:"20分", steps:["鍋に水・酒・ねぎの青い部分を入れ、鶏肉を入れる","沸騰直前で火を止め、ふたをして15分置く","取り出して冷まし、薄く切ってサラダにのせる"], pair:"きゅうり・トマト" } }
+  ]},
+  "食パン": { cat:"パン・ごはん", wishes:[
+    { wish:"バタートーストになって、朝を香ばしくしたい。耳はカリッと、中はふわっと。それだけで、誰かの1日が始まるんだ。",
+      recipe:{ title:"バタートースト", time:"5分", steps:["食パンをトースターで、耳がきつね色になるまで焼く","焼きたてにバターをのせ、じゅわりと溶かす","はちみつを垂らしても。温かいうちに"], pair:"バター・はちみつ" } },
+    { wish:"フレンチトーストになって、甘く染まりたい。卵と牛乳にひたされて、ふわとろに生まれ変わるんだ。",
+      recipe:{ title:"フレンチトースト", time:"15分", steps:["卵・牛乳・砂糖を混ぜ、食パンを5分ひたす","バターを溶かしたフライパンで両面こんがり焼く","粉砂糖とはちみつをかけて完成"], pair:"卵・牛乳" } }
+  ]},
+  "トマト": { cat:"野菜", wishes:[
+    { wish:"冷やしトマトになって、塩だけで食べられたい。僕の甘さを、余計な味でごまかさないでほしいんだ。",
+      recipe:{ title:"冷やしトマト", time:"5分", steps:["トマトを冷蔵庫でよく冷やす","くし形に切って、お皿に並べる","塩をぱらり。シンプルに、いただく"], pair:"塩・オリーブオイル" } },
+    { wish:"トマトソースになって、パスタと結ばれたい。煮込まれて、甘く、深くなる。それが僕のロマンだよ。",
+      recipe:{ title:"トマトソースパスタ", time:"20分", steps:["にんにくをオリーブオイルで炒め、香りを立てる","ざく切りのトマトを加え、15分煮込む","ゆでたパスタとからめて、塩で味を整える"], pair:"パスタ・にんにく" } }
+  ]},
+  "バナナ": { cat:"野菜", wishes:[
+    { wish:"そのまま、皮をむかれて丸かじりされたい。飾らない僕の甘さを、そのまま味わってほしいんだ。",
+      recipe:{ title:"そのままバナナ", time:"1分", steps:["皮をむく","以上。","…でも、冷やすと甘さが引き立つよ"], pair:"ヨーグルト" } },
+    { wish:"バナナケーキになって、甘い香りで生まれ変わりたい。つぶされて、焼かれて、みんなを笑顔にするんだ。",
+      recipe:{ title:"バナナケーキ", time:"40分", steps:["バナナをつぶし、卵・砂糖・油と混ぜる","小麦粉を加えてさっくり混ぜ、型に流す","180度で30分焼く。甘い香りがしたら完成"], pair:"卵・小麦粉" } }
+  ]},
+  "ヨーグルト": { cat:"乳製品", wishes:[
+    { wish:"はちみつをかけられて、朝の味方になりたい。酸っぱさとはちみつの甘さ、そのバランスが僕のすべてだよ。",
+      recipe:{ title:"はちみつヨーグルト", time:"2分", steps:["ヨーグルトを器に盛る","はちみつをとろりとかける","フルーツをのせても。朝の味方、完成"], pair:"はちみつ・バナナ" } },
+    { wish:"ドレッシングになって、サラダを支えたい。主役じゃないけど、みんなの味をまとめる役も、悪くないんだ。",
+      recipe:{ title:"ヨーグルトドレッシング", time:"5分", steps:["ヨーグルトにオリーブオイル・レモン汁・塩を混ぜる","よく混ぜて、なめらかにする","サラダにかけて、いただく"], pair:"レタス・トマト" } }
+  ]},
+  "にんじん": { cat:"野菜", wishes:[
+    { wish:"きんぴらになって、甘辛く炒められたい。シャキシャキの歯ごたえを残したまま、ごはんのお供になるんだ。",
+      recipe:{ title:"にんじんのきんぴら", time:"10分", steps:["にんじんを細切りにする","ごま油で炒め、醤油・みりん・砂糖で味つける","ごまを振って完成。お弁当にも"], pair:"ごぼう・ごま" } },
+    { wish:"キャロットラペになって、さっぱり締めたい。甘酸っぱく、色鮮やかに。食卓のアクセントになるんだ。",
+      recipe:{ title:"キャロットラペ", time:"10分", steps:["にんじんを千切りにし、塩をふって5分置く","水気をしぼり、オリーブオイルと酢であえる","冷蔵庫で冷やして、さっぱりといただく"], pair:"レーズン・くるみ" } }
+  ]}
+};
+const PRESET_NAMES = Object.keys(PRESETS);
+
+/* 自由入力の食材用: 種類別の汎用願い×レシピ */
+const GENERIC = {
+  "野菜": { wishes:[
+    { wish:"野菜炒めになって、香ばしくなりたい。シャキッとした歯ごたえを残したまま、ごはんのお供になるんだ。",
+      recipe:{ title:"野菜炒め", time:"10分", steps:["食べやすい大きさに切る","ごま油で強火でさっと炒める","醤油・塩で味を整えて完成"], pair:"ごはん" } },
+    { wish:"温野菜サラダになって、やさしく蒸されたい。素材の甘さが、じんわり引き立つんだ。",
+      recipe:{ title:"温野菜サラダ", time:"15分", steps:["食べやすい大きさに切る","蒸し器か電子レンジでやわらかくする","オリーブオイルと塩をかけて完成"], pair:"ドレッシング" } }
+  ]},
+  "肉・魚": { wishes:[
+    { wish:"塩焼きになって、香ばしい匂いを立てたい。シンプルに焼かれて、素材の味で勝負したいんだ。",
+      recipe:{ title:"塩焼き", time:"15分", steps:["塩をふって10分置く","グリルかフライパンで両面こんがり焼く","レモンを添えて完成"], pair:"レモン・大根おろし" } },
+    { wish:"煮込みになって、ほろほろになりたい。時間をかけて、味をじっくり染み込ませてほしいんだ。",
+      recipe:{ title:"煮込み", time:"30分", steps:["食べやすい大きさに切る","だし・醤油・みりんで弱火で20分煮る","味が染みたら完成"], pair:"ごはん" } }
+  ]},
+  "乳製品": { wishes:[
+    { wish:"そのまま、冷たいまま食べられたい。飾らない僕の味を、そのまま味わってほしいんだ。",
+      recipe:{ title:"そのまま食べる", time:"1分", steps:["器に盛る","はちみつやフルーツを添えてもいいよ","冷たいうちに、いただく"], pair:"はちみつ" } },
+    { wish:"料理に溶け込んで、コクになりたい。主役じゃなくても、味を支える役は僕にしかできないんだ。",
+      recipe:{ title:"ホットドリンクに溶かす", time:"5分", steps:["温かい飲み物を用意する","ゆっくり加えて、よく混ぜる","温かいうちに、いただく"], pair:"コーヒー・ココア" } }
+  ]},
+  "パン・ごはん": { wishes:[
+    { wish:"トーストになって、香ばしく焼き上がりたい。耳はカリッと、中はふわっと。それが僕の理想だよ。",
+      recipe:{ title:"バタートースト", time:"5分", steps:["トースターで、耳がきつね色になるまで焼く","焼きたてにバターをのせる","温かいうちに、いただく"], pair:"バター・はちみつ" } },
+    { wish:"炒めものになって、香ばしく生まれ変わりたい。冷ごはんだって、チャーハンになれば主役だよ。",
+      recipe:{ title:"チャーハン", time:"10分", steps:["卵を炒め、ごはんを加える","具材を入れて、強火で炒める","醤油で味を整えて完成"], pair:"卵・ねぎ" } }
+  ]},
+  "その他": { wishes:[
+    { wish:"シンプルに、素材の味で食べられたい。余計なことはいらない。僕の味を、そのまま味わってほしいんだ。",
+      recipe:{ title:"シンプルに調理する", time:"10分", steps:["食べやすい大きさに切る","塩・醤油など、シンプルな味つけで調理する","素材の味を楽しんで、いただく"], pair:"ごはん" } },
+    { wish:"誰かのお腹の中で、最後の仕事をしたい。食べられることが、僕の役目なんだ。",
+      recipe:{ title:"おいしく食べる", time:"10分", steps:["好きな調理法で調理する","温かいうちに盛りつける","ありがとう、と心の中で言って、いただく"], pair:"ごはん" } }
+  ]}
+};
+
+/* 性格5種: 語尾と口調が変わる */
+const PERSONALITIES = {
+  "元気っ子": { intro:"やっほー！", end:"だよ！" },
+  "せっかち": { intro:"ねえねえ、聞いて！", end:"なんだよ、早く！" },
+  "のんびり": { intro:"ああ、来てくれたんだねぇ。", end:"だなぁ。" },
+  "誇り高き": { intro:"ふむ、よく来た。", end:"である。" },
+  "おっとり": { intro:"あら、来てくださったのですね。", end:"ですよ。" }
+};
+const PERSONALITY_NAMES = Object.keys(PERSONALITIES);
+
+/* 日数帯別の口調テンプレ */
+const BAND_LINES = {
+  ok: [
+    "まだまだ元気だよ。でもね、そろそろ僕のことを考えてくれると嬉しいな。",
+    "今日はまだ余裕があるよ。でも、油断してるとあっという間に日が経つんだ。"
+  ],
+  soon: [
+    "あと少ししかないんだ。ねえ、僕の願い、聞いてくれる？",
+    "時間が、どんどんなくなっていくのが分かるんだ。お願い、聞いてほしい。"
+  ],
+  today: [
+    "今日が、僕の最期の日だ。だから、聞いてほしい。僕の、最後の願いを。",
+    "もう、時間がない。でもね、怖くないよ。だって、君が来てくれたから。"
+  ],
+  over: [
+    "もう、僕の時間は過ぎてしまったみたいだ。…ごめんね、もっと早く声をかければよかった。",
+    "期限は過ぎてしまった。でも、最後に君と話せてよかったよ。"
+  ]
+};
+
+/* ============ 状態 ============ */
+const LS_KEY = "mitori-reizouko-v1";
+let state = load();
+let chatItemId = null;
+let chatWish = null;   /* 現在の会話で選ばれた願い */
+let chatState = "wish"; /* wish | accept | refuse | recipe | done */
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.items)) return s; }
+  }catch(e){}
+  return { items:[], log:[], seeded:false, autoOpened:false };
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+
+function seedIfNeeded(){
+  if(state.seeded) return;
+  state.seeded = true;
+  const mk = (name, days, kind) => ({
+    id:"seed-"+name, name, cat:(PRESETS[name]||{}).cat || "その他",
+    expiry:addDays(days), kind, status:"alive",
+    personality: PERSONALITY_NAMES[hashStr(name) % PERSONALITY_NAMES.length]
+  });
+  state.items = [
+    mk("豆腐", 0, "賞味期限"),
+    mk("牛乳", 1, "消費期限"),
+    mk("卵", 2, "賞味期限")
+  ];
+  save();
+}
+
+function bandOf(days){
+  if(days > 3) return "ok";
+  if(days >= 1) return "soon";
+  if(days === 0) return "today";
+  return "over";
+}
+function bandLabel(days, kind){
+  if(days > 3) return "まだ元気";
+  if(days >= 1) return "あと" + days + "日";
+  if(days === 0) return "今日が期限";
+  return kind === "消費期限" ? "期限切れ" : "期限切れ";
+}
+function wishFor(item){
+  const table = PRESETS[item.name] || GENERIC[item.cat] || GENERIC["その他"];
+  const rnd = mulberry32(hashStr(item.id + "|" + todayStr()));
+  return pick(rnd, table.wishes);
+}
+function personalityOf(item){ return PERSONALITIES[item.personality] || PERSONALITIES["元気っ子"]; }
+
+/* ============ 描画 ============ */
+function renderHero(){
+  const hero = $("hero");
+  const alive = state.items.filter((i) => i.status === "alive");
+  if(alive.length === 0){
+    hero.innerHTML =
+      '<p class="label">冷蔵庫は、いま空っぽです</p>' +
+      '<p class="hero-empty serif" style="margin-top:10px">食材を迎えると、ここに一番危ない食材の「最期の願い」が表示されます。</p>' +
+      '<div class="cta-row"><button class="btn btn-gold" type="button" onclick="document.getElementById(\'inName\').focus()">食材を迎える</button></div>';
+    return;
+  }
+  alive.sort((a,b) => daysLeft(a.expiry) - daysLeft(b.expiry));
+  const item = alive[0];
+  const d = daysLeft(item.expiry);
+  const band = bandOf(d);
+  const rnd = mulberry32(hashStr(item.id + "|hero|" + todayStr()));
+  const line = pick(rnd, BAND_LINES[band]);
+  const wish = wishFor(item);
+  const daysHtml = d < 0
+    ? '<span class="days">' + Math.abs(d) + '</span><span class="days-unit">日過ぎた</span>'
+    : d === 0
+    ? '<span class="days">0</span><span class="days-unit">日 — 今日が期限</span>'
+    : '<span class="days">' + d + '</span><span class="days-unit">日</span>';
+  const danger = (band === "today" || band === "over") ? " danger" : "";
+  hero.innerHTML =
+    '<p class="label">いちばん危ない食材 — ' + esc(item.kind) + ' ' + esc(fmtDate(item.expiry)) + '</p>' +
+    '<p class="name serif">' + esc(item.name) + '</p>' +
+    '<div class="days-row">' + daysHtml + '</div>' +
+    '<p><span class="band' + danger + '">' + esc(bandLabel(d, item.kind)) + '</span></p>' +
+    '<p class="lastwords serif' + (band === "today" ? " tremble" : "") + '">「' + esc(line) + '」</p>' +
+    '<p class="lastwords serif" style="font-size:14.5px;opacity:.85">願い: 「' + esc(wish.wish) + '」</p>' +
+    '<div class="cta-row">' +
+      '<button class="btn btn-gold" type="button" data-act="talk" data-id="' + esc(item.id) + '">話を聞く</button>' +
+      '<button class="btn btn-ghost" type="button" data-act="scroll-list">冷蔵庫の中を見る</button>' +
+    '</div>';
+  hero.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
+    if(b.dataset.act === "talk") openChat(b.dataset.id);
+    else $("list-h").scrollIntoView({ behavior:"smooth", block:"start" });
+  }));
+}
+
+function renderList(){
+  const list = $("itemList");
+  const alive = state.items.filter((i) => i.status === "alive");
+  const done = state.items.filter((i) => i.status !== "alive");
+  const all = alive.slice().sort((a,b) => daysLeft(a.expiry) - daysLeft(b.expiry)).concat(done);
+  $("listCount").textContent = alive.length ? "（生きている食材 " + alive.length + "件）" : "";
+  if(all.length === 0){
+    list.innerHTML = '<div class="empty-list">まだ食材がいません。下のフォームから迎えてください。</div>';
+    return;
+  }
+  list.innerHTML = "";
+  all.forEach((item) => {
+    const d = daysLeft(item.expiry);
+    const band = bandOf(d);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "row";
+    btn.setAttribute("aria-label", item.name + "、" + bandLabel(d, item.kind) + "。タップして話を聞く");
+    let dotCls = "", pillCls = "", pillTxt = "";
+    if(item.status === "cooked"){ dotCls = "done"; pillCls = "done-gold"; pillTxt = "成仏"; }
+    else if(item.status === "discarded"){ dotCls = "done"; pillCls = "done-gray"; pillTxt = "無念"; }
+    else if(band === "ok"){ dotCls = ""; pillCls = "ok"; pillTxt = "あと" + d + "日"; }
+    else if(band === "soon"){ dotCls = "warn"; pillCls = "warn"; pillTxt = "あと" + d + "日"; }
+    else if(band === "today"){ dotCls = "danger"; pillCls = "danger"; pillTxt = "今日"; }
+    else { dotCls = "danger"; pillCls = "over"; pillTxt = Math.abs(d) + "日過ぎ"; }
+    const sub = item.status === "alive"
+      ? esc(item.kind) + " " + esc(fmtDate(item.expiry)) + " ・ " + esc(item.cat)
+      : (item.status === "cooked" ? "成仏しました" : "無念でした");
+    btn.innerHTML =
+      '<span class="dot ' + dotCls + '">' + esc(item.name.slice(0,1)) + '</span>' +
+      '<span class="mid"><span class="rname">' + esc(item.name) + '</span><br><span class="rsub">' + sub + '</span></span>' +
+      '<span class="pill ' + pillCls + '">' + esc(pillTxt) + '</span>';
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "del"; del.setAttribute("aria-label", item.name + "を削除");
+    del.textContent = "×";
+    del.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if(!confirm("「" + item.name + "」を冷蔵庫から削除しますか？（記録は残りません）")) return;
+      state.items = state.items.filter((x) => x.id !== item.id);
+      if(chatItemId === item.id) closeChat();
+      save(); renderAll();
+    });
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex"; wrap.style.gap = "8px"; wrap.style.alignItems = "stretch";
+    btn.style.flex = "1";
+    btn.addEventListener("click", () => { if(item.status === "alive") openChat(item.id); });
+    wrap.appendChild(btn); wrap.appendChild(del);
+    list.appendChild(wrap);
+  });
+}
+
+function renderLog(){
+  const cooked = state.log.filter((e) => e.result === "成仏").length;
+  const discarded = state.log.filter((e) => e.result === "無念").length;
+  $("statCooked").textContent = cooked;
+  $("statDiscarded").textContent = discarded;
+  $("statRate").textContent = (cooked + discarded) === 0 ? "—" : Math.round(cooked / (cooked + discarded) * 100) + "%";
+  const box = $("logList");
+  if(state.log.length === 0){
+    box.innerHTML = '<div class="empty-log">まだ供養の記録がありません。食材の願いを叶えて、最初の成仏を。</div>';
+    return;
+  }
+  box.innerHTML = "";
+  state.log.slice().reverse().forEach((e) => {
+    const div = document.createElement("div");
+    div.className = "log-item";
+    const gold = e.result === "成仏";
+    div.innerHTML =
+      '<span class="mark ' + (gold ? "gold" : "gray") + '">' + (gold ? "成" : "無") + '</span>' +
+      '<span class="txt"><strong>' + esc(e.name) + '</strong> — ' + esc(e.result) + '。「' + esc(e.note) + '」</span>' +
+      '<span class="date">' + esc(e.date) + '</span>';
+    box.appendChild(div);
+  });
+}
+
+function renderAll(){ renderHero(); renderList(); renderLog(); }
+
+/* ============ チャット ============ */
+function bubble(who, html, tremble){
+  const div = document.createElement("div");
+  div.className = "bubble " + who + (tremble ? " tremble" : "");
+  div.innerHTML = html;
+  $("chatBody").appendChild(div);
+  $("chatBody").scrollTop = $("chatBody").scrollHeight;
+}
+function sysBubble(text){
+  const div = document.createElement("div");
+  div.className = "bubble sys";
+  div.textContent = text;
+  $("chatBody").appendChild(div);
+  $("chatBody").scrollTop = $("chatBody").scrollHeight;
+}
+function setChoices(list){
+  const box = $("chatChoices");
+  box.innerHTML = "";
+  list.forEach((c) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn " + (c.cls || "btn-line");
+    b.textContent = c.label;
+    b.addEventListener("click", () => { bubble("user", esc(c.label)); c.fn(); });
+    box.appendChild(b);
+  });
+}
+function showRecipeCard(item, wish){
+  const r = wish.recipe;
+  $("chatRecipe").innerHTML =
+    '<div class="recipe">' +
+      '<p class="r-label">看取りレシピ — ' + esc(item.name) + 'の願いを叶える</p>' +
+      '<p class="r-title serif">' + esc(r.title) + '</p>' +
+      '<p class="r-time">所要時間: 約' + esc(r.time) + '</p>' +
+      '<ol>' + r.steps.map((s) => "<li>" + esc(s) + "</li>").join("") + '</ol>' +
+      '<p class="r-pair">一緒に使うといい食材: ' + esc(r.pair) + '</p>' +
+    '</div>';
+}
+function clearRecipe(){ $("chatRecipe").innerHTML = ""; }
+
+function openChat(id){
+  const item = state.items.find((x) => x.id === id);
+  if(!item || item.status !== "alive") return;
+  chatItemId = id;
+  chatState = "wish";
+  chatWish = wishFor(item);
+  const d = daysLeft(item.expiry);
+  const band = bandOf(d);
+  const p = personalityOf(item);
+  $("chatSection").hidden = false;
+  $("chatAvatar").textContent = item.name.slice(0,1);
+  $("chatWho").textContent = item.name;
+  $("chatWhoSub").innerHTML = esc(item.kind) + " " + esc(fmtDate(item.expiry)) + " ・ " + esc(bandLabel(d, item.kind)) + "<br>性格：" + esc(item.personality);
+  $("chatBody").innerHTML = "";
+  clearRecipe();
+  $("chatWarn").innerHTML = "";
+  const rnd = mulberry32(hashStr(item.id + "|chat|" + todayStr()));
+  const line = pick(rnd, BAND_LINES[band]);
+  bubble("food", '<span class="serif">' + esc(p.intro) + '</span>');
+  bubble("food", '<span class="serif">' + esc(line) + '</span>', band === "today");
+  if(band === "over" && item.kind === "消費期限"){
+    $("chatWarn").innerHTML = '<div class="warn-box">消費期限を過ぎています。安全のため、この食材は食べないでください。無念として供養しましょう。</div>';
+    bubble("food", '<span class="serif">僕の願いは、もう叶えられない。でも、最後に君と話せてよかったよ。ありがとう。</span>');
+    setChoices([
+      { label:"無念として供養する", cls:"btn-tomato", fn:() => doDiscard(item, "消費期限を過ぎてしまった。") },
+      { label:"閉じる", cls:"btn-line", fn:closeChat }
+    ]);
+    $("chatSection").scrollIntoView({ behavior:"smooth", block:"start" });
+    return;
+  }
+  if(band === "over" && item.kind === "賞味期限"){
+    bubble("food", '<span class="serif">賞味期限は過ぎちゃったけど、味とにおいを確認して、まだ大丈夫そうなら…僕の願いを聞いてくれる？</span>');
+  }
+  bubble("food", '<span class="serif">「' + esc(chatWish.wish) + '」</span>');
+  setChoices([
+    { label:"任せろ、その願い叶えてやる", cls:"btn-navy", fn:() => acceptWish(item) },
+    { label:"それは無理だ、ごめん", cls:"btn-line", fn:() => refuseWish(item) },
+    { label:"レシピだけ教えて", cls:"btn-mint", fn:() => recipeOnly(item) }
+  ]);
+  $("chatSection").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+function acceptWish(item){
+  chatState = "accept";
+  const p = personalityOf(item);
+  const joys = [
+    "本当に!? やったぁ！ ありがとう、ありがとう！",
+    "うれしい…！ 君がいてくれて、よかった" + p.end,
+    "任せてくれるんだね。ありがとう、最高の最期にしてくれ！"
+  ];
+  const rnd = mulberry32(hashStr(item.id + "|joy|" + todayStr()));
+  bubble("food", '<span class="serif">' + esc(pick(rnd, joys)) + '</span>');
+  showRecipeCard(item, chatWish);
+  sysBubble("レシピ通りに作れたら、「作ったよ」を押してね");
+  setChoices([
+    { label:"作ったよ（成仏）", cls:"btn-gold", fn:() => doCooked(item) },
+    { label:"やっぱりやめる", cls:"btn-line", fn:() => { clearRecipe(); backToWish(item); } }
+  ]);
+}
+function refuseWish(item){
+  chatState = "refuse";
+  const p = personalityOf(item);
+  bubble("food", '<span class="serif">そっか…。分かったよ。無理にとは言わない' + p.end + ' でも、最後にもう一度だけ考えてくれないかな。僕の願いは、あれだけなんだ。</span>');
+  setChoices([
+    { label:"捨てる（無念として供養）", cls:"btn-tomato", fn:() => doDiscard(item, "願いを叶えてあげられなかった。") },
+    { label:"もう一度考える", cls:"btn-line", fn:() => backToWish(item) }
+  ]);
+}
+function recipeOnly(item){
+  chatState = "recipe";
+  bubble("food", '<span class="serif">分かったよ。レシピを置いておくね。気が変わったら、いつでも声をかけて。</span>');
+  showRecipeCard(item, chatWish);
+  setChoices([
+    { label:"作ったよ（成仏）", cls:"btn-gold", fn:() => doCooked(item) },
+    { label:"閉じる", cls:"btn-line", fn:closeChat }
+  ]);
+}
+function backToWish(item){
+  chatState = "wish";
+  bubble("food", '<span class="serif">「' + esc(chatWish.wish) + '」</span>');
+  setChoices([
+    { label:"任せろ、その願い叶えてやる", cls:"btn-navy", fn:() => acceptWish(item) },
+    { label:"それは無理だ、ごめん", cls:"btn-line", fn:() => refuseWish(item) },
+    { label:"レシピだけ教えて", cls:"btn-mint", fn:() => recipeOnly(item) }
+  ]);
+}
+
+function doCooked(item){
+  item.status = "cooked";
+  state.log.push({ date: todayStr().slice(5).replace("-","/"), name: item.name, result: "成仏", note: chatWish.recipe.title + "になった" });
+  save();
+  showAscend(item.name + "は、" + chatWish.recipe.title + "になって成仏しました。", "ありがとう。おいしく食べてくれて、うれしかったよ。");
+  chatState = "done";
+  setChoices([{ label:"供養帳を見る", cls:"btn-navy", fn:() => { closeChat(); $("log-h").scrollIntoView({ behavior:"smooth" }); } }]);
+  renderAll();
+}
+function doDiscard(item, note){
+  item.status = "discarded";
+  state.log.push({ date: todayStr().slice(5).replace("-","/"), name: item.name, result: "無念", note });
+  save();
+  sysBubble("「" + item.name + "」を無念として供養帳に記録しました。次は、期限の前に声をかけてあげてください。");
+  chatState = "done";
+  setChoices([{ label:"供養帳を見る", cls:"btn-navy", fn:() => { closeChat(); $("log-h").scrollIntoView({ behavior:"smooth" }); } }]);
+  renderAll();
+}
+function closeChat(){
+  $("chatSection").hidden = true;
+  chatItemId = null; chatWish = null;
+}
+
+function showAscend(big, small){
+  const root = $("ascendRoot");
+  root.innerHTML = "";
+  const ov = document.createElement("div");
+  ov.className = "ascend";
+  let motes = "";
+  for(let i=0;i<16;i++){
+    const left = 8 + Math.random()*84;
+    const delay = (Math.random()*0.7).toFixed(2);
+    const size = (5 + Math.random()*7).toFixed(0);
+    motes += '<span class="mote" style="left:' + left + '%;width:' + size + 'px;height:' + size + 'px;animation-delay:' + delay + 's"></span>';
+  }
+  ov.innerHTML = '<div class="motes">' + motes + '</div>' +
+    '<p class="big serif">' + esc(big) + '</p>' +
+    '<p class="small">' + esc(small) + '</p>';
+  root.appendChild(ov);
+  setTimeout(() => { root.innerHTML = ""; }, 2600);
+}
+
+/* ============ 登録フォーム ============ */
+let selectedKind = "賞味期限";
+function renderPresetChips(){
+  const box = $("presetChips");
+  box.innerHTML = "";
+  PRESET_NAMES.forEach((name) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = name;
+    b.addEventListener("click", () => {
+      $("inName").value = name;
+      $("inCat").value = PRESETS[name].cat;
+      box.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
+      b.classList.add("on");
+      $("inDate").focus();
+    });
+    box.appendChild(b);
+  });
+}
+function setKind(kind){
+  selectedKind = kind;
+  $("kindBest").classList.toggle("on", kind === "賞味期限");
+  $("kindUse").classList.toggle("on", kind === "消費期限");
+  $("kindBest").setAttribute("aria-pressed", kind === "賞味期限");
+  $("kindUse").setAttribute("aria-pressed", kind === "消費期限");
+  $("kindHint").textContent = kind === "賞味期限"
+    ? "賞味期限：おいしく食べられる目安。過ぎてもすぐに危険ではありません。"
+    : "消費期限：安全に食べられる期限。過ぎたものは食べないでください。";
+}
+$("kindBest").addEventListener("click", () => setKind("賞味期限"));
+$("kindUse").addEventListener("click", () => setKind("消費期限"));
+$("addBtn").addEventListener("click", () => {
+  const name = $("inName").value.trim();
+  const date = $("inDate").value;
+  const cat = $("inCat").value;
+  const err = $("formError");
+  if(!name){ err.textContent = "食材の名前を入れてください。"; $("inName").focus(); return; }
+  if(!date){ err.textContent = "期限の日付を選んでください。"; $("inDate").focus(); return; }
+  err.textContent = "";
+  const item = {
+    id: "u" + Date.now().toString(36) + Math.floor(Math.random()*1e4).toString(36),
+    name, cat, expiry: date, kind: selectedKind, status: "alive",
+    personality: PERSONALITY_NAMES[hashStr(name + Date.now()) % PERSONALITY_NAMES.length]
+  };
+  state.items.push(item);
+  save();
+  renderAll();
+  $("inName").value = "";
+  $("inDate").value = addDays(3);
+  document.querySelectorAll("#presetChips .chip").forEach((c) => c.classList.remove("on"));
+  openChat(item.id);
+});
+$("chatClose").addEventListener("click", closeChat);
+$("resetBtn").addEventListener("click", () => {
+  if(!confirm("登録した食材と供養の記録をすべて消して、最初からやり直しますか？")) return;
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  state = load();
+  seedIfNeeded();
+  closeChat();
+  renderAll();
+  $("inName").value = "";
+  $("inDate").value = addDays(3);
+  setKind("賞味期限");
+});
+
+/* ============ 初期化 ============ */
+seedIfNeeded();
+renderPresetChips();
+$("inDate").value = addDays(3);
+renderAll();
+/* 初速の没入感: 初回だけ、一番危ない食材（豆腐・期限当日）のチャットを自動で開く */
+if(!state.autoOpened){
+  state.autoOpened = true;
+  save();
+  const alive = state.items.filter((i) => i.status === "alive");
+  if(alive.length){
+    alive.sort((a,b) => daysLeft(a.expiry) - daysLeft(b.expiry));
+    setTimeout(() => openChat(alive[0].id), 500);
+  }
+}
+</script>
+</body>
+</html>
