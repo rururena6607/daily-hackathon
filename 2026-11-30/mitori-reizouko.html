@@ -181,6 +181,13 @@
   .bubble.tremble{animation:tremble .9s ease-in-out infinite, pop .28s cubic-bezier(.2,.9,.3,1.2)}
   .choices{padding:8px 20px 20px;display:flex;flex-direction:column;gap:8px}
   .choices .btn{width:100%}
+  .free-talk{display:flex;gap:8px;padding:0 20px 20px}
+  .free-talk input{
+    flex:1;min-width:0;min-height:48px;padding:10px 14px;border-radius:12px;
+    border:1.5px solid var(--line);background:#fff;font-family:inherit;font-size:15px;color:var(--ink);
+  }
+  .free-talk input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(127,181,160,.25)}
+  .free-talk .btn{flex:none;padding:12px 16px}
   .warn-box{margin:0 20px 16px;padding:12px 14px;border-radius:12px;background:rgba(228,87,46,.10);border:1.5px solid rgba(228,87,46,.45);color:#8F2D12;font-size:13.5px;font-weight:700;line-height:1.7}
 
   /* ---- recipe card ---- */
@@ -270,6 +277,10 @@
       <div id="chatWarn"></div>
       <div id="chatRecipe"></div>
       <div class="choices" id="chatChoices"></div>
+      <div class="free-talk" id="freeTalk">
+        <input type="text" id="freeInput" placeholder="食材に一言伝える（例：ありがとう）" maxlength="60" autocomplete="off" aria-label="食材に一言伝える">
+        <button class="btn btn-line" id="freeSend" type="button">伝える</button>
+      </div>
     </div>
   </section>
 
@@ -554,8 +565,15 @@ function bandLabel(days, kind){
   if(days === 0) return "今日が期限";
   return "期限切れ";
 }
+function tableFor(item){
+  if(PRESETS[item.name]) return PRESETS[item.name];
+  /* 自由入力の名前がプリセット名を含む場合（例:「木綿豆腐」→「豆腐」）は、その食材の願い表を使う */
+  const key = PRESET_NAMES.find((k) => item.name.indexOf(k) !== -1 || k.indexOf(item.name) !== -1);
+  if(key) return PRESETS[key];
+  return GENERIC[item.cat] || GENERIC["その他"];
+}
 function wishFor(item){
-  const table = PRESETS[item.name] || GENERIC[item.cat] || GENERIC["その他"];
+  const table = tableFor(item);
   let wishes = table.wishes;
   /* 期限切れの食材には、生食・冷たいままの願いを出さない（加熱する願いに絞る） */
   if(daysLeft(item.expiry) < 0){
@@ -741,6 +759,8 @@ function openChat(id, scroll){
   const band = bandOf(d);
   const p = personalityOf(item);
   $("chatSection").hidden = false;
+  $("freeTalk").hidden = false;
+  $("freeInput").value = "";
   $("chatAvatar").textContent = item.name.slice(0,1);
   $("chatWho").textContent = item.name;
   $("chatWhoSub").innerHTML = esc(item.kind) + " " + esc(fmtDate(item.expiry)) + " ・ " + esc(bandLabel(d, item.kind)) + "<br>性格：" + esc(item.personality);
@@ -762,7 +782,7 @@ function openChat(id, scroll){
     return;
   }
   if(band === "over" && item.kind === "賞味期限"){
-    bubble("food", '<span class="serif">賞味期限は過ぎちゃったけど…。少しでもにおいや見た目に違和感があったら、無理しないでね。加熱する料理なら、まだ僕を救えるかもしれないよ。</span>');
+    bubble("food", '<span class="serif">賞味期限は過ぎちゃったけど…。まず確認してね。見た目やにおいに少しでも違和感があったら、僕の願いより安全を優先して。無理しないでね。</span>');
   }
   bubble("food", '<span class="serif">' + esc(p.ask) + '</span>');
   bubble("food", '<span class="serif">「' + esc(chatWish.wish) + '」</span>');
@@ -779,7 +799,7 @@ function setWishChoices(item){
   ]);
 }
 function switchWish(item){
-  const table = PRESETS[item.name] || GENERIC[item.cat] || GENERIC["その他"];
+  const table = tableFor(item);
   let wishes = table.wishes;
   if(daysLeft(item.expiry) < 0){
     const heated = wishes.filter((w) => !w.raw);
@@ -805,7 +825,7 @@ function acceptWish(item){
   mentionPair(item, chatWish);
   sysBubble("レシピ通りに作れたら、「作ったよ」を押してね");
   setChoices([
-    { label:"作ったよ（成仏）", cls:"btn-gold", fn:() => doCooked(item) },
+    { label:"作ったよ", cls:"btn-gold", fn:() => confirmCooked(item) },
     { label:"やっぱりやめる", cls:"btn-line", fn:() => { clearRecipe(); backToWish(item); } }
   ]);
 }
@@ -823,8 +843,16 @@ function recipeOnly(item){
   showRecipeCard(item, chatWish);
   mentionPair(item, chatWish);
   setChoices([
-    { label:"作ったよ（成仏）", cls:"btn-gold", fn:() => doCooked(item) },
+    { label:"作ったよ", cls:"btn-gold", fn:() => confirmCooked(item) },
     { label:"閉じる", cls:"btn-line", fn:closeChat }
+  ]);
+}
+/* 「作ったよ」は2段階に: 確認を挟むことで、押すだけの成仏にしない */
+function confirmCooked(item){
+  bubble("food", '<span class="serif">本当に作ってくれたの？ 「' + esc(chatWish.recipe.title) + '」、おいしくできた？</span>');
+  setChoices([
+    { label:"うん、作ったよ（成仏）", cls:"btn-gold", fn:() => doCooked(item) },
+    { label:"まだ作ってない", cls:"btn-line", fn:() => { clearRecipe(); backToWish(item); } }
   ]);
 }
 function backToWish(item){
@@ -848,6 +876,7 @@ function doCooked(item){
   const letter = "「ありがとう。" + chatWish.recipe.title + "になって、最高の最期だったよ。君のおかげで、僕は無駄にならなかった。またね。」";
   showAscend(item.name + "は、" + chatWish.recipe.title + "になって成仏しました。", "ありがとう。おいしく食べてくれて、うれしかったよ。", letter);
   chatState = "done";
+  $("freeTalk").hidden = true;
   setChoices([{ label:"供養帳を見る", cls:"btn-navy", fn:() => { closeChat(); $("log-h").scrollIntoView({ behavior:"smooth" }); } }]);
   renderAll();
 }
@@ -858,6 +887,7 @@ function doDiscard(item, note){
   save();
   sysBubble("「" + item.name + "」を無念として供養帳に記録しました。次は、期限の前に声をかけてあげてください。");
   chatState = "done";
+  $("freeTalk").hidden = true;
   setChoices([{ label:"供養帳を見る", cls:"btn-navy", fn:() => { closeChat(); $("log-h").scrollIntoView({ behavior:"smooth" }); } }]);
   renderAll();
 }
@@ -866,13 +896,47 @@ function closeChat(){
   chatItemId = null; chatWish = null;
 }
 
+/* 自由入力の一言返信: 固定選択肢だけでは単調になる弱点への対応 */
+const FREE_REPLY_PREFIX = {
+  "元気っ子": "やった！",
+  "せっかち": "わかったわかった、",
+  "のんびり": "ふむふむ、",
+  "誇り高き": "ふむ。",
+  "おっとり": "あらあら、"
+};
+function freeReply(item, text){
+  const p = personalityOf(item);
+  if(/ありがとう|ありがと/.test(text)) return "ありがとうって言ってくれて、うれしいな。僕、がんばっておいしくなるからね。";
+  if(/がんばれ|がんばって|頑張れ|頑張って/.test(text)) return "うん！ がんばるよ。最期まで、元気でいるからね。";
+  if(/ごめん|ごめんなさい/.test(text)) return "謝らなくていいよ。君が来てくれただけで、もう十分うれしいんだ。";
+  if(/すごい|えらい|かわいい|大好き|好き/.test(text)) return "えへへ、照れるなぁ。そんなこと言われたら、もっとおいしくなっちゃうよ。";
+  if(/さようなら|さよなら|バイバイ|またね/.test(text)) return "うん、またね。僕のこと、忘れないでね。";
+  const rnd = mulberry32(hashStr(item.id + "|" + text));
+  const defaults = ["うんうん、聞いてるよ。", "そうなんだ。もっと聞かせて。", "へぇ、そうなんだ。君って面白いね。"];
+  return (FREE_REPLY_PREFIX[item.personality] || "") + pick(rnd, defaults);
+}
+function sendFree(){
+  const item = state.items.find((x) => x.id === chatItemId);
+  if(!item || item.status !== "alive" || chatState === "done") return;
+  const input = $("freeInput");
+  const text = input.value.trim();
+  if(!text) return;
+  bubble("user", esc(text));
+  input.value = "";
+  setTimeout(() => bubble("food", '<span class="serif">' + esc(freeReply(item, text)) + '</span>'), 450);
+}
+$("freeSend").addEventListener("click", sendFree);
+$("freeInput").addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); sendFree(); } });
+
 function showAscend(big, small, letter){
   const root = $("ascendRoot");
   root.innerHTML = "";
+  if(ascendTimer) clearTimeout(ascendTimer);
   const ov = document.createElement("div");
   ov.className = "ascend";
   ov.setAttribute("role", "dialog");
-  ov.setAttribute("aria-label", "成仏の演出。タップで閉じます");
+  ov.setAttribute("aria-label", "成仏の演出。タップまたはEscapeキーで閉じます");
+  ov.tabIndex = -1;
   let motes = "";
   for(let i=0;i<16;i++){
     const left = 8 + Math.random()*84;
@@ -886,10 +950,18 @@ function showAscend(big, small, letter){
     (letter ? '<p class="small serif" style="margin-top:16px;font-size:15px;line-height:1.9;max-width:480px">' + esc(letter) + '</p>' : '') +
     '<p class="small" style="margin-top:18px;opacity:.6;font-size:12.5px">タップで閉じる</p>';
   root.appendChild(ov);
-  const close = () => { root.innerHTML = ""; };
+  const close = () => {
+    if(ascendTimer){ clearTimeout(ascendTimer); ascendTimer = null; }
+    document.removeEventListener("keydown", onKey);
+    root.innerHTML = "";
+  };
+  const onKey = (e) => { if(e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
   ov.addEventListener("click", close);
-  setTimeout(close, 4000);
+  ov.focus();
+  ascendTimer = setTimeout(close, 4000);
 }
+let ascendTimer = null;
 
 /* ============ 登録フォーム ============ */
 let selectedKind = "賞味期限";
@@ -964,6 +1036,12 @@ seedIfNeeded();
 renderPresetChips();
 $("inDate").value = addDays(3);
 renderAll();
+/* 日付またぎの再描画: 60秒ごとに日付が変わっていたら表示を更新する */
+let lastRenderedDate = todayStr();
+setInterval(() => {
+  const t = todayStr();
+  if(t !== lastRenderedDate){ lastRenderedDate = t; renderAll(); }
+}, 60000);
 /* 初速の没入感: 初回だけ、一番危ない食材（豆腐・期限当日）のチャットを自動で開く */
 if(!state.autoOpened){
   state.autoOpened = true;
