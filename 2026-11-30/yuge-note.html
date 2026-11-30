@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>湯気ノート — 消えるから、書ける本音がある。</title>
+<style>
+  :root{
+    --fog:#E8EEF2;
+    --night:#1B2A3A;
+    --night-deep:#0E1620;
+    --amber:#F2B66D;
+    --mist:#9FB3C2;
+    --ink:#1B2A3A;
+    --paper:rgba(255,255,255,.58);
+    --line:rgba(255,255,255,.65);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--night-deep);color:var(--ink);
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;
+    overscroll-behavior:none;
+  }
+  #stage{position:fixed;inset:0;overflow:hidden}
+  #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #scene{z-index:1}
+  #fog{z-index:3;touch-action:none;cursor:crosshair}
+  #overlay{z-index:4;pointer-events:none}
+
+  /* ---------- ヘッダー ---------- */
+  header{
+    position:absolute;top:0;left:0;right:0;z-index:5;
+    display:flex;justify-content:space-between;align-items:flex-start;
+    padding:18px 20px 0;pointer-events:none;
+  }
+  .title-block{pointer-events:auto}
+  h1{
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    font-size:22px;font-weight:600;letter-spacing:.14em;color:#2A3542;
+    text-shadow:0 1px 0 rgba(255,255,255,.55);
+  }
+  h1 small{
+    display:block;font-size:11px;letter-spacing:.06em;color:#4A5A68;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+    font-weight:400;margin-top:5px;
+  }
+  .counter{
+    pointer-events:auto;
+    background:var(--paper);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:18px;
+    padding:10px 14px;text-align:right;
+    box-shadow:0 10px 28px rgba(14,22,32,.16);
+  }
+  .counter .lbl{font-size:10px;font-weight:700;letter-spacing:.1em;color:#5A6B7A}
+  .counter .num{
+    font-size:30px;font-weight:800;line-height:1.05;color:var(--night);
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  }
+  .counter .num em{font-style:normal;font-size:12px;font-weight:700;color:#5A6B7A;margin-left:2px}
+
+  /* ---------- フッター ---------- */
+  footer{
+    position:absolute;left:0;right:0;bottom:0;z-index:5;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:0 14px calc(12px + env(safe-area-inset-bottom));
+    pointer-events:none;
+  }
+  footer > *{pointer-events:auto}
+  .microcopy{
+    font-size:10.5px;color:#3D4C5A;letter-spacing:.04em;
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+  }
+  .panel{
+    width:100%;max-width:560px;
+    background:var(--paper);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:20px;
+    padding:12px 12px 10px;
+    box-shadow:0 14px 34px rgba(14,22,32,.18);
+  }
+  .panel.collapsed .collapsible{display:none}
+  .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .row + .row{margin-top:8px}
+  .row-label{font-size:11px;font-weight:700;letter-spacing:.08em;color:#5A6B7A;white-space:nowrap}
+  .chip{
+    appearance:none;border:1px solid rgba(27,42,58,.16);
+    background:rgba(255,255,255,.65);color:#33475A;
+    border-radius:999px;min-height:40px;padding:0 12px;
+    font-size:12.5px;font-weight:600;letter-spacing:.02em;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;
+    transition:background .2s ease,transform .12s ease,box-shadow .2s ease;
+    font-family:inherit;
+  }
+  .chip:hover{background:#fff}
+  .chip:active{transform:scale(.96)}
+  .chip:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .chip .dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 -2px 3px rgba(0,0,0,.18)}
+  .chip.on{background:var(--night);color:#fff;border-color:var(--night);box-shadow:0 6px 16px rgba(27,42,58,.28)}
+  .chip.on .dot{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+  .chip.small{min-height:34px;padding:0 11px;font-size:12px}
+  .btn-primary{
+    appearance:none;border:none;border-radius:999px;min-height:46px;padding:0 20px;
+    background:var(--night);color:#fff;font-size:14px;font-weight:700;letter-spacing:.04em;
+    cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+    box-shadow:0 10px 22px rgba(27,42,58,.32);
+    transition:transform .12s ease,box-shadow .2s ease;
+    font-family:inherit;
+  }
+  .btn-primary:hover{box-shadow:0 12px 26px rgba(27,42,58,.4)}
+  .btn-primary:active{transform:scale(.97)}
+  .btn-primary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .btn-primary .breath{font-size:17px;line-height:1}
+  .btn-ghost{
+    appearance:none;border:1px solid rgba(27,42,58,.16);border-radius:999px;
+    min-height:44px;padding:0 14px;background:transparent;color:#33475A;
+    font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+    transition:background .2s ease,transform .12s ease;
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.7)}
+  .btn-ghost:active{transform:scale(.96)}
+  .btn-ghost:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .spacer{flex:1}
+
+  /* 息を吹きかけているときの合図 */
+  #breath-hint{
+    position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.9);
+    z-index:6;pointer-events:none;opacity:0;
+    font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+    font-size:26px;letter-spacing:.3em;color:rgba(255,255,255,.92);
+    text-shadow:0 2px 18px rgba(14,22,32,.55);
+    transition:opacity .35s ease,transform .35s ease;
+  }
+  #breath-hint.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  /* ガイド */
+  #guide{
+    position:absolute;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(14,22,32,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+    padding:20px;transition:opacity .3s ease;
+  }
+  #guide.hide{opacity:0;pointer-events:none}
+  .guide-card{
+    width:100%;max-width:480px;background:#F4F7F9;border-radius:24px;
+    padding:26px 24px 22px;box-shadow:0 24px 60px rgba(14,22,32,.35);
+  }
+  .guide-card h2{
+    font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+    font-size:21px;font-weight:600;letter-spacing:.08em;color:var(--night);line-height:1.5;
+  }
+  .guide-card h2 span{color:#B07A2E}
+  .guide-card p.lead{font-size:13px;line-height:1.9;color:#4A5A68;margin-top:8px}
+  .steps{list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .steps li{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.7;color:#33475A}
+  .steps .n{
+    flex:none;width:26px;height:26px;border-radius:50%;background:var(--night);color:#fff;
+    font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px;
+  }
+  .guide-card .btn-primary{width:100%;justify-content:center;margin-top:20px}
+  .guide-card .note{font-size:11px;color:#6B7C8A;text-align:center;margin-top:12px;letter-spacing:.03em}
+  [hidden]{display:none !important}
+  @media (max-width:380px){
+    h1{font-size:19px}
+    .counter .num{font-size:25px}
+    .chip{padding:0 11px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene"></canvas>
+  <canvas id="fog"></canvas>
+  <canvas id="overlay"></canvas>
+
+  <header>
+    <div class="title-block">
+      <h1>湯気ノート<small>消えるから、書ける本音がある。</small></h1>
+    </div>
+    <div class="counter" role="status" aria-label="今日、手放せたことの数">
+      <div class="lbl">今日、手放せたこと</div>
+      <div class="num"><span id="count">0</span><em>こ</em></div>
+    </div>
+  </header>
+
+  <div id="breath-hint" aria-hidden="true">はぁ…</div>
+
+  <footer>
+    <div class="microcopy">保存も送信も履歴も、ありません。書いたものは、あなたの指先にだけ。</div>
+    <div class="panel" id="panel">
+      <div class="row collapsible" role="group" aria-label="いまの気持ち">
+        <span class="row-label">いまの気持ち</span>
+        <button class="chip on" data-mood="moyamoya" type="button"><span class="dot" style="background:#9FB3C2"></span>もやもや</button>
+        <button class="chip" data-mood="tsukareta" type="button"><span class="dot" style="background:#7E9BB5"></span>つかれた</button>
+        <button class="chip" data-mood="iraira" type="button"><span class="dot" style="background:#E07856"></span>イライラ</button>
+        <button class="chip" data-mood="kanashii" type="button"><span class="dot" style="background:#6E8FB0"></span>かなしい</button>
+        <button class="chip" data-mood="hottoshita" type="button"><span class="dot" style="background:#F2B66D"></span>ほっとした</button>
+      </div>
+      <div class="row collapsible" role="group" aria-label="デモで書く">
+        <span class="row-label">ためしに書く</span>
+        <button class="chip small" data-demo="もう無理" type="button">「もう無理」</button>
+        <button class="chip small" data-demo="がんばった" type="button">「がんばった」</button>
+        <button class="chip small" data-demo="ありがとう" type="button">「ありがとう」</button>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="refog" type="button"><span class="breath" aria-hidden="true">〜</span>曇らせる</button>
+        <span class="spacer"></span>
+        <span class="row-label">消える速さ</span>
+        <button class="chip small" data-speed="fast" type="button">はやい</button>
+        <button class="chip small on" data-speed="normal" type="button">ふつう</button>
+        <button class="chip small" data-speed="slow" type="button">ゆっくり</button>
+        <button class="btn-ghost" id="panel-toggle" type="button" aria-expanded="true">しまう</button>
+        <button class="btn-ghost" id="howto" type="button">使い方</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="guide" role="dialog" aria-modal="true" aria-label="湯気ノートの使い方">
+    <div class="guide-card">
+      <h2>書いたら、消える。<br><span>だから書ける。</span></h2>
+      <p class="lead">冬の窓ガラスは、曇っているからこそ本音が書ける。誰にも見せず、誰にも残さず、指先でそっと吐き出す場所です。書いて、ほどいて、冬の窓に預けよう。</p>
+      <ul class="steps">
+        <li><span class="n">1</span><span>窓に指で書く。なぞった跡だけ、向こうの夜景がにじんで見えます。</span></li>
+        <li><span class="n">2</span><span>数秒たつと水滴がつーっと垂れて、曇りが戻って跡形もなくなります。</span></li>
+        <li><span class="n">3</span><span>長押しで「はぁ」と息を吹きかけて、曇らせ直せます。</span></li>
+      </ul>
+      <button class="btn-primary" id="start" type="button">窓を開く</button>
+      <p class="note">保存・送信・履歴は一切ありません。書いた言葉はこの画面の中だけにあります。</p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+/* 湯気ノート: 保存しない。localStorageも使わない。書いたものはこの画面の中だけ。
+   霧の仕組み: pristineな霧テクスチャ(fogTex)を保持し、毎フレーム描き直す。
+   拭き跡はマーク単位で管理し、時間経過でフェードして消える。
+   薄い不透明度の塗り重ねによる埋め戻しは、8bit丸め誤差で霧が完全に戻らない
+   ため使わない（第7回・Claudeレビュー）。 */
+
+var SPEEDS = { fast:{fade:3, dripDelay:[900,1800]}, normal:{fade:6, dripDelay:[1500,3000]}, slow:{fade:11, dripDelay:[2500,4500]} };
+var MOODS = {
+  moyamoya:  {label:"もやもや",   color:"#9FB3C2", dripSpeed:1.0,  word:"すっとしたね"},
+  tsukareta: {label:"つかれた",   color:"#7E9BB5", dripSpeed:0.85, word:"おつかれさま"},
+  iraira:    {label:"イライラ",   color:"#E07856", dripSpeed:1.45, word:"手放したね"},
+  kanashii:  {label:"かなしい",   color:"#6E8FB0", dripSpeed:0.7,  word:"そっと置いていこう"},
+  hottoshita:{label:"ほっとした", color:"#F2B66D", dripSpeed:1.1,  word:"よかったね"}
+};
+var HOLD = 0.3;        /* フェード時間のうち、完全に見えている割合 */
+var GROUP_GAP = 1500;  /* この間隔以内の入力を「1つの言葉」にまとめる */
+
+var scene = document.getElementById("scene");
+var fogC  = document.getElementById("fog");
+var overlayC = document.getElementById("overlay");
+var sctx = scene.getContext("2d");
+var fctx = fogC.getContext("2d");
+var octx = overlayC.getContext("2d");
+var fogTex = document.createElement("canvas");
+var tctx = fogTex.getContext("2d");
+
+var W = 0, H = 0, DPR = 1;
+var mood = "moyamoya";
+var speedKey = "normal";
+var released = 0;             /* 手放せたこと（セッション内のみ） */
+var marks = [];               /* 拭き跡: {kind, elapsed, fadeDelay, fadeDur, group, ...} */
+var drips = [];
+var glows = [];
+var floatWords = [];
+var groups = [];
+var refogFlash = null;
+var drawing = false, breathing = false;
+var activeId = null, lastPt = null, lastMoveT = 0, curMark = null, curGroup = null;
+var pressTimer = null, pressOrigin = null, pressMoved = false;
+var lastAmbient = 0;
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function rand(a,b){ return a + Math.random()*(b-a); }
+function mulberry32(a){
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function smooth(t){ return t*t*(3-2*t); }
+function hexA(hex, a){
+  var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return "rgba("+r+","+g+","+b+","+clamp(a,0,1).toFixed(3)+")";
+}
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  [scene, fogC, overlayC].forEach(function(c){
+    c.width = Math.round(W*DPR); c.height = Math.round(H*DPR);
+  });
+  fogTex.width = Math.round(W*DPR); fogTex.height = Math.round(H*DPR);
+  sctx.setTransform(DPR,0,0,DPR,0,0);
+  fctx.setTransform(DPR,0,0,DPR,0,0);
+  octx.setTransform(DPR,0,0,DPR,0,0);
+  tctx.setTransform(DPR,0,0,DPR,0,0);
+  drawScene();
+  drawFogInto(tctx);
+}
+
+/* ---------- 背面: 窓の向こうの夜景（シード固定でリサイズしても同じ街並み） ---------- */
+function drawScene(){
+  var rnd = mulberry32(20261130);
+  var R = function(a,b){ return a + rnd()*(b-a); };
+  var g = sctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#22364A"); g.addColorStop(.55,"#1B2A3A"); g.addColorStop(1,"#0E1620");
+  sctx.fillStyle = g; sctx.fillRect(0,0,W,H);
+  sctx.fillStyle = "rgba(255,255,255,.75)";
+  for(var i=0;i<70;i++){
+    var r = rnd();
+    sctx.globalAlpha = .15 + r*.55;
+    sctx.beginPath(); sctx.arc(R(0,W), R(0,H*.45), r<.8?1:1.8, 0, 7); sctx.fill();
+  }
+  sctx.globalAlpha = 1;
+  var mg = sctx.createRadialGradient(W*.78, H*.14, 4, W*.78, H*.14, 90);
+  mg.addColorStop(0,"rgba(242,182,109,.5)"); mg.addColorStop(.35,"rgba(242,182,109,.14)"); mg.addColorStop(1,"rgba(242,182,109,0)");
+  sctx.fillStyle = mg; sctx.fillRect(W*.78-90, H*.14-90, 180, 180);
+  sctx.fillStyle = "#F6E3C2";
+  sctx.beginPath(); sctx.arc(W*.78, H*.14, 16, 0, 7); sctx.fill();
+  var x = -10;
+  while(x < W+10){
+    var bw = R(46,110), bh = R(H*.16, H*.42);
+    sctx.fillStyle = "#101B26";
+    sctx.fillRect(x, H-bh, bw, bh);
+    for(var wy=H-bh+12; wy<H-14; wy+=22){
+      for(var wx=x+8; wx<x+bw-10; wx+=18){
+        if(rnd()<.28){
+          sctx.fillStyle = rnd()<.7 ? "rgba(242,182,109,.85)" : "rgba(190,214,232,.7)";
+          sctx.fillRect(wx, wy, 7, 10);
+        }
+      }
+    }
+    x += bw + R(4,18);
+  }
+  for(var j=0;j<14;j++){
+    var bx = R(0,W), by = R(H*.45,H*.95), br = R(14,42);
+    var bg = sctx.createRadialGradient(bx,by,1,bx,by,br);
+    bg.addColorStop(0,"rgba(242,182,109,.34)"); bg.addColorStop(1,"rgba(242,182,109,0)");
+    sctx.fillStyle = bg;
+    sctx.beginPath(); sctx.arc(bx,by,br,0,7); sctx.fill();
+  }
+}
+
+/* ---------- 霧テクスチャ（pristine版。毎フレームここから描き直す） ---------- */
+function drawFogInto(ctx){
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  var g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"rgba(232,238,242,1)");
+  g.addColorStop(.7,"rgba(232,238,242,1)");
+  g.addColorStop(1,"rgba(222,231,238,1)");
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  var mg = ctx.createRadialGradient(W*.78, H*.14, 4, W*.78, H*.14, 110);
+  mg.addColorStop(0,"rgba(242,182,109,.10)"); mg.addColorStop(1,"rgba(242,182,109,0)");
+  ctx.fillStyle = mg; ctx.fillRect(W*.78-110, H*.14-110, 220, 220);
+  for(var i=0;i<Math.round(W*H/2000);i++){
+    var px = rand(0,W), py = rand(0,H), pr = rand(.6,2.2);
+    ctx.fillStyle = Math.random()<.5 ? "rgba(255,255,255,.5)" : "rgba(159,179,194,.35)";
+    ctx.beginPath(); ctx.arc(px,py,pr,0,7); ctx.fill();
+  }
+  for(var j=0;j<Math.round(W/10);j++){
+    var dx = rand(0,W), dy = rand(0,H), dr = rand(2.5,5.5);
+    ctx.fillStyle = "rgba(190,203,214,.5)";
+    ctx.beginPath(); ctx.arc(dx,dy,dr,0,7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.65)";
+    ctx.beginPath(); ctx.arc(dx-dr*.3,dy-dr*.35,dr*.35,0,7); ctx.fill();
+  }
+  for(var k=0;k<Math.round(W/48);k++){
+    var bx = rand(0,W), by = rand(H*.05,H*.8), br = rand(6,9);
+    var trail = rand(26,70);
+    ctx.strokeStyle = "rgba(255,255,255,.28)";
+    ctx.lineWidth = br*.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(bx, by+br); ctx.lineTo(bx, by+br+trail); ctx.stroke();
+    ctx.fillStyle = "rgba(183,198,211,.55)";
+    ctx.beginPath(); ctx.arc(bx,by,br,0,7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.7)";
+    ctx.beginPath(); ctx.arc(bx-br*.3,by-br*.35,br*.32,0,7); ctx.fill();
+  }
+}
+
+/* ---------- グループ（1つの言葉） ---------- */
+function currentGroup(now, forceNew){
+  var g = groups[groups.length-1];
+  if(!forceNew && g && now - g.lastEnd < GROUP_GAP) return g;
+  var ng = {lastEnd:now, totalLen:0, counted:false, cx:0, cy:0,
+    color:MOODS[mood].color, word:MOODS[mood].word, lastMark:null};
+  groups.push(ng);
+  if(groups.length > 20){
+    groups = groups.filter(function(x){ return !x.counted; }).slice(-10);
+  }
+  return ng;
+}
+function onGroupFaded(group){
+  if(group.counted) return;
+  group.counted = true;
+  if(group.totalLen <= 60) return;
+  released++;
+  document.getElementById("count").textContent = released;
+  glows.push({x:group.cx, y:group.cy, r:6, alpha:.85, color:group.color});
+  floatWords.push({x:group.cx, y:Math.max(90, group.cy - 46), text:group.word, t0:performance.now()});
+}
+
+/* ---------- 描画: 指で拭う ---------- */
+function startStroke(x,y,now){
+  drawing = true;
+  curGroup = currentGroup(now, false);
+  curMark = {kind:"path", pts:[[x,y,17]], elapsed:0, fadeDelay:0,
+    fadeDur:SPEEDS[speedKey].fade, group:curGroup, len:0};
+  marks.push(curMark);
+  lastPt = {x:x, y:y}; lastMoveT = now;
+}
+function moveStroke(x,y,now){
+  if(!drawing || !curMark) return;
+  var p = lastPt;
+  var dtMs = Math.max(1, now - lastMoveT);
+  var dist = Math.hypot(x-p.x, y-p.y);
+  var v = dist/dtMs; /* px/ms: ゆっくり=小さい */
+  var r = clamp(26 - v*5, 12, 26);
+  r *= 0.55 + 0.45*Math.min(1, curMark.len/60); /* 描き始めは柔らかく */
+  curMark.pts.push([x,y,r]);
+  curMark.len += dist;
+  lastPt = {x:x, y:y}; lastMoveT = now;
+}
+function endStroke(now){
+  if(!drawing) return;
+  drawing = false;
+  if(curMark){
+    var g = curMark.group;
+    if(curMark.len > 40){
+      var sx=0, sy=0;
+      curMark.pts.forEach(function(pt){ sx+=pt[0]; sy+=pt[1]; });
+      g.cx = sx/curMark.pts.length; g.cy = sy/curMark.pts.length;
+      g.totalLen += curMark.len;
+      g.lastEnd = now;
+      if(g.lastMark) g.lastMark.isLastOfGroup = false;
+      g.lastMark = curMark; curMark.isLastOfGroup = true;
+      scheduleDrips(curMark);
+    } else {
+      marks.splice(marks.indexOf(curMark), 1); /* 短すぎる点は跡にしない */
+    }
+  }
+  curMark = null; lastPt = null;
+}
+
+/* ---------- 水滴: 垂れて、跡を拭う ---------- */
+function scheduleDrips(mark){
+  var sp = SPEEDS[speedKey];
+  var src = mark.samplePts || mark.pts;
+  if(!src || !src.length) return;
+  /* 文字・線の下端に沿って発生させる */
+  var low = src.slice().sort(function(a,b){ return b[1]-a[1]; }).slice(0, Math.ceil(src.length/2));
+  var n = Math.min(4, Math.max(2, Math.round(mark.len/160)));
+  for(var i=0;i<n;i++){
+    var p = low[Math.floor(rand(0,low.length))];
+    drips.push({
+      x:p[0]+rand(-4,4), y:p[1]+rand(-2,2), len:0,
+      speed:rand(46,95)*MOODS[mood].dripSpeed, w:rand(2.5,4.5),
+      delay:rand(sp.dripDelay[0], sp.dripDelay[1]),
+      born:performance.now(), color:MOODS[mood].color, trail:null
+    });
+  }
+}
+function spawnAmbientDrip(now){
+  drips.push({
+    x:rand(W*.08,W*.92), y:rand(H*.06,H*.3), len:0,
+    speed:rand(30,55), w:rand(2,3.5),
+    delay:0, born:now, color:"#9FB3C2", trail:null
+  });
+}
+function updateDrips(now, dt){
+  for(var i=drips.length-1;i>=0;i--){
+    var d = drips[i];
+    if(now - d.born < d.delay) continue;
+    if(!d.trail){
+      d.trail = {kind:"trail", x:d.x, yTop:d.y, yBot:d.y, w:d.w,
+        elapsed:0, fadeDelay:0, fadeDur:5, group:null};
+      marks.push(d.trail);
+    }
+    d.y += d.speed*dt;
+    d.len = Math.min(d.len + 90*dt, 26);
+    d.x += Math.sin(d.y*0.045 + d.w*7)*0.35;
+    d.trail.x = d.x; d.trail.yBot = d.y;
+    if(d.y > H+30){ drips.splice(i,1); }
+  }
+}
+
+/* ---------- 毎フレーム: 霧を描き直し、マークを消していく ---------- */
+function markProgress(m, dt){
+  m.elapsed += dt * (breathing ? 4 : 1);
+  var p = clamp((m.elapsed - m.fadeDelay)/m.fadeDur, 0, 1);
+  return p < HOLD ? 0 : smooth((p-HOLD)/(1-HOLD));
+}
+function eraseMark(m, a){
+  fctx.globalCompositeOperation = "destination-out";
+  fctx.globalAlpha = a;
+  fctx.lineCap = "round"; fctx.lineJoin = "round";
+  if(m.kind === "path"){
+    var pts = m.pts;
+    if(pts.length === 1){
+      fctx.beginPath(); fctx.arc(pts[0][0], pts[0][1], pts[0][2], 0, 7); fctx.fill();
+    } else {
+      for(var j=0;j<pts.length-1;j++){
+        fctx.lineWidth = pts[j+1][2]*2;
+        fctx.beginPath(); fctx.moveTo(pts[j][0], pts[j][1]); fctx.lineTo(pts[j+1][0], pts[j+1][1]); fctx.stroke();
+      }
+    }
+  } else if(m.kind === "text"){
+    fctx.font = m.font; fctx.textAlign = "center"; fctx.textBaseline = "middle";
+    for(var k=0;k<m.chars.length;k++){
+      fctx.fillText(m.chars[k].ch, m.chars[k].x, m.chars[k].y);
+    }
+  } else if(m.kind === "trail"){
+    fctx.globalAlpha = a*0.8;
+    fctx.lineWidth = m.w;
+    fctx.beginPath(); fctx.moveTo(m.x, m.yTop); fctx.lineTo(m.x, m.yBot); fctx.stroke();
+  }
+  fctx.globalAlpha = 1;
+}
+function renderFog(dt){
+  fctx.globalCompositeOperation = "source-over";
+  fctx.globalAlpha = 1;
+  fctx.drawImage(fogTex, 0, 0, W, H);
+  for(var i=marks.length-1;i>=0;i--){
+    var m = marks[i];
+    var pe = markProgress(m, dt);
+    if(pe >= 1){
+      marks.splice(i,1);
+      if(m.group && m.isLastOfGroup) onGroupFaded(m.group);
+      continue;
+    }
+    eraseMark(m, 1 - pe);
+  }
+  fctx.globalCompositeOperation = "source-over";
+  fctx.globalAlpha = 1;
+}
+
+/* ---------- 上層: 灯り・水滴の頭・肯定的な一言・曇らせ直しの波 ---------- */
+function renderOverlay(now, dt){
+  octx.clearRect(0,0,W,H);
+  for(var i=glows.length-1;i>=0;i--){
+    var gl = glows[i];
+    gl.r += 26*dt; gl.alpha -= .34*dt;
+    if(gl.alpha <= 0){ glows.splice(i,1); continue; }
+    var g = octx.createRadialGradient(gl.x,gl.y,1,gl.x,gl.y,gl.r);
+    g.addColorStop(0, hexA(gl.color,.9*gl.alpha));
+    g.addColorStop(.5, hexA(gl.color,.28*gl.alpha));
+    g.addColorStop(1, hexA(gl.color,0));
+    octx.fillStyle = g;
+    octx.beginPath(); octx.arc(gl.x,gl.y,gl.r,0,7); octx.fill();
+  }
+  for(var j=0;j<drips.length;j++){
+    var d = drips[j];
+    if(!d.trail) continue;
+    octx.fillStyle = hexA(d.color, .9);
+    octx.beginPath(); octx.ellipse(d.x, d.y, d.w*.9, d.w*1.5, 0, 0, 7); octx.fill();
+    octx.fillStyle = "rgba(255,255,255,.8)";
+    octx.beginPath(); octx.arc(d.x-d.w*.3, d.y-d.w*.5, d.w*.28, 0, 7); octx.fill();
+  }
+  for(var k=floatWords.length-1;k>=0;k--){
+    var fw = floatWords[k];
+    var age = (now - fw.t0)/1000;
+    if(age > 2.5){ floatWords.splice(k,1); continue; }
+    var a = age < .4 ? age/.4 : 1 - (age-.4)/2.1;
+    octx.save();
+    octx.globalAlpha = clamp(a,0,1);
+    octx.font = "600 20px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    octx.textAlign = "center"; octx.textBaseline = "middle";
+    octx.shadowColor = "rgba(255,255,255,.85)"; octx.shadowBlur = 12;
+    octx.fillStyle = "#1B2A3A";
+    octx.fillText(fw.text, fw.x, fw.y - age*18);
+    octx.restore();
+  }
+  if(refogFlash){
+    var fa = (now - refogFlash.t0)/1000;
+    if(fa >= .7){ refogFlash = null; }
+    else {
+      var fr = 60 + fa/.7 * Math.max(W,H)*.7;
+      var fg = octx.createRadialGradient(W/2, H*.45, 10, W/2, H*.45, fr);
+      fg.addColorStop(0, "rgba(255,255,255,"+(0.22*(1-fa/.7)).toFixed(3)+")");
+      fg.addColorStop(1, "rgba(255,255,255,0)");
+      octx.fillStyle = fg;
+      octx.fillRect(0,0,W,H);
+    }
+  }
+}
+
+var lastT = performance.now();
+function loop(now){
+  var dt = Math.min((now-lastT)/1000, .05); lastT = now;
+  renderFog(dt);
+  updateDrips(now, dt);
+  renderOverlay(now, dt);
+  if(now - lastAmbient > 9000){ lastAmbient = now; spawnAmbientDrip(now); }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- ポインタ操作 ---------- */
+var fogEl = fogC;
+function stopBreathing(){
+  if(!breathing) return;
+  breathing = false;
+  document.getElementById("breath-hint").classList.remove("show");
+}
+fogEl.addEventListener("pointerdown", function(e){
+  if(!e.isPrimary || activeId !== null) return;
+  activeId = e.pointerId;
+  e.preventDefault();
+  fogEl.setPointerCapture(e.pointerId);
+  var r = fogEl.getBoundingClientRect();
+  var x = e.clientX - r.left, y = e.clientY - r.top;
+  pressOrigin = {x:x, y:y}; pressMoved = false;
+  startStroke(x, y, performance.now());
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(function(){
+    if(drawing && !pressMoved){
+      breathing = true;
+      document.getElementById("breath-hint").classList.add("show");
+    }
+  }, 500);
+});
+fogEl.addEventListener("pointermove", function(e){
+  if(!drawing || e.pointerId !== activeId) return;
+  var r = fogEl.getBoundingClientRect();
+  var x = e.clientX - r.left, y = e.clientY - r.top;
+  if(pressOrigin && Math.hypot(x-pressOrigin.x, y-pressOrigin.y) > 14) pressMoved = true;
+  if(breathing){
+    if(pressMoved){
+      stopBreathing();
+      lastPt = {x:x, y:y}; lastMoveT = performance.now(); /* ここから描き直す（長い線の飛びを防ぐ） */
+    }
+    return; /* 息モード中は拭き取らない */
+  }
+  moveStroke(x, y, performance.now());
+});
+function endPointer(e){
+  if(e.pointerId !== activeId) return;
+  clearTimeout(pressTimer);
+  stopBreathing();
+  endStroke(performance.now());
+  activeId = null;
+}
+fogEl.addEventListener("pointerup", endPointer);
+fogEl.addEventListener("pointercancel", endPointer);
+fogEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+/* ---------- デモで書く: 文字を一文字ずつ拭い取る ---------- */
+function demoWrite(text){
+  var now = performance.now();
+  var cx = W/2, cy = H*.42;
+  var size = Math.min(54, Math.max(34, W*.11));
+  var font = "600 "+size+"px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  fctx.font = font;
+  var total = fctx.measureText(text).width;
+  var startX = cx - total/2;
+  var group = currentGroup(now, true);
+  var mark = {kind:"text", chars:[], samplePts:[], elapsed:0, fadeDelay:0,
+    fadeDur:SPEEDS[speedKey].fade, group:group, len:text.length*size, font:font};
+  marks.push(mark);
+  group.totalLen = text.length*size;
+  group.cx = cx; group.cy = cy;
+  group.lastEnd = now;
+  group.lastMark = mark; mark.isLastOfGroup = true;
+  for(var k=0;k<text.length*4;k++){
+    mark.samplePts.push([startX + total*(k/(text.length*4)) + rand(-6,6), cy + size*.28 + rand(-4,4)]);
+  }
+  var i = 0;
+  (function next(){
+    if(i >= text.length){
+      scheduleDrips(mark);
+      return;
+    }
+    var ch = text[i];
+    var wBefore = fctx.measureText(text.slice(0,i)).width;
+    var chW = fctx.measureText(ch).width;
+    mark.chars.push({ch:ch, x:startX + wBefore + chW/2, y:cy});
+    i++;
+    setTimeout(next, 130);
+  })();
+}
+
+/* ---------- UI ---------- */
+document.querySelectorAll("[data-mood]").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll("[data-mood]").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    mood = b.getAttribute("data-mood");
+  });
+});
+document.querySelectorAll("[data-speed]").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll("[data-speed]").forEach(function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    speedKey = b.getAttribute("data-speed");
+  });
+});
+document.querySelectorAll("[data-demo]").forEach(function(b){
+  b.addEventListener("click", function(){
+    hideGuide();
+    demoWrite(b.getAttribute("data-demo"));
+  });
+});
+document.getElementById("refog").addEventListener("click", function(){
+  marks.forEach(function(m){
+    m.elapsed = Math.max(0, m.fadeDelay + m.fadeDur - 0.6);
+  });
+  refogFlash = {t0: performance.now()};
+});
+document.getElementById("panel-toggle").addEventListener("click", function(){
+  var panel = document.getElementById("panel");
+  var collapsed = panel.classList.toggle("collapsed");
+  this.textContent = collapsed ? "ひらく" : "しまう";
+  this.setAttribute("aria-expanded", String(!collapsed));
+});
+function hideGuide(){
+  var g = document.getElementById("guide");
+  g.classList.add("hide");
+  setTimeout(function(){ g.hidden = true; }, 320);
+}
+function showGuide(){
+  var g = document.getElementById("guide");
+  g.hidden = false;
+  requestAnimationFrame(function(){ g.classList.remove("hide"); });
+  document.getElementById("start").focus();
+}
+document.getElementById("start").addEventListener("click", hideGuide);
+document.getElementById("guide").addEventListener("click", function(e){
+  if(e.target === this) hideGuide();
+});
+document.getElementById("howto").addEventListener("click", showGuide);
+
+window.addEventListener("resize", resize);
+resize();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
