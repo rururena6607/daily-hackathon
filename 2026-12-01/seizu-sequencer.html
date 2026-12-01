@@ -73,6 +73,13 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 .slider{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:rgba(244,239,227,.8)}
 .slider input[type=range]{width:110px;accent-color:var(--yellow);height:44px}
 .slider output{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--cream);min-width:44px;text-align:center}
+.mutegrp{display:flex;gap:6px;align-items:center;background:rgba(244,239,227,.06);
+  border:1px solid var(--line);border-radius:999px;padding:4px 6px}
+.mutegrp .lab{font-size:11px;font-weight:700;color:rgba(244,239,227,.65);padding:0 6px;white-space:nowrap}
+.mute{min-height:36px;padding:6px 12px;font-size:12px;background:transparent}
+.mute .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.mute.muted{opacity:.45}
+.mute.muted .nm{text-decoration:line-through}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .actions button{font-size:13px}
 /* save */
@@ -171,6 +178,12 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 
     <div class="transport">
       <button class="play" id="playBtn">▶ はじめる（星形デモを聴く）</button>
+      <div class="mutegrp" role="group" aria-label="パートごとの音のオン・オフ">
+        <span class="lab">聴く</span>
+        <button class="mute" data-mute="lead" aria-pressed="false"><span class="dot" style="background:#F2B705"></span><span class="nm">黄</span></button>
+        <button class="mute" data-mute="pad" aria-pressed="false"><span class="dot" style="background:#7FD1B9"></span><span class="nm">緑</span></button>
+        <button class="mute" data-mute="bass" aria-pressed="false"><span class="dot" style="background:#E4572E"></span><span class="nm">赤</span></button>
+      </div>
       <label class="slider">速さ <input type="range" id="bpm" min="60" max="160" step="5" value="100" aria-label="テンポ"><output id="bpmOut">100 BPM</output></label>
       <label class="slider">音量 <input type="range" id="vol" min="0" max="100" value="80" aria-label="音量"><output id="volOut">80</output></label>
     </div>
@@ -234,6 +247,7 @@ const state = {
   intersections: [],
   preview: null,      // {x1,y1,x2,y2}
   lastNote: null,
+  muted: {lead: false, pad: false, bass: false},
   demoSeen: false, demoRunning: false, demoSaved: null, demoTimers: [],
   autosaveTimer: null
 };
@@ -277,7 +291,7 @@ function lineToNote(line){
           gain: 0.22 + line.width * 0.05};
 }
 function playNote(line, when){
-  if (!AC) return;
+  if (!AC || state.muted[line.part]) return;
   const n = lineToNote(line);
   const beat = 60 / state.bpm;
   const dur = Math.max(0.12, n.beats * beat * (line.part === "pad" ? 2.2 : 1));
@@ -440,9 +454,11 @@ function draw(){
     ctx.strokeStyle = PARTS[ln.part].color;
     ctx.lineWidth = Math.max(1.2, ln.width * ds * (on ? 1.5 : 1));
     ctx.lineCap = "round";
+    ctx.globalAlpha = state.muted[ln.part] ? 0.25 : 1;
     if (on){ ctx.shadowColor = PARTS[ln.part].color; ctx.shadowBlur = 18; }
     ctx.beginPath(); ctx.moveTo(ln.x1, ln.y1); ctx.lineTo(ln.x2, ln.y2); ctx.stroke();
     ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
   });
   // intersections
   ctx.fillStyle = "#F4EFE3";
@@ -472,7 +488,7 @@ function scanX(){
 }
 
 /* ---------- transport ---------- */
-let rafId = null, lastFrame = 0;
+let rafId = null, lastFrame = 0, lastHatSlot = -1;
 function tick(ts){
   if (!state.playing){ rafId = null; return; }
   // rAF timestamp and performance.now() share an origin, but the first frame's
@@ -495,12 +511,16 @@ function tick(ts){
     });
     state.intersections.forEach(p => {
       if (p.x >= 0 && p.x <= W && p.x >= x0 && p.x <= x1){
+        // at most one hat per 16th-note slot: stacked crossings stop sounding like noise
+        const slot = Math.floor(p.x / W * 16);
+        if (slot === lastHatSlot) return;
+        lastHatSlot = slot;
         playHat();
         state.hatFlashes.push({x: p.x, y: p.y, until: now + 300});
       }
     });
   };
-  if (wrapped){ fire(prevX, W); fire(0, curX); }
+  if (wrapped){ fire(prevX, W); lastHatSlot = -1; fire(0, curX); }
   else fire(prevX, curX);
   state.hatFlashes = state.hatFlashes.filter(h => h.until > now - 50);
   draw();
@@ -557,7 +577,7 @@ cv.addEventListener("pointermove", e => {
     lastPreviewMidi = n.midi;
     ensureAudio();
     if (AC && AC.state === "suspended") AC.resume();
-    if (AC){
+    if (AC && !state.muted[state.part]){
       // quiet preview: reuse playNote's envelope by playing the note at low gain
       const beat = 60 / state.bpm;
       const osc = AC.createOscillator(); osc.type = n.wave; osc.frequency.value = n.freq;
@@ -688,6 +708,13 @@ document.querySelectorAll("[data-width]").forEach(b => b.addEventListener("click
   });
 }));
 $("symSel").addEventListener("change", e => { state.sym = e.target.value; });
+document.querySelectorAll("[data-mute]").forEach(b => b.addEventListener("click", () => {
+  const part = b.dataset.mute;
+  state.muted[part] = !state.muted[part];
+  b.classList.toggle("muted", state.muted[part]);
+  b.setAttribute("aria-pressed", state.muted[part] ? "true" : "false");
+  draw();
+}));
 $("bpm").addEventListener("input", e => { state.bpm = parseInt(e.target.value, 10); $("bpmOut").textContent = state.bpm + " BPM"; });
 $("vol").addEventListener("input", e => {
   state.vol = parseInt(e.target.value, 10) / 100;
@@ -851,7 +878,7 @@ function loadFromHash(){
     if (!data || !Array.isArray(data.lines) || !data.lines.length || data.lines.length > 500) return false;
     const valid = data.lines.every(a => Array.isArray(a) && a.length >= 6 &&
       a.slice(0, 4).every(v => typeof v === "number" && isFinite(v)) &&
-      PARTS[a[4]] && [2, 4, 7].includes(a[5]));
+      PARTS[a[4]] && typeof a[5] === "number" && a[5] >= 1 && a[5] <= 8);
     if (!valid) return false;
     let g = 0;
     const parsed = data.lines.map(a => ({
@@ -914,6 +941,10 @@ if (!shared && !state.demoSeen){
   saveJSON("seizu-demo-seen", true);
   state.demoSeen = true;
 }
+// a share link pasted into an already-open tab: load it when the board is empty
+window.addEventListener("hashchange", () => {
+  if (!state.lines.length) loadFromHash();
+});
 
 </script>
 </body>
