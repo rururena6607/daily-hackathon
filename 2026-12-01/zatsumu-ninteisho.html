@@ -250,9 +250,9 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--gray);line-h
     </div>
     <div class="zatsu-hero">
       <div class="zh-top"><span class="zh-label">現在の雑度</span><span class="zh-num"><span id="zatsuNum">0</span><small>％</small></span></div>
-      <div class="gauge"><i id="gaugeBar"></i></div>
+      <div class="gauge" role="progressbar" aria-label="雑度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="gaugeBox"><i id="gaugeBar"></i></div>
     </div>
-    <p class="live"><span class="who">実況</span><span id="liveText">全力で雑に。考えるな、手を動かせ。</span></p>
+    <p class="live" aria-live="polite"><span class="who">実況</span><span id="liveText">全力で雑に。考えるな、手を動かせ。</span></p>
     <p><span class="warn" id="warnText" hidden>丁寧すぎます。もっと雑に！</span></p>
     <canvas id="scribble" width="560" height="280" aria-label="ぐしゃぐしゃ描く場所"></canvas>
     <div class="ritual-foot">
@@ -268,6 +268,8 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--gray);line-h
     <div class="confirm" id="confirmBox">
       <p class="q">現実の雑務にも、手をつけましたか？</p>
       <p class="qsub">終わっていなくて構いません。少しでも進めたら、それが認定です。正直さだけは丁寧に審査します。</p>
+      <label class="flabel" for="progressInput" style="text-align:left">何が進んだ？（任意・一言。書くと認定証に「証拠つき」で載ります）</label>
+      <input type="text" id="progressInput" maxlength="40" placeholder="例：机の紙を1枚捨てた／返信画面を開いた" autocomplete="off">
       <button id="stampBtn" type="button">はい<br>手をつけました</button>
       <div class="row-btns" style="justify-content:center">
         <button class="btn btn-ghost" id="redoBtn" type="button">もう15秒やる</button>
@@ -282,7 +284,8 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--gray);line-h
           <div class="row"><span class="k">雑務名</span><span class="v" id="certTask">―</span></div>
           <div class="row"><span class="k">認定日</span><span class="v" id="certDate">―</span></div>
           <div class="row"><span class="k">雑度</span><span class="v" id="certZatsu">―</span></div>
-          <div class="row"><span class="k">等級</span><span class="v"><span class="grade" id="certGrade">―</span></span></div>
+          <div class="row"><span class="k">等級</span><span class="v"><span class="grade" id="certGrade">―</span> <span id="certProof" hidden style="display:inline-block;border:1.5px solid var(--shu);color:var(--shu);border-radius:999px;font-size:11.5px;padding:1px 9px;transform:rotate(-3deg);vertical-align:middle">証拠つき</span></span></div>
+          <div class="row" id="certProgressRow" hidden><span class="k">進んだこと</span><span class="v" id="certProgress">―</span></div>
         </div>
         <p class="c-text" id="certText">上記の者、雑務を15秒で雑に完遂したことを認め、60点をもって満点とする。</p>
         <p class="c-sign">雑務認定所 所長（本日不在のため代理）</p>
@@ -356,8 +359,8 @@ function gradeOf(z){
 const CERT_TEXTS = {
   "雑・特上":"上記の者、雑務を15秒で見事に雑に完遂したことを認める。その雑さ、特上。60点をもって満点とする。",
   "雑・満点":"上記の者、雑務を15秒で雑に完遂したことを認める。雑度は満点の60点を超えた。文句なしの認定である。",
-  "雑・並":"上記の者、雑務を15秒で雑に完遂したことを認める。並の雑さこそ、続く雑さである。60点をもって満点とする。",
-  "雑・惜しい":"上記の者、雑務に手をつけたことを認める。雑さは惜しいが、着手した事実は特上である。60点をもって満点とする。"
+  "雑・並":"上記の者、雑務を15秒で雑に完遂したことを認める。並の雑さこそ、続く雑さである。満点の60点まで、あと少し。",
+  "雑・惜しい":"上記の者、雑務に手をつけたことを認める。雑さは惜しいが、着手した事実は特上である。次は60点、つまり満点を目指されたい。"
 };
 function titleOf(n){
   if(n >= 10) return "雑務認定所 副所長";
@@ -378,7 +381,7 @@ function dayKey(iso){
 /* ===== 統計と台帳 ===== */
 function renderStats(){
   const n = store.records.length;
-  $("statCount").textContent = n;
+  $("statCount").textContent = store.seq;
   if(n === 0){ $("statAvg").textContent = "―"; }
   else{
     const avg = Math.round(store.records.reduce((a,r)=>a+r.zatsudo,0)/n);
@@ -404,7 +407,7 @@ function renderLedger(){
     const mid = document.createElement("div"); mid.className = "mid";
     const t = document.createElement("div"); t.className = "t"; t.textContent = r.task;
     const d = document.createElement("div"); d.className = "d";
-    d.textContent = fmtDate(r.date) + "／" + r.no;
+    d.textContent = fmtDate(r.date) + "／" + r.no + (r.progress ? "／進んだこと：" + r.progress : "");
     mid.append(t, d);
     const score = document.createElement("div"); score.className = "score";
     const v = document.createElement("div"); v.className = "v"; v.textContent = r.zatsudo + "％";
@@ -495,6 +498,7 @@ function updateZatsuUI(){
   const bar = $("gaugeBar");
   bar.style.width = z + "%";
   bar.classList.toggle("full", z >= 60);
+  $("gaugeBox").setAttribute("aria-valuenow", z);
 }
 function isNeat(){
   if(!ritual || ritual.samples.length < 10) return false;
@@ -570,9 +574,9 @@ $("mashBtn").addEventListener("click", ()=>{
 
 function startRitual(task, demo){
   if(ritual) stopTimers();
-  ritual = { task, demo:!!demo, points:0, peak:0, mashStreak:0, running:true, startAt:Date.now(),
+  ritual = { task, demo:!!demo, points:0, peak:0, sum:0, ticks:0, mashStreak:0, running:true, startAt:Date.now(),
              timerId:null, liveId:null, lastTickSec:99, samples:[], lastPos:null,
-             lastTime:0, lastAngle:null, issued:false, liveIdx:0 };
+             lastTime:0, lastAngle:null, issued:false, liveIdx:0, finalPush:false };
   $("applyCard").hidden = true;
   $("certCard").hidden = true;
   $("ritualCard").hidden = false;
@@ -594,6 +598,7 @@ function startRitual(task, demo){
     const remainMs = DURATION - elapsed;
     // 減衰（手を止めると雑度は下がる）
     ritual.points = Math.max(0, ritual.points - 0.11);
+    ritual.sum += ritual.points; ritual.ticks++;
     ritual.mashStreak = Math.max(0, ritual.mashStreak - 0.12);
     // 古いサンプルを捨て、「丁寧すぎます」警告を現在の状態に追随させる
     const cutoff = performance.now() - 1200;
@@ -606,6 +611,10 @@ function startRitual(task, demo){
     }
     const remainSec = Math.max(0, Math.ceil(remainMs/1000));
     $("countNum").innerHTML = remainSec + "<small>秒</small>";
+    if(remainSec <= 5 && !ritual.finalPush){
+      ritual.finalPush = true;
+      $("liveText").textContent = "残り5秒。現実の雑務に、もうひと押し。";
+    }
     if(remainSec <= 5){
       $("countNum").classList.add("hot");
       $("ritualCard").classList.add("tilt");
@@ -614,7 +623,7 @@ function startRitual(task, demo){
     if(remainMs <= 0) finishRitual();
   }, 100);
   ritual.liveId = setInterval(()=>{
-    if(!ritual || ritual.demo) return;
+    if(!ritual || ritual.demo || ritual.finalPush) return;
     ritual.liveIdx = (ritual.liveIdx + 1) % LIVE_LINES.length;
     $("liveText").textContent = LIVE_LINES[ritual.liveIdx];
   }, 2500);
@@ -634,6 +643,7 @@ function finishRitual(){
   $("certCard").hidden = false;
   $("confirmBox").hidden = false;
   $("certBox").hidden = true;
+  $("progressInput").value = "";
   // 切替直後の誤タップで判子を押してしまわないよう、少しだけ無効化する
   const sb = $("stampBtn");
   sb.disabled = true; sb.style.opacity = ".45";
@@ -691,11 +701,12 @@ $("stampBtn").addEventListener("click", ()=>{
   if(!ritual || ritual.issued) return;
   ritual.issued = true;
   audio(); stampSound();
-  const z = Math.round(ritual.peak);
+  const z = Math.round(ritual.sum / Math.max(1, ritual.ticks));
   const grade = gradeOf(z);
+  const progress = $("progressInput").value.trim();
   store.seq += 1;
   const no = "雑認 第" + String(store.seq).padStart(4,"0") + "号";
-  const rec = { id: "r" + Date.now(), no, date:new Date().toISOString(), task:ritual.task, zatsudo:z, grade };
+  const rec = { id: "r" + Date.now(), no, date:new Date().toISOString(), task:ritual.task, zatsudo:z, grade, progress };
   if(!ritual.demo) store.records.push(rec);
   store.lastTask = ritual.task;
   saveStore();
@@ -704,6 +715,9 @@ $("stampBtn").addEventListener("click", ()=>{
   $("certDate").textContent = fmtDate(rec.date);
   $("certZatsu").textContent = z + "％（60％で満点）";
   $("certGrade").textContent = grade;
+  $("certProof").hidden = !progress;
+  $("certProgressRow").hidden = !progress;
+  if(progress) $("certProgress").textContent = progress;
   $("certText").textContent = CERT_TEXTS[grade];
   $("confirmBox").hidden = true;
   $("certBox").hidden = false;
@@ -730,7 +744,7 @@ $("againBtn").addEventListener("click", ()=>{
 
 /* ===== PNG保存 ===== */
 $("pngBtn").addEventListener("click", ()=>{
-  const W = 1080, H = 740;
+  const W = 1080, H = 800;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   g.fillStyle = "#FBF8EF"; g.fillRect(0,0,W,H);
@@ -748,8 +762,9 @@ $("pngBtn").addEventListener("click", ()=>{
     ["雑務名", $("certTask").textContent],
     ["認定日", $("certDate").textContent],
     ["雑度", $("certZatsu").textContent],
-    ["等級", $("certGrade").textContent]
+    ["等級", $("certGrade").textContent + ($("certProof").hidden ? "" : "（証拠つき）")]
   ];
+  if(!$("certProgressRow").hidden) rows.push(["進んだこと", $("certProgress").textContent]);
   let y = 268;
   for(const [k,v] of rows){
     g.fillStyle = "#1F3A5F"; g.font = "700 27px 'Hiragino Mincho ProN','Yu Mincho',serif";
