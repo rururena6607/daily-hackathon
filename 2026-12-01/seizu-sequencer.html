@@ -120,14 +120,14 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
     <div class="row">
       <div>
         <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)">さいごに引いた線</div>
-        <div class="num"><span id="heroLen">0</span><small> mm</small></div>
+        <div class="num"><span id="heroLen">0</span><small> cm</small></div>
       </div>
       <div>
         <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)">おと</div>
         <div class="note" id="heroNote">—</div>
       </div>
     </div>
-    <div class="meta" id="heroMeta">まだ線がありません。まずは下の製図板に線を引いてみてください。</div>
+    <div class="meta" id="heroMeta">まだ線がありません。まずは1本引いて、▶を押すと曲になります。</div>
     <div class="legend" aria-label="線と音の対応">
       <span class="lg"><i style="background:var(--yellow)"></i>長さ → 音の高さ（長いほど低い）</span>
       <span class="lg"><i style="background:var(--red)"></i>角度 → 音色と長さ（15°きざみ）</span>
@@ -165,7 +165,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 
     <div class="stage">
       <canvas id="board" width="900" height="560" aria-label="製図板。ドラッグで線を引く"></canvas>
-      <div class="hint" id="stageHint">ドラッグで線を引く — 角度は15°きざみ、長さは10mmきざみに吸着します</div>
+      <div class="hint" id="stageHint">ドラッグで線を引く — 角度は15°きざみ、長さは1cmきざみに吸着します</div>
       <div class="demobadge" id="demoBadge" hidden>デモ演奏中</div>
     </div>
 
@@ -228,13 +228,14 @@ const state = {
   groupSeq: 0,
   part: "lead", width: 2, sym: "rot6",
   bpm: 100, vol: 0.8,
-  playing: false, scanT: 0, lastScanX: -1,
+  playing: false, scanPhase: 0,
   flashes: new Map(), // line index -> until (performance.now)
   hatFlashes: [],     // {x,y,until}
   intersections: [],
   preview: null,      // {x1,y1,x2,y2}
-  audioReady: false, demoSeen: false,
-  demoTimers: []
+  lastNote: null,
+  demoSeen: false, demoRunning: false, demoSaved: null, demoTimers: [],
+  autosaveTimer: null
 };
 
 function loadJSON(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
@@ -246,7 +247,10 @@ let AC = null, master = null, padDelay = null;
 function ensureAudio(){
   if (AC) return;
   AC = new (window.AudioContext || window.webkitAudioContext)();
-  master = AC.createGain(); master.gain.value = state.vol; master.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = state.vol;
+  const comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 6;
+  master.connect(comp); comp.connect(AC.destination);
   padDelay = AC.createDelay(1); padDelay.delayTime.value = 0.27;
   const fb = AC.createGain(); fb.gain.value = 0.32;
   const wet = AC.createGain(); wet.gain.value = 0.35;
@@ -257,14 +261,18 @@ function midiName(m){ return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
 
 function lineToNote(line){
   const dx = line.x2 - line.x1, dy = line.y2 - line.y1;
-  const len = Math.max(10, Math.hypot(dx, dy));
-  const ang = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI) % 180;
+  // snap guarantees multiples of 10px; round to kill float error at step boundaries
+  const len = Math.max(10, Math.round(Math.hypot(dx, dy)));
+  // direction-independent orientation in [0,180): same geometric line -> same angle
+  let ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  ang = ((ang % 180) + 180) % 180;
   const step = Math.max(0, Math.min(14, 14 - Math.floor((len - 20) / 40)));
   const midi = 48 + Math.floor(step / 5) * 12 + SCALE[step % 5] - (line.part === "bass" ? 12 : 0);
   const band = BANDS.find(b => ang <= b.max) || BANDS[3];
   const panV = ((line.y1 + line.y2) / 2 / H - 0.5) * -1.6;
   return {midi, name: midiName(midi), freq: midiToFreq(midi), wave: band.wave,
-          beats: band.beats, bandLabel: band.label, len: Math.round(len),
+          beats: band.beats, bandLabel: band.label, len,
+          lenCm: (len / 10).toFixed(1),
           ang: Math.round(ang), pan: Math.max(-0.8, Math.min(0.8, panV)),
           gain: 0.22 + line.width * 0.05};
 }
@@ -348,19 +356,32 @@ function segIntersect(a, b){
   return {x: a.x1 + tt * r.x, y: a.y1 + tt * r.y};
 }
 function recomputeIntersections(){
+  // dedupe: many lines cross at the same point (e.g. star centre) — count once
+  const seen = new Set();
   const pts = [];
   const L = state.lines;
   for (let i = 0; i < L.length; i++)
     for (let j = i + 1; j < L.length; j++){
       const p = segIntersect(L[i], L[j]);
-      if (p) pts.push(p);
+      if (!p) continue;
+      const key = Math.round(p.x / 4) + "," + Math.round(p.y / 4);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pts.push(p);
     }
   state.intersections = pts;
+  scheduleAutosave();
 }
 
 /* ---------- drawing ---------- */
+function displayScale(){
+  // on narrow screens the fixed 900px board shrinks; thicken lines/text so they stay readable
+  const cssW = cv.getBoundingClientRect().width || W;
+  return Math.min(1.8, Math.max(1, W / cssW));
+}
 function draw(){
   ctx.clearRect(0, 0, W, H);
+  const ds = displayScale();
   // background
   ctx.fillStyle = "#0E2A47"; ctx.fillRect(0, 0, W, H);
   // grid
@@ -374,9 +395,19 @@ function draw(){
   for (let x = 0; x <= W; x += 100){ ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
   for (let y = 0; y <= H; y += 100){ ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
   ctx.stroke();
+  // beat grid: 4 beats per loop, so the eye can read the rhythm
+  ctx.strokeStyle = "rgba(127,209,185,.28)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "rgba(127,209,185,.75)";
+  ctx.font = "700 " + Math.round(11 * ds) + "px ui-monospace, Menlo, monospace";
+  ctx.textAlign = "center";
+  for (let b = 1; b <= 4; b++){
+    const x = (W / 4) * b - (b === 4 ? 1 : 0);
+    if (b < 4){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    ctx.fillText(String(b), (W / 4) * (b - 0.5), 40);
+  }
   // rulers
   ctx.fillStyle = "rgba(244,239,227,.55)";
-  ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.textAlign = "center";
+  ctx.font = Math.round(11 * ds) + "px ui-monospace, Menlo, monospace"; ctx.textAlign = "center";
   for (let x = 0; x <= W; x += 50){
     ctx.fillRect(x, 0, 1, x % 100 === 0 ? 12 : 7);
     if (x % 100 === 0 && x > 0 && x <= W - 40) ctx.fillText(String(x / 10), x, 24);
@@ -392,7 +423,7 @@ function draw(){
   // ghost star: faint hint of what one stroke can become (empty board only)
   if (!state.lines.length && !state.preview){
     const cx = W / 2, cy = H / 2;
-    ctx.strokeStyle = "rgba(242,183,5,.22)"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(242,183,5,.22)"; ctx.lineWidth = 2 * ds;
     ctx.setLineDash([6, 8]);
     ctx.beginPath();
     ctx.moveTo(cx, cy - 190); ctx.lineTo(cx, cy + 40);
@@ -407,7 +438,7 @@ function draw(){
     const flash = state.flashes.get(i);
     const on = flash && flash > now;
     ctx.strokeStyle = PARTS[ln.part].color;
-    ctx.lineWidth = ln.width * (on ? 1.9 : 1);
+    ctx.lineWidth = Math.max(1.2, ln.width * ds * (on ? 1.5 : 1));
     ctx.lineCap = "round";
     if (on){ ctx.shadowColor = PARTS[ln.part].color; ctx.shadowBlur = 18; }
     ctx.beginPath(); ctx.moveTo(ln.x1, ln.y1); ctx.lineTo(ln.x2, ln.y2); ctx.stroke();
@@ -422,7 +453,7 @@ function draw(){
   // preview
   if (state.preview){
     const p = state.preview;
-    ctx.strokeStyle = PARTS[state.part].color; ctx.lineWidth = state.width;
+    ctx.strokeStyle = PARTS[state.part].color; ctx.lineWidth = Math.max(1.5, state.width * ds);
     ctx.setLineDash([8, 6]); ctx.globalAlpha = 0.85;
     ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -437,31 +468,33 @@ function draw(){
   }
 }
 function scanX(){
-  const loop = 240 / state.bpm; // 4 beats
-  return ((state.scanT % loop) / loop) * W;
+  return state.scanPhase * W;
 }
 
 /* ---------- transport ---------- */
 let rafId = null, lastFrame = 0;
 function tick(ts){
   if (!state.playing){ rafId = null; return; }
-  const dt = Math.min(0.1, (ts - lastFrame) / 1000 || 0);
+  // rAF timestamp and performance.now() share an origin, but the first frame's
+  // ts can sit a few ms before lastFrame — never let dt go negative.
+  const dt = Math.max(0, Math.min(0.1, (ts - lastFrame) / 1000 || 0));
   lastFrame = ts;
-  const prevX = scanX();
-  state.scanT += dt;
-  const curX = scanX();
+  const loop = 240 / state.bpm; // 4 beats
+  const prevPhase = state.scanPhase;
+  state.scanPhase = (state.scanPhase + dt / loop) % 1;
+  const prevX = prevPhase * W, curX = state.scanPhase * W;
   const wrapped = curX < prevX;
   const now = performance.now();
   const fire = (x0, x1) => {
     state.lines.forEach((ln, i) => {
-      const mx = Math.min(ln.x1, ln.x2);
-      if (mx > x0 && mx <= x1){
+      const mx = Math.max(0, Math.min(W - 0.01, Math.min(ln.x1, ln.x2)));
+      if (mx >= x0 && mx <= x1){
         playNote(ln);
         state.flashes.set(i, now + 450);
       }
     });
     state.intersections.forEach(p => {
-      if (p.x > x0 && p.x <= x1){
+      if (p.x >= 0 && p.x <= W && p.x >= x0 && p.x <= x1){
         playHat();
         state.hatFlashes.push({x: p.x, y: p.y, until: now + 300});
       }
@@ -495,7 +528,9 @@ function setPlaying(on){
 let drawing = false, startPt = null;
 function canvasPos(e){
   const r = cv.getBoundingClientRect();
-  return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+  const x = (e.clientX - r.left) * W / r.width;
+  const y = (e.clientY - r.top) * H / r.height;
+  return {x: Math.max(0, Math.min(W, x)), y: Math.max(0, Math.min(H, y))};
 }
 cv.addEventListener("pointerdown", e => {
   e.preventDefault();
@@ -505,11 +540,36 @@ cv.addEventListener("pointerdown", e => {
   drawing = true; startPt = canvasPos(e);
   cv.setPointerCapture(e.pointerId);
 });
+let lastPreviewMidi = null;
 cv.addEventListener("pointermove", e => {
   if (!drawing || !startPt) return;
   const p = canvasPos(e);
   const s = snapAngle(startPt.x, startPt.y, p.x, p.y);
   state.preview = {x1: startPt.x, y1: startPt.y, x2: s.x, y2: s.y};
+  // live preview: show the note this line will make, and play it softly when it changes
+  const n = lineToNote({x1: startPt.x, y1: startPt.y, x2: s.x, y2: s.y, part: state.part, width: state.width});
+  $("heroLen").textContent = n.lenCm;
+  $("heroNote").textContent = n.name;
+  $("heroNote").style.color = PARTS[state.part].color;
+  $("heroMeta").innerHTML = "<b>" + PARTS[state.part].label + "</b> ・ " + n.bandLabel +
+    " ・ 角度" + n.ang + "° ・ <span style=\"white-space:nowrap\">引いている途中…</span>";
+  if (n.midi !== lastPreviewMidi){
+    lastPreviewMidi = n.midi;
+    ensureAudio();
+    if (AC && AC.state === "suspended") AC.resume();
+    if (AC){
+      // quiet preview: reuse playNote's envelope by playing the note at low gain
+      const beat = 60 / state.bpm;
+      const osc = AC.createOscillator(); osc.type = n.wave; osc.frequency.value = n.freq;
+      const g = AC.createGain(); const t = AC.currentTime;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(n.gain * 0.5, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.12, n.beats * beat));
+      const pn = AC.createStereoPanner(); pn.pan.value = n.pan;
+      osc.connect(g); g.connect(pn); pn.connect(master);
+      osc.start(t); osc.stop(t + 0.4);
+    }
+  }
   draw();
 });
 function endStroke(e){
@@ -527,14 +587,16 @@ function endStroke(e){
     state.groups.push(group);
     recomputeIntersections();
     const n = lineToNote(made[0]);
-    state.lastNote = {len: n.len, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: state.part};
-    $("heroLen").textContent = n.len;
+    state.lastNote = {lenCm: n.lenCm, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: state.part};
+    $("heroLen").textContent = n.lenCm;
     $("heroNote").textContent = n.name;
     $("heroNote").style.color = PARTS[state.part].color;
     $("heroMeta").innerHTML = "<b>" + PARTS[state.part].label + "</b> ・ " + n.bandLabel +
       " ・ 角度" + n.ang + "° ・ <span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
     playNote(made[0]); // immediate feedback: hear the note you drew
     state.flashes.set(state.lines.length - made.length, performance.now() + 450);
+    lastPreviewMidi = null;
+    scheduleAutosave();
   }
   startPt = null;
   draw();
@@ -543,18 +605,37 @@ cv.addEventListener("pointerup", endStroke);
 cv.addEventListener("pointercancel", () => { drawing = false; state.preview = null; startPt = null; draw(); });
 
 /* ---------- demo ---------- */
+function restoreDemoSettings(){
+  if (!state.demoSaved) return;
+  state.sym = state.demoSaved.sym;
+  state.part = state.demoSaved.part;
+  state.width = state.demoSaved.width;
+  state.demoSaved = null;
+  document.querySelectorAll("[data-part]").forEach(x => {
+    const on = x.dataset.part === state.part;
+    x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  document.querySelectorAll("[data-width]").forEach(x => {
+    const on = parseInt(x.dataset.width, 10) === state.width;
+    x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  $("symSel").value = state.sym;
+}
 function clearDemoTimers(){
   state.demoTimers.forEach(id => clearTimeout(id));
   state.demoTimers = [];
 }
 function cancelDemo(){
-  if ($("demoBadge").hidden) return;
+  if (!state.demoRunning && $("demoBadge").hidden) return;
   clearDemoTimers();
   $("demoBadge").hidden = true;
+  state.demoRunning = false;
+  restoreDemoSettings();
 }
 function starDemo(){
+  if (state.demoRunning) return; // ignore double taps while the demo is running
   cancelDemo();
-  if (state.lines.length) { /* keep existing lines; demo adds on top */ }
+  state.demoRunning = true;
   ensureAudio();
   if (AC && AC.state === "suspended") AC.resume();
   $("demoBadge").hidden = false;
@@ -564,13 +645,15 @@ function starDemo(){
     [cx, cy - 190, cx + 150, cy + 120],
     [cx, cy - 190, cx - 150, cy + 120]
   ];
-  const savedSym = state.sym, savedPart = state.part, savedWidth = state.width;
+  state.demoSaved = {sym: state.sym, part: state.part, width: state.width};
   state.sym = "rot6"; state.part = "lead"; state.width = 3;
   let i = 0;
   const step = () => {
+    if (!state.demoRunning) return;
     if (i >= strokes.length){
-      state.sym = savedSym; state.part = savedPart; state.width = savedWidth;
+      state.demoRunning = false;
       $("demoBadge").hidden = true;
+      restoreDemoSettings();
       if (!state.playing) setPlaying(true);
       return;
     }
@@ -581,10 +664,10 @@ function starDemo(){
     state.lines.push(...made); state.groups.push(group);
     recomputeIntersections();
     const n = lineToNote(made[0]);
-    state.lastNote = {len: n.len, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: "lead"};
-    $("heroLen").textContent = n.len; $("heroNote").textContent = n.name;
+    state.lastNote = {lenCm: n.lenCm, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: "lead"};
+    $("heroLen").textContent = n.lenCm; $("heroNote").textContent = n.name;
     $("heroNote").style.color = PARTS.lead.color;
-    $("heroMeta").innerHTML = "<b>リード</b> ・ " + n.bandLabel + " ・ 角度" + n.ang + "° ・ <span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+    $("heroMeta").innerHTML = '<b>リード</b> ・ ' + n.bandLabel + ' ・ 角度' + n.ang + '° ・ <span style="white-space:nowrap">線は全部で <b>' + state.lines.length + '本</b></span>、<span style="white-space:nowrap">交点 <b>' + state.intersections.length + '個</b></span>';
     draw();
     state.demoTimers.push(setTimeout(step, 450));
   };
@@ -621,37 +704,58 @@ $("undoBtn").addEventListener("click", () => {
   if (g === undefined){ toast("戻る線がありません"); return; }
   state.lines = state.lines.filter(l => l.group !== g);
   recomputeIntersections();
+  // the undone line's note must not linger: show the last remaining line instead
+  if (state.lines.length){
+    const ln = state.lines[state.lines.length - 1];
+    const nn = lineToNote(ln);
+    state.lastNote = {lenCm: nn.lenCm, name: nn.name, bandLabel: nn.bandLabel, ang: nn.ang, part: ln.part};
+  } else {
+    state.lastNote = null;
+  }
   refreshMeta();
   draw();
 });
 function refreshMeta(){
   if (!state.lines.length){
+    state.lastNote = null;
     $("heroLen").textContent = "0"; $("heroNote").textContent = "—";
-    $("heroMeta").textContent = "まだ線がありません。まずは下の製図板に線を引いてみてください。";
+    $("heroMeta").textContent = "まだ線がありません。まずは1本引いて、▶を押すと曲になります。";
     return;
   }
   const ln = state.lastNote;
   if (ln){
-    $("heroMeta").innerHTML = "<b>" + PARTS[ln.part].label + "</b> ・ " + ln.bandLabel +
-      " ・ 角度" + ln.ang + "° ・ <span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+    $("heroLen").textContent = ln.lenCm;
+    $("heroNote").textContent = ln.name;
+    $("heroNote").style.color = PARTS[ln.part].color;
+    $("heroMeta").innerHTML = '<b>' + PARTS[ln.part].label + '</b> ・ ' + ln.bandLabel +
+      ' ・ 角度' + ln.ang + '° ・ <span style="white-space:nowrap">線は全部で <b>' + state.lines.length + '本</b></span>、<span style="white-space:nowrap">交点 <b>' + state.intersections.length + '個</b></span>';
   } else {
-    $("heroMeta").innerHTML = "<span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+    $("heroMeta").innerHTML = '<span style="white-space:nowrap">線は全部で <b>' + state.lines.length + '本</b></span>、<span style="white-space:nowrap">交点 <b>' + state.intersections.length + '個</b></span>';
   }
 }
+let clearArmed = null;
 $("clearBtn").addEventListener("click", () => {
   if (!state.lines.length){ toast("まだ線がありません"); return; }
+  if (!clearArmed){
+    clearArmed = setTimeout(() => {
+      clearArmed = null;
+      $("clearBtn").textContent = "すべて消す";
+    }, 3000);
+    $("clearBtn").textContent = "本当に消す？";
+    return;
+  }
+  clearTimeout(clearArmed); clearArmed = null;
+  $("clearBtn").textContent = "すべて消す";
   cancelDemo();
-  state.lines = []; state.groups = []; recomputeIntersections();
-  $("heroLen").textContent = "0"; $("heroNote").textContent = "—";
-  $("heroMeta").textContent = "まだ線がありません。まずは下の製図板に線を引いてみてください。";
+  setPlaying(false);
+  state.lines = []; state.groups = []; state.groupSeq = 0; state.lastNote = null;
+  recomputeIntersections();
+  refreshMeta();
   draw(); toast("製図板をまっさらにしました");
 });
 $("starBtn").addEventListener("click", () => { starDemo(); toast("星形を描きました — 再生が始まります"); });
 
 /* ---------- save / share / png ---------- */
-function esc(s){
-  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
 function renderPieces(){
   const list = loadJSON("seizu-pieces", []);
   const box = $("pieces");
@@ -667,11 +771,19 @@ function renderPieces(){
     nm.appendChild(b); nm.appendChild(s);
     const play = document.createElement("button"); play.textContent = "▶ 聴く";
     play.addEventListener("click", () => {
-      state.lines = JSON.parse(JSON.stringify(p.lines));
-      state.groups = []; state.groupSeq = 0;
+      state.lines = JSON.parse(JSON.stringify(p.lines)).filter(l => l && PARTS[l.part] && [l.x1, l.y1, l.x2, l.y2].every(v => isFinite(v)));
+      state.groups = [];
       state.lines.forEach(l => { if (!state.groups.includes(l.group)) state.groups.push(l.group); });
+      state.groupSeq = Math.max(0, ...state.groups);
       state.bpm = p.bpm; $("bpm").value = p.bpm; $("bpmOut").textContent = p.bpm + " BPM";
-      recomputeIntersections(); draw(); setPlaying(true);
+      recomputeIntersections();
+      if (state.lines.length){
+        const ln = state.lines[state.lines.length - 1];
+        const nn = lineToNote(ln);
+        state.lastNote = {lenCm: nn.lenCm, name: nn.name, bandLabel: nn.bandLabel, ang: nn.ang, part: ln.part};
+      }
+      refreshMeta();
+      draw(); setPlaying(true);
       toast("「" + p.name + "」を読み込みました");
     });
     const del = document.createElement("button"); del.className = "del"; del.textContent = "削除";
@@ -695,7 +807,7 @@ $("saveBtn").addEventListener("click", () => {
 });
 $("shareBtn").addEventListener("click", async () => {
   if (!state.lines.length){ toast("まず線を引いてください"); return; }
-  const data = {v: 1, bpm: state.bpm, lines: state.lines.map(l => [Math.round(l.x1), Math.round(l.y1), Math.round(l.x2), Math.round(l.y2), l.part, l.width])};
+  const data = {v: 1, bpm: state.bpm, lines: state.lines.map(l => [Math.round(l.x1 * 10) / 10, Math.round(l.y1 * 10) / 10, Math.round(l.x2 * 10) / 10, Math.round(l.y2 * 10) / 10, l.part, l.width, l.group])};
   const hash = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const url = location.href.split("#")[0] + "#p=" + hash;
   try { await navigator.clipboard.writeText(url); toast("共有リンクをコピーしました"); }
@@ -736,28 +848,73 @@ function loadFromHash(){
   if (!m) return false;
   try{
     const data = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
-    if (!data.lines || !data.lines.length) return false;
-    state.lines = data.lines.map(a => ({x1: a[0], y1: a[1], x2: a[2], y2: a[3], part: a[4] || "lead", width: a[5] || 2, group: 0}));
-    state.lines.forEach((l, i) => { l.group = Math.floor(i / 6) + 1; });
-    state.groups = [...new Set(state.lines.map(l => l.group))];
-    state.groupSeq = state.groups.length;
-    if (data.bpm){ state.bpm = data.bpm; $("bpm").value = data.bpm; $("bpmOut").textContent = data.bpm + " BPM"; }
-    recomputeIntersections(); draw();
+    if (!data || !Array.isArray(data.lines) || !data.lines.length || data.lines.length > 500) return false;
+    const valid = data.lines.every(a => Array.isArray(a) && a.length >= 6 &&
+      a.slice(0, 4).every(v => typeof v === "number" && isFinite(v)) &&
+      PARTS[a[4]] && [2, 4, 7].includes(a[5]));
+    if (!valid) return false;
+    let g = 0;
+    const parsed = data.lines.map(a => ({
+      x1: Math.max(0, Math.min(W, a[0])), y1: Math.max(0, Math.min(H, a[1])),
+      x2: Math.max(0, Math.min(W, a[2])), y2: Math.max(0, Math.min(H, a[3])),
+      part: a[4], width: a[5],
+      group: (typeof a[6] === "number" && a[6] > 0) ? Math.floor(a[6]) : 1000 + (++g)
+    }));
+    state.lines = parsed;
+    state.groups = [...new Set(parsed.map(l => l.group))];
+    state.groupSeq = Math.max(0, ...state.groups);
+    if (typeof data.bpm === "number" && data.bpm >= 60 && data.bpm <= 160){
+      state.bpm = data.bpm; $("bpm").value = data.bpm; $("bpmOut").textContent = data.bpm + " BPM";
+    }
+    const ln = parsed[parsed.length - 1];
+    const nn = lineToNote(ln);
+    state.lastNote = {lenCm: nn.lenCm, name: nn.name, bandLabel: nn.bandLabel, ang: nn.ang, part: ln.part};
+    recomputeIntersections();
+    refreshMeta();
+    draw();
     toast("共有された作品を読み込みました");
     return true;
   }catch(e){ return false; }
 }
 
+
+/* ---------- autosave ---------- */
+function scheduleAutosave(){
+  clearTimeout(state.autosaveTimer);
+  state.autosaveTimer = setTimeout(() => {
+    saveJSON("seizu-autosave-v1", {lines: state.lines, bpm: state.bpm});
+  }, 500);
+}
+
 /* ---------- init ---------- */
 renderPieces();
 const shared = loadFromHash();
+if (!shared){
+  const auto = loadJSON("seizu-autosave-v1", null);
+  if (auto && Array.isArray(auto.lines) && auto.lines.length){
+    state.lines = auto.lines.filter(l => l && PARTS[l.part] && [l.x1, l.y1, l.x2, l.y2].every(v => isFinite(v)));
+    state.groups = [...new Set(state.lines.map(l => l.group))];
+    state.groupSeq = Math.max(0, ...state.groups);
+    if (typeof auto.bpm === "number" && auto.bpm >= 60 && auto.bpm <= 160){
+      state.bpm = auto.bpm; $("bpm").value = auto.bpm; $("bpmOut").textContent = auto.bpm + " BPM";
+    }
+    if (state.lines.length){
+      const ln = state.lines[state.lines.length - 1];
+      const nn = lineToNote(ln);
+      state.lastNote = {lenCm: nn.lenCm, name: nn.name, bandLabel: nn.bandLabel, ang: nn.ang, part: ln.part};
+      recomputeIntersections();
+      refreshMeta();
+      toast("前回の続きを復元しました");
+    }
+  }
+}
 draw();
 if (!shared && !state.demoSeen){
-  // first visit: show the world first, play the star demo on first tap
   $("playBtn").textContent = "▶ はじめる（星形デモを聴く）";
   saveJSON("seizu-demo-seen", true);
   state.demoSeen = true;
 }
+
 </script>
 </body>
 </html>
