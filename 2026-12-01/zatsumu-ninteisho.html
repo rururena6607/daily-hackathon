@@ -109,7 +109,8 @@ input[type=text]:focus{outline:3px solid rgba(232,197,71,.65);outline-offset:1px
 .zatsu-hero .zh-num{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .zatsu-hero .zh-num small{font-size:16px}
 .gauge{margin-top:10px;height:10px;border-radius:999px;background:#DDD3B8;overflow:hidden}
-.gauge i{display:block;height:100%;width:0%;background:var(--ki);border-radius:999px;transition:width .18s ease}
+.gauge i{display:block;height:100%;width:0%;background:var(--ki);border-radius:999px;transition:width .18s ease, background .3s ease}
+.gauge i.full{background:var(--shu)}
 .live{
   margin-top:12px;min-height:30px;font-size:17px;font-weight:800;color:var(--shu);letter-spacing:.03em;
 }
@@ -119,7 +120,7 @@ input[type=text]:focus{outline:3px solid rgba(232,197,71,.65);outline-offset:1px
   padding:6px 12px;display:inline-block;transform:rotate(-1.2deg);
 }
 #scribble{
-  margin-top:12px;width:100%;height:280px;display:block;border:1.5px dashed var(--kon);border-radius:14px;
+  margin-top:12px;width:100%;height:auto;aspect-ratio:2/1;display:block;border:1.5px dashed var(--kon);border-radius:14px;
   background:#FBF8EF;touch-action:none;cursor:crosshair;
 }
 .ritual-foot{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
@@ -172,7 +173,7 @@ body.shake .wrap{animation:shake .3s ease}
 }
 .lrow .mid{flex:1;min-width:0}
 .lrow .t{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lrow .d{font-size:12px;color:var(--gray)}
+.lrow .d{font-size:12px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lrow .score{text-align:right}
 .lrow .score .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
 .lrow .score .g{font-size:11.5px;color:var(--shu);font-weight:700}
@@ -255,7 +256,7 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--gray);line-h
     <p><span class="warn" id="warnText" hidden>丁寧すぎます。もっと雑に！</span></p>
     <canvas id="scribble" width="560" height="280" aria-label="ぐしゃぐしゃ描く場所"></canvas>
     <div class="ritual-foot">
-      <span class="hint">枠の中をぐしゃぐしゃ塗る／連打するほど雑度が上がります。きれいに描くと下がります。下のボタン連打でも上がります。</span>
+      <span class="hint">現実の雑務を雑に進めながら、枠の中をぐしゃぐしゃ塗ってください。塗るほど雑度が上がり、きれいに描くと下がります。下のボタン連打でも上がります。</span>
       <button class="btn btn-shu" id="mashBtn" type="button">雑に叩く</button>
       <button class="btn btn-ghost" id="quitBtn" type="button">やめる</button>
     </div>
@@ -265,9 +266,9 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--gray);line-h
   <section class="card" id="certCard" hidden>
     <div class="step-head"><span class="no">STEP 3</span><h2>認定の確認</h2></div>
     <div class="confirm" id="confirmBox">
-      <p class="q">本当に、雑にやりましたか？</p>
-      <p class="qsub">正直に。正直さだけは丁寧に審査します。</p>
-      <button id="stampBtn" type="button">はい<br>雑にやりました</button>
+      <p class="q">現実の雑務にも、手をつけましたか？</p>
+      <p class="qsub">終わっていなくて構いません。少しでも進めたら、それが認定です。正直さだけは丁寧に審査します。</p>
+      <button id="stampBtn" type="button">はい<br>手をつけました</button>
       <div class="row-btns" style="justify-content:center">
         <button class="btn btn-ghost" id="redoBtn" type="button">もう15秒やる</button>
       </div>
@@ -297,6 +298,7 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--gray);line-h
   <!-- 台帳 -->
   <section class="card" id="ledgerCard">
     <div class="step-head"><span class="no">台帳</span><h2>雑認定台帳</h2></div>
+    <p class="lead" id="titleLine">あなたの称号：未認定（まず1件、雑にどうぞ）</p>
     <div class="ledger-list" id="ledgerList"></div>
     <p class="empty" id="ledgerEmpty">まだ認定証がありません。最初の1件を、雑にどうぞ。</p>
   </section>
@@ -347,16 +349,23 @@ function saveStore(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); 
 
 function gradeOf(z){
   if(z >= 85) return "雑・特上";
-  if(z >= 65) return "雑・上等";
-  if(z >= 40) return "雑・並";
+  if(z >= 60) return "雑・満点";
+  if(z >= 35) return "雑・並";
   return "雑・惜しい";
 }
 const CERT_TEXTS = {
   "雑・特上":"上記の者、雑務を15秒で見事に雑に完遂したことを認める。その雑さ、特上。60点をもって満点とする。",
-  "雑・上等":"上記の者、雑務を15秒で雑に完遂したことを認める。60点をもって満点とする。",
+  "雑・満点":"上記の者、雑務を15秒で雑に完遂したことを認める。雑度は満点の60点を超えた。文句なしの認定である。",
   "雑・並":"上記の者、雑務を15秒で雑に完遂したことを認める。並の雑さこそ、続く雑さである。60点をもって満点とする。",
-  "雑・惜しい":"上記の者、雑務を15秒で完遂したことを認める。雑さは惜しいが、終わらせた事実は特上である。60点をもって満点とする。"
+  "雑・惜しい":"上記の者、雑務に手をつけたことを認める。雑さは惜しいが、着手した事実は特上である。60点をもって満点とする。"
 };
+function titleOf(n){
+  if(n >= 10) return "雑務認定所 副所長";
+  if(n >= 6) return "雑務上級認定士";
+  if(n >= 3) return "雑務認定士";
+  if(n >= 1) return "雑務見習い";
+  return "未認定";
+}
 function fmtDate(iso){
   const d = new Date(iso);
   return d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日";
@@ -381,6 +390,8 @@ function renderStats(){
   if(!days.has(dayKey(cur.toISOString()))){ cur.setDate(cur.getDate()-1); }
   while(days.has(dayKey(cur.toISOString()))){ streak++; cur.setDate(cur.getDate()-1); }
   $("statStreak").textContent = streak + "日";
+  const tl = $("titleLine");
+  if(tl) tl.textContent = "あなたの称号：" + titleOf(n) + (n > 0 ? "（認定" + n + "件）" : "（まず1件、雑にどうぞ）");
 }
 function renderLedger(){
   const list = $("ledgerList");
@@ -474,17 +485,21 @@ function drawSegment(x0,y0,x1,y1,width,highlighter){
 function addPoints(p){
   if(!ritual) return;
   ritual.points = Math.max(0, Math.min(100, ritual.points + p));
+  if(ritual.points > ritual.peak) ritual.peak = ritual.points;
   updateZatsuUI();
 }
 function updateZatsuUI(){
   if(!ritual) return;
   const z = Math.round(ritual.points);
   $("zatsuNum").textContent = z;
-  $("gaugeBar").style.width = z + "%";
+  const bar = $("gaugeBar");
+  bar.style.width = z + "%";
+  bar.classList.toggle("full", z >= 60);
 }
 function isNeat(){
   if(!ritual || ritual.samples.length < 10) return false;
   const s = ritual.samples.slice(-12);
+  if(s.length < 10) return false;
   const speeds = s.map(v=>v.speed);
   const mean = speeds.reduce((a,b)=>a+b,0)/speeds.length;
   if(mean <= 0) return false;
@@ -526,7 +541,7 @@ cv.addEventListener("pointermove", e=>{
     if(dAngle > Math.PI) dAngle = Math.PI*2 - dAngle;
   }
   const speed = dist / dt; // px per ms
-  ritual.samples.push({speed, angle:dAngle});
+  ritual.samples.push({speed, angle:dAngle, t:now});
   if(ritual.samples.length > 40) ritual.samples.shift();
   const neat = isNeat();
   $("warnText").hidden = !neat;
@@ -547,13 +562,15 @@ $("mashBtn").addEventListener("click", ()=>{
   audio();
   const x = 30 + Math.random()*(cv.width-60), y = 30 + Math.random()*(cv.height-60);
   drawSplat(x, y, true);
-  ritual.samples.push({speed:1.4, angle:1.2});
-  addPoints(2.1);
+  ritual.samples.push({speed:1.4, angle:1.2, t:performance.now()});
+  ritual.mashStreak += 1;
+  addPoints(2.1 / (1 + ritual.mashStreak * 0.3));
   scratchSound(0.8);
 });
 
 function startRitual(task, demo){
-  ritual = { task, demo:!!demo, points:0, running:true, startAt:Date.now(),
+  if(ritual) stopTimers();
+  ritual = { task, demo:!!demo, points:0, peak:0, mashStreak:0, running:true, startAt:Date.now(),
              timerId:null, liveId:null, lastTickSec:99, samples:[], lastPos:null,
              lastTime:0, lastAngle:null, issued:false, liveIdx:0 };
   $("applyCard").hidden = true;
@@ -577,6 +594,11 @@ function startRitual(task, demo){
     const remainMs = DURATION - elapsed;
     // 減衰（手を止めると雑度は下がる）
     ritual.points = Math.max(0, ritual.points - 0.11);
+    ritual.mashStreak = Math.max(0, ritual.mashStreak - 0.12);
+    // 古いサンプルを捨て、「丁寧すぎます」警告を現在の状態に追随させる
+    const cutoff = performance.now() - 1200;
+    while(ritual.samples.length && ritual.samples[0].t < cutoff) ritual.samples.shift();
+    $("warnText").hidden = !isNeat();
     updateZatsuUI();
     if(demo){
       if(remainMs <= 0){ endDemo(); }
@@ -612,6 +634,10 @@ function finishRitual(){
   $("certCard").hidden = false;
   $("confirmBox").hidden = false;
   $("certBox").hidden = true;
+  // 切替直後の誤タップで判子を押してしまわないよう、少しだけ無効化する
+  const sb = $("stampBtn");
+  sb.disabled = true; sb.style.opacity = ".45";
+  setTimeout(()=>{ sb.disabled = false; sb.style.opacity = ""; }, 800);
   $("certCard").scrollIntoView({behavior: REDUCED ? "auto" : "smooth", block:"start"});
 }
 $("quitBtn").addEventListener("click", ()=>{
@@ -627,7 +653,7 @@ $("quitBtn").addEventListener("click", ()=>{
 /* ===== デモ ===== */
 let demoWalk = null;
 function startDemo(){
-  if(store.demoSeen || store.records.length > 0) return;
+  if(ritual || store.demoSeen || store.records.length > 0) return;
   const task = "（デモ）机の上の紙を3枚片付ける";
   startRitual(task, true);
   let x = cv.width/2, y = cv.height/2, ang = Math.random()*Math.PI*2;
@@ -639,7 +665,7 @@ function startDemo(){
     const ny = Math.max(14, Math.min(cv.height-14, y + Math.sin(ang)*step));
     drawSegment(x, y, nx, ny, 3 + Math.random()*3, Math.random() < 0.3);
     if(Math.random() < 0.3) drawSplat(nx, ny, false);
-    ritual.samples.push({speed:1.2+Math.random(), angle:Math.abs(Math.random()*1.6)});
+    ritual.samples.push({speed:1.2+Math.random(), angle:Math.abs(Math.random()*1.6), t:performance.now()});
     addPoints(2.6 + Math.random()*1.6);
     x = nx; y = ny;
   }, 90);
@@ -651,8 +677,6 @@ function endDemo(){
   store.demoSeen = true; saveStore();
   $("ritualCard").hidden = true;
   $("applyCard").hidden = false;
-  $("liveText").textContent = "";
-  $("taskInput").value = "";
   $("applyCard").scrollIntoView({behavior:"auto", block:"start"});
   if(r) $("startBtn").focus();
 }
@@ -667,7 +691,7 @@ $("stampBtn").addEventListener("click", ()=>{
   if(!ritual || ritual.issued) return;
   ritual.issued = true;
   audio(); stampSound();
-  const z = Math.round(ritual.points);
+  const z = Math.round(ritual.peak);
   const grade = gradeOf(z);
   store.seq += 1;
   const no = "雑認 第" + String(store.seq).padStart(4,"0") + "号";
@@ -727,18 +751,25 @@ $("pngBtn").addEventListener("click", ()=>{
     ["等級", $("certGrade").textContent]
   ];
   let y = 268;
-  g.font = "700 27px 'Hiragino Mincho ProN','Yu Mincho',serif";
   for(const [k,v] of rows){
-    g.fillStyle = "#1F3A5F"; g.fillText(k, 90, y);
+    g.fillStyle = "#1F3A5F"; g.font = "700 27px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    g.fillText(k, 90, y);
     g.fillStyle = (k === "等級") ? "#C8321E" : "#1F1D1A";
-    g.fillText(v, 240, y);
+    // 値が長い場合はフォントを縮小し、それでも収まらなければ省略する
+    let size = 27, val = v;
+    g.font = "700 " + size + "px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    while(g.measureText(val).width > W - 350 && size > 18){
+      size -= 2; g.font = "700 " + size + "px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    }
+    while(g.measureText(val).width > W - 350 && val.length > 4) val = val.slice(0, -2) + "…";
+    g.fillText(val, 240, y);
     g.strokeStyle = "#C9C0A8"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(90, y+14); g.lineTo(W-90, y+14); g.stroke();
     y += 62;
   }
   g.fillStyle = "#1F1D1A"; g.font = "25px 'Hiragino Mincho ProN','Yu Mincho',serif";
   const text = $("certText").textContent;
-  const maxW = W - 180; let line = "", ly = y + 26;
+  const maxW = 690; let line = "", ly = y + 26;
   for(const ch of text){
     if(g.measureText(line + ch).width > maxW){ g.fillText(line, 90, ly); line = ch; ly += 40; }
     else line += ch;
@@ -756,7 +787,8 @@ $("pngBtn").addEventListener("click", ()=>{
   g.fillText("正式に", 0, -8); g.fillText("雑", 0, 32);
   g.restore();
   const a = document.createElement("a");
-  a.download = "zatsumu-ninteisho.png";
+  const m = $("certNo").textContent.match(/第(\d+)号/);
+  a.download = "zatsumu-nintei-" + (m ? m[1] : "0000") + ".png";
   a.href = c.toDataURL("image/png");
   a.click();
 });
@@ -792,7 +824,16 @@ buildChips();
 renderLedger();
 renderStats();
 if(store.lastTask) $("taskInput").value = store.lastTask;
-setTimeout(startDemo, 900);
+$("taskInput").addEventListener("keydown", e=>{
+  if(e.key === "Enter"){ e.preventDefault(); $("startBtn").click(); }
+});
+// デモは少し遅らせて予約し、開始前にユーザーが操作したら予約自体を取り消す
+let pendingDemoId = setTimeout(()=>{ pendingDemoId = null; startDemo(); }, 1600);
+function cancelPendingDemo(){
+  if(pendingDemoId){ clearTimeout(pendingDemoId); pendingDemoId = null; store.demoSeen = true; saveStore(); }
+}
+window.addEventListener("pointerdown", cancelPendingDemo, {capture:true});
+window.addEventListener("keydown", cancelPendingDemo, {capture:true});
 </script>
 </body>
 </html>
