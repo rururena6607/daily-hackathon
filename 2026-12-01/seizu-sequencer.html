@@ -204,7 +204,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
   </section>
 
   <p class="foot">
-    <b>遊び方：</b>線を引く → 再生バーが左から右へ流れ、線の始点に触れた瞬間に音が鳴ります。線が交わった点ではパーカッションが鳴ります。対称を「回転 ×6」にして1本引くだけで、万華鏡のような和音になります。<br>
+    <b>遊び方：</b>線を引く → 再生バーが左から右へ流れ、線の始点に触れた瞬間に音が鳴ります。発音のタイミングは16分音符にそろいます。線が交わった点ではパーカッションが鳴ります。対称を「回転 ×6」にして1本引くだけで、万華鏡のような和音になります。<br>
     音はこの端末の中でだけ合成しています。録音・送信はしません。作った作品はこのブラウザに保存され、共有リンクはURLに線のデータだけを入れています。
   </p>
 </div>
@@ -381,7 +381,7 @@ function recomputeIntersections(){
       const key = Math.round(p.x / 4) + "," + Math.round(p.y / 4);
       if (seen.has(key)) continue;
       seen.add(key);
-      pts.push(p);
+      pts.push({x: p.x, y: p.y, a: i, b: j});
     }
   state.intersections = pts;
   scheduleAutosave();
@@ -504,13 +504,20 @@ function tick(ts){
   const fire = (x0, x1) => {
     state.lines.forEach((ln, i) => {
       const mx = Math.max(0, Math.min(W - 0.01, Math.min(ln.x1, ln.x2)));
-      if (mx >= x0 && mx <= x1){
+      // quantize the trigger to the 16th-note grid: the line stays where drawn,
+      // only its sounding moment snaps to the beat
+      const grid = W / 16;
+      const tx = Math.max(0, Math.min(W, Math.round(mx / grid) * grid));
+      if (tx >= x0 && tx <= x1){
         playNote(ln);
         state.flashes.set(i, now + 450);
       }
     });
     state.intersections.forEach(p => {
       if (p.x >= 0 && p.x <= W && p.x >= x0 && p.x <= x1){
+        // a hat belongs to the two lines that cross: silent when both are muted
+        const la = state.lines[p.a], lb = state.lines[p.b];
+        if (la && lb && state.muted[la.part] && state.muted[lb.part]) return;
         // at most one hat per 16th-note slot: stacked crossings stop sounding like noise
         const slot = Math.floor(p.x / W * 16);
         if (slot === lastHatSlot) return;
@@ -608,11 +615,7 @@ function endStroke(e){
     recomputeIntersections();
     const n = lineToNote(made[0]);
     state.lastNote = {lenCm: n.lenCm, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: state.part};
-    $("heroLen").textContent = n.lenCm;
-    $("heroNote").textContent = n.name;
-    $("heroNote").style.color = PARTS[state.part].color;
-    $("heroMeta").innerHTML = "<b>" + PARTS[state.part].label + "</b> ・ " + n.bandLabel +
-      " ・ 角度" + n.ang + "° ・ <span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+    refreshMeta();
     playNote(made[0]); // immediate feedback: hear the note you drew
     state.flashes.set(state.lines.length - made.length, performance.now() + 450);
     lastPreviewMidi = null;
@@ -685,10 +688,7 @@ function starDemo(){
     recomputeIntersections();
     const n = lineToNote(made[0]);
     state.lastNote = {lenCm: n.lenCm, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: "lead"};
-    $("heroLen").textContent = n.lenCm; $("heroNote").textContent = n.name;
-    $("heroNote").style.color = PARTS.lead.color;
-    $("heroMeta").innerHTML = '<b>リード</b> ・ ' + n.bandLabel + ' ・ 角度' + n.ang + '° ・ <span style="white-space:nowrap">線は全部で <b>' + state.lines.length + '本</b></span>、<span style="white-space:nowrap">交点 <b>' + state.intersections.length + '個</b></span>';
-    draw();
+    refreshMeta();
     state.demoTimers.push(setTimeout(step, 450));
   };
   step();
@@ -747,8 +747,10 @@ function refreshMeta(){
     state.lastNote = null;
     $("heroLen").textContent = "0"; $("heroNote").textContent = "—";
     $("heroMeta").textContent = "まだ線がありません。まずは1本引いて、▶を押すと曲になります。";
+    if (!state.playing) $("playBtn").textContent = "▶ はじめる（星形デモを聴く）";
     return;
   }
+  if (!state.playing) $("playBtn").textContent = "▶ 再生する";
   const ln = state.lastNote;
   if (ln){
     $("heroLen").textContent = ln.lenCm;
