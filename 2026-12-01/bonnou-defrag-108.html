@@ -47,6 +47,14 @@ h1 .u{border-bottom:3px solid var(--gold);padding-bottom:2px}
 .hero .meta{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--muted)}
 .hero .meta b{color:var(--text)}
 .hero .demo-note{margin-top:12px;font-size:12px;color:var(--gold);min-height:1.4em}
+.hero.compact{position:sticky;top:0;z-index:20;padding:16px 20px}
+.hero.compact .num{font-size:44px}
+.hero.compact .demo-note{display:none}
+.hero.compact .bar{margin-top:8px}
+.goto-disk{text-align:center;margin-top:12px;font-size:13px}
+.goto-disk a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-soft);padding-bottom:1px}
+.satori-quote{text-align:center;font-size:14px;color:var(--text);margin-top:14px;text-wrap:balance}
+.satori-quote b{color:var(--gold)}
 
 /* ---------- 108 grid ---------- */
 .grid-card{margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:20px;box-shadow:var(--shadow)}
@@ -78,17 +86,20 @@ h1 .u{border-bottom:3px solid var(--gold);padding-bottom:2px}
 .slot .no{flex:0 0 22px;height:22px;border-radius:50%;border:1px solid var(--border);color:var(--muted);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:11px}
 .slot.filled .no{border-color:var(--gold);color:var(--gold)}
 .slot .body{flex:1;min-width:0}
-.slot input[type=text]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:15px;padding:12px 14px;outline:none;transition:border-color .2s var(--ease)}
+.slot input[type=text]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;padding:12px 14px;outline:none;transition:border-color .2s var(--ease)}
 .slot input[type=text]:focus{border-color:var(--gold)}
 .slot input[type=text]::placeholder{color:#6E7890}
 .slot .cats{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.catdot{width:28px;height:28px;border-radius:50%;border:2px solid transparent;background:var(--surface2);cursor:pointer;padding:0;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .15s var(--ease),border-color .15s var(--ease)}
+.catdot{width:36px;height:36px;border-radius:50%;border:2px solid transparent;background:var(--surface2);cursor:pointer;padding:0;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .15s var(--ease),border-color .15s var(--ease)}
 .catdot:active{transform:scale(.88)}
 .catdot.on{border-color:var(--gold);transform:scale(1.12)}
-.catdot .shape{display:block;width:12px;height:12px}
-.cat-verm .shape{background:var(--verm);border-radius:50%}
-.cat-blue .shape{background:var(--blue);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.cat-gold .shape{background:var(--gold);transform:rotate(45deg)}
+.catdot .shape{display:block;width:14px;height:14px}
+.combo-rv .shape{background:var(--verm);border-radius:50%}
+.combo-bt .shape{background:var(--blue);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.combo-gd .shape{background:var(--gold);transform:rotate(45deg)}
+.combo-rt .shape{background:var(--verm);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.combo-bd .shape{background:var(--blue);transform:rotate(45deg)}
+.combo-gc .shape{background:var(--gold);border-radius:50%}
 .examples{margin-top:16px}
 .examples .ex-label{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
 .ex-chips{display:flex;flex-direction:column;gap:8px}
@@ -140,9 +151,19 @@ h1 .u{border-bottom:3px solid var(--gold);padding-bottom:2px}
 .strike-btn .sub{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px}
 .strike-btn.pulling{background:linear-gradient(135deg,#E8C97E,#D96A55);color:#1A0E06}
 .frag{position:fixed;z-index:60;width:14px;height:14px;pointer-events:none;transition:transform .85s var(--ease),opacity .85s var(--ease)}
-.frag.verm{background:var(--verm);border-radius:50%}
-.frag.blue{background:var(--blue);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.frag.gold{background:var(--gold);transform:rotate(45deg)}
+.frag.combo-rv{background:var(--verm);border-radius:50%}
+.frag.combo-bt{background:var(--blue);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.frag.combo-gd{background:var(--gold);transform:rotate(45deg)}
+.frag.combo-rt{background:var(--verm);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.frag.combo-bd{background:var(--blue);transform:rotate(45deg)}
+.frag.combo-gc{background:var(--gold);border-radius:50%}
+.flash{position:fixed;inset:0;background:radial-gradient(circle, rgba(201,168,92,.4), transparent 70%);pointer-events:none;z-index:70;animation:flashfade 1.1s ease-out forwards}
+@keyframes flashfade{0%{opacity:1}100%{opacity:0}}
+.ripple.big.go{animation:rippleBig 1.6s ease-out}
+@keyframes rippleBig{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(20)}}
+.grid-card.complete{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 32px rgba(201,168,92,.35),0 24px 48px rgba(0,0,0,.45)}
+.satori-bell svg{animation:bellglow 4s ease-in-out infinite}
+@keyframes bellglow{0%,100%{filter:drop-shadow(0 0 18px rgba(201,168,92,.3))}50%{filter:drop-shadow(0 0 34px rgba(201,168,92,.55))}}
 .strike-log{margin-top:16px;font-size:13px;color:var(--muted);min-height:1.6em;text-align:center}
 .strike-log b{color:var(--gold)}
 
@@ -162,9 +183,12 @@ h1 .u{border-bottom:3px solid var(--gold);padding-bottom:2px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:12px 0 2px}
 .legend .li{display:flex;align-items:center;gap:6px}
 .legend .sh{width:11px;height:11px;display:inline-block;flex:0 0 auto}
-.legend .sh-verm{background:var(--verm);border-radius:50%}
-.legend .sh-blue{background:var(--blue);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.legend .sh-gold{background:var(--gold);transform:rotate(45deg)}
+.legend .sh-rv{background:var(--verm);border-radius:50%}
+.legend .sh-bt{background:var(--blue);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.legend .sh-gd{background:var(--gold);transform:rotate(45deg)}
+.legend .sh-rt{background:var(--verm);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.legend .sh-bd{background:var(--blue);transform:rotate(45deg)}
+.legend .sh-gc{background:var(--gold);border-radius:50%}
 .slot .catname{display:block;font-size:11px;color:var(--muted);margin-top:6px;min-height:1.3em}
 .slot .catname b{color:var(--gold)}
 .banner{margin-top:16px;background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:14px 16px;font-size:13px;color:var(--muted)}
@@ -174,7 +198,7 @@ footer{margin-top:32px;text-align:center;font-size:11.5px;color:#6E7890;line-hei
 .sound-row input[type=range]{width:140px;accent-color:var(--gold)}
 .sound-row button{background:none;border:1px solid var(--border);color:var(--text);border-radius:var(--r-pill);padding:6px 14px;font-size:12.5px;cursor:pointer;min-height:36px}
 @media (prefers-reduced-motion:reduce){
-  .bell-swing.swing,.ripple.go,.cell.pop,.current-bonnou .cb-text.crumbling{animation:none !important}
+  .bell-swing.swing,.ripple.go,.ripple.big.go,.cell.pop,.current-bonnou .cb-text.crumbling,.satori-bell svg,.flash{animation:none !important}
   .frag{transition:none}
 }
 </style>
@@ -195,7 +219,7 @@ footer{margin-top:32px;text-align:center;font-size:11.5px;color:#6E7890;line-hei
 </header>
 
 <!-- ヒーロー: 空き容量 -->
-<section class="hero" aria-label="心の空き容量">
+<section class="hero" id="hero" aria-label="心の空き容量">
   <div class="label">心の空き容量</div>
   <div class="num"><span id="pct">0</span><small>%</small></div>
   <div class="bar"><i id="pctBar"></i></div>
@@ -269,12 +293,13 @@ footer{margin-top:32px;text-align:center;font-size:11.5px;color:#6E7890;line-hei
     <button class="btn btn-ghost btn-sm" id="btnEdit" type="button">煩悩を書き直す</button>
   </div>
   <p class="strike-log" id="strikeLog"></p>
+  <p class="goto-disk"><a href="#" id="linkDisk">108マスのディスクを見る ↑</a></p>
 </section>
 
 <!-- ステップ3: 悟り -->
 <section class="card" id="step3" hidden>
   <h2 class="serif">今年の悟り</h2>
-  <p class="hint">108のかけらが、ひとつの鐘になりました。</p>
+  <p class="hint">最後の12片が鐘の表面にはまり、108のかけらがひとつの鐘になりました。</p>
   <div class="satori-bell">
     <svg viewBox="0 0 240 250" aria-label="完成した鐘" role="img">
       <defs>
@@ -296,6 +321,7 @@ footer{margin-top:32px;text-align:center;font-size:11.5px;color:#6E7890;line-hei
   </div>
   <p class="satori-text serif" id="satoriText"></p>
   <p class="satori-sub" id="satoriSub"></p>
+  <p class="satori-quote" id="satoriQuote"></p>
   <div class="release-list">
     <h3>手放したもの — 来年への宣言</h3>
     <ul id="releaseList"></ul>
@@ -329,17 +355,17 @@ footer{margin-top:32px;text-align:center;font-size:11.5px;color:#6E7890;line-hei
 
 /* ================= データ ================= */
 const CATS = [
-  { id:"regret", name:"後悔", cls:"verm", shape:"verm", color:"#D96A55",
+  { id:"regret", name:"後悔", cls:"verm", shape:"verm", combo:"rv", color:"#D96A55",
     satori:["過ぎたことは、","もう置いていく。","今年のあなたは、","振り返るより","前を向く人だった。"] },
-  { id:"envy", name:"嫉妬", cls:"blue", shape:"blue", color:"#7A9CC0",
+  { id:"envy", name:"嫉妬", cls:"blue", shape:"blue", combo:"bt", color:"#7A9CC0",
     satori:["比べるのをやめた分だけ、","自分の歩幅が見えてくる。","来年は自分の速さで","進めばいい。"] },
-  { id:"rush", name:"焦り", cls:"gold", shape:"gold", color:"#C9A85C",
+  { id:"rush", name:"焦り", cls:"gold", shape:"gold", combo:"gd", color:"#C9A85C",
     satori:["急がなくても、","鐘はちゃんと鳴る。","来年はひと息ついてから、","次の一歩を。"] },
-  { id:"attach", name:"執着", cls:"verm", shape:"blue", color:"#D96A55",
+  { id:"attach", name:"執着", cls:"verm", shape:"blue", combo:"rt", color:"#D96A55",
     satori:["握りしめていた手を","ほどいたら、","空いた手に","新しいものが入る。","来年は軽い手で。"] },
-  { id:"anxiety", name:"不安", cls:"blue", shape:"gold", color:"#7A9CC0",
+  { id:"anxiety", name:"不安", cls:"blue", shape:"gold", combo:"bd", color:"#7A9CC0",
     satori:["不安は消えなくていい。","小さくして、","ポケットに入れて","歩けばいい。","来年も大丈夫。"] },
-  { id:"tired", name:"疲れ", cls:"gold", shape:"verm", color:"#C9A85C",
+  { id:"tired", name:"疲れ", cls:"gold", shape:"verm", combo:"gc", color:"#C9A85C",
     satori:["疲れたまま走らなくていい。","休むことも、前に進むことの","ひとつだった。"] },
 ];
 const catById = id => CATS.find(c => c.id === id) || CATS[0];
@@ -411,10 +437,10 @@ function bellSound(power){ // power 0..1
   const ctx = ensureAudio(); if(!ctx) return;
   const t = ctx.currentTime;
   const base = 130;
-  const partials = [ [1, 1.0], [2.76, 0.55], [5.4, 0.28], [8.9, 0.1] ];
+  const partials = [ [1, 0.52], [2.76, 0.28], [5.4, 0.15], [8.9, 0.05] ];
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.22 + 0.5 * power, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.15 + 0.3 * power, t + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + 8);
   gain.connect(ctx.destination);
   partials.forEach(([ratio, amp]) => {
@@ -500,6 +526,7 @@ function showStep(n){
   $("#step1").hidden = n !== 1;
   $("#step2").hidden = n !== 2;
   $("#step3").hidden = n !== 3;
+  $("#hero").classList.toggle("compact", n === 2);
   $$("#steps .st").forEach(el => {
     const s = Number(el.dataset.step);
     el.classList.toggle("on", s === n);
@@ -519,7 +546,7 @@ function buildSlots(){
       '<div class="body">' +
         '<input type="text" maxlength="24" placeholder="今年のモヤモヤを、ひとこと" aria-label="煩悩' + (i + 1) + '">' +
         '<div class="cats">' + CATS.map(c =>
-          '<button type="button" class="catdot cat-' + c.cls + '" data-cat="' + c.id + '" title="' + c.name + '" aria-label="カテゴリ: ' + c.name + '"><span class="shape"></span></button>'
+          '<button type="button" class="catdot combo-' + c.combo + '" data-cat="' + c.id + '" title="' + c.name + '" aria-label="カテゴリ: ' + c.name + '"><span class="shape"></span></button>'
         ).join("") + '</div>' +
         '<span class="catname"></span>' +
       '</div>';
@@ -527,6 +554,7 @@ function buildSlots(){
   }
   slotsEl.querySelectorAll("input").forEach((inp, i) => {
     inp.addEventListener("input", () => {
+      cancelDemo();
       ensureBonnou(i);
       state.bonnou[i].text = inp.value.trim();
       slotsEl.children[i].classList.toggle("filled", !!inp.value.trim());
@@ -535,6 +563,7 @@ function buildSlots(){
   });
   slotsEl.querySelectorAll(".catdot").forEach(btn => {
     btn.addEventListener("click", () => {
+      cancelDemo();
       const i = Number(btn.closest(".slot").dataset.i);
       ensureBonnou(i);
       state.bonnou[i].cat = btn.dataset.cat;
@@ -546,7 +575,7 @@ function buildSlots(){
 }
 function buildLegend(){
   $("#legend").innerHTML = CATS.map(c =>
-    '<span class="li"><span class="sh sh-' + c.cls + '"></span>' + c.name + '</span>'
+    '<span class="li"><span class="sh sh-' + c.combo + '"></span>' + c.name + '</span>'
   ).join("") + '<span class="li" style="color:var(--gold)">かけらの色と形になります</span>';
 }
 function ensureBonnou(i){
@@ -562,6 +591,9 @@ function refreshSlotsFromState(){
     slot.querySelectorAll(".catdot").forEach(btn => btn.classList.toggle("on", !!b && btn.dataset.cat === b.cat));
     slot.querySelector(".catname").innerHTML = (b && b.cat) ? "カテゴリ：<b>" + catById(b.cat).name + "</b>" : "";
   }
+  // 例文チップの used を現在の煩悩一覧と同期する
+  const usedTexts = new Set(state.bonnou.filter(b => b && b.text).map(b => b.text));
+  $$("#exChips .ex-chip").forEach(chip => chip.classList.toggle("used", usedTexts.has(chip.textContent.trim())));
   refreshStartBtn();
 }
 function filledCount(){ return state.bonnou.filter(b => b && b.text).length; }
@@ -580,11 +612,14 @@ function buildExamples(){
     chip.type = "button"; chip.className = "ex-chip";
     chip.innerHTML = '<span class="dot" style="background:' + cat.color + '"></span>' + esc(ex.text);
     chip.addEventListener("click", () => {
-      const idx = state.bonnou.findIndex(b => !b || !b.text);
-      const target = idx === -1 ? state.bonnou.findIndex(b => true) : idx;
-      const i = idx === -1 ? -1 : idx;
+      cancelDemo();
+      // 最初の空き欄を探す（初期は state.bonnou が空のため findIndex では見つからない）
+      let i = -1;
+      for(let k = 0; k < 9; k++){
+        ensureBonnou(k);
+        if(!state.bonnou[k].text){ i = k; break; }
+      }
       if(i === -1){ return; }
-      ensureBonnou(i);
       state.bonnou[i] = { text: ex.text, cat: ex.cat };
       chip.classList.add("used");
       refreshSlotsFromState(); renderDisk(); save();
@@ -593,22 +628,27 @@ function buildExamples(){
   });
 }
 $("#btnAuto").addEventListener("click", () => {
+  cancelDemo();
   ensureAudio();
-  const pool = EXAMPLES.slice();
+  // 空き欄だけを埋める（入力済みは上書きしない）。既存と重ならない例文から選ぶ
+  const usedTexts = new Set(state.bonnou.filter(b => b && b.text).map(b => b.text));
+  const pool = EXAMPLES.filter(p => !usedTexts.has(p.text));
   for(let i = pool.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const picked = pool.slice(0, 9);
-  state.bonnou = picked.map(p => ({ text: p.text, cat: p.cat }));
-  $$("#exChips .ex-chip").forEach(chip => {
-    chip.classList.toggle("used", picked.some(p => chip.textContent.trim() === p.text));
-  });
+  let p = 0;
+  for(let i = 0; i < 9 && p < pool.length; i++){
+    ensureBonnou(i);
+    if(!state.bonnou[i].text){ state.bonnou[i] = { text: pool[p].text, cat: pool[p].cat }; p++; }
+  }
   refreshSlotsFromState(); renderDisk(); save();
-  $("#demoNote").textContent = "9個の煩悩を選びました。";
+  $("#demoNote").textContent = p > 0 ? "空いている欄を埋めました。" : "9個そろっています。";
 });
 $("#btnStart").addEventListener("click", () => {
+  cancelDemo();
   ensureAudio();
   state.bonnou = state.bonnou.filter(b => b && b.text);
   while(state.bonnou.length < 9){
-    const ex = EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)];
+    const rest = EXAMPLES.filter(ex => !state.bonnou.some(b => b.text === ex.text));
+    const ex = rest.length ? rest[Math.floor(Math.random() * rest.length)] : EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)];
     state.bonnou.push({ text: ex.text, cat: ex.cat });
   }
   state.struck = 0; state.done = false; state.satori = null;
@@ -642,13 +682,22 @@ function strike(power, viaTap){
   strikeBusy = true;
   const row = state.struck;
   const cat = catById(b.cat);
-  // 鐘を揺らす・波紋・音・振動
+  // 鐘を揺らす・波紋・音・振動（5回目は大きな波紋、最後は画面全体の光）
   const swing = $("#bellSwing");
   swing.classList.remove("swing"); void swing.offsetWidth; swing.classList.add("swing");
   ["ripple1","ripple2"].forEach(id => {
     const r = document.getElementById(id);
-    r.classList.remove("go"); void r.offsetWidth; r.classList.add("go");
+    r.classList.remove("go"); void r.offsetWidth;
+    r.classList.toggle("big", row === 4);
+    r.classList.add("go");
   });
+  if(row === 8){
+    const fl = document.createElement("div");
+    fl.className = "flash";
+    document.body.appendChild(fl);
+    setTimeout(() => fl.remove(), 1200);
+    if(navigator.vibrate) navigator.vibrate([60, 60, 60]);
+  }
   bellSound(power);
   if(navigator.vibrate) navigator.vibrate(25 + Math.round(power * 35));
   // 文字が崩れる
@@ -661,7 +710,7 @@ function strike(power, viaTap){
       const cell = $("#cell-" + row + "-" + c);
       const to = cell.getBoundingClientRect();
       const f = document.createElement("div");
-      f.className = "frag " + cat.shape;
+      f.className = "frag combo-" + cat.combo;
       f.style.left = (from.left + from.width / 2 + (Math.random() - .5) * 40) + "px";
       f.style.top = (from.top + from.height / 2) + "px";
       document.body.appendChild(f); frags.push(f);
@@ -684,7 +733,8 @@ function strike(power, viaTap){
     renderDisk(); save();
     const left = 9 - state.struck;
     if(state.struck >= 9){
-      $("#strikeLog").innerHTML = "<b>108のかけらが、そろいました。</b>";
+      $("#gridCard").classList.add("complete");
+      $("#strikeLog").innerHTML = "<b>108のかけらが、ひとつの鐘になりました。</b>";
       setTimeout(finishSatori, 1200);
     } else {
       $("#strikeLog").innerHTML = "「<b>" + esc(b.text) + "</b>」を手放しました。あと" + left + "つ。";
@@ -700,6 +750,7 @@ function startPull(e){
   if(strikeBusy) return;
   e.preventDefault();
   ensureAudio();
+  try{ strikeBtn.setPointerCapture(e.pointerId); }catch(err){}
   strikeBtn.classList.add("pulling");
   strikeBtn.innerHTML = "引いています…<span class='sub'>離すと撞きます</span>";
   powerStart = performance.now(); powerVal = 0;
@@ -727,16 +778,18 @@ function endPull(e){
 }
 strikeBtn.addEventListener("pointerdown", startPull);
 strikeBtn.addEventListener("pointerup", endPull);
-strikeBtn.addEventListener("pointercancel", () => { clearInterval(powerTimer); powerStart = 0; strikeBtn.classList.remove("pulling"); $("#striker").style.transform = ""; });
-strikeBtn.addEventListener("pointerleave", () => { if(powerStart){ clearInterval(powerTimer); powerStart = 0; strikeBtn.classList.remove("pulling"); $("#striker").style.transform = ""; $("#powerFill").style.width = "0%"; } });
+strikeBtn.addEventListener("pointercancel", () => { clearInterval(powerTimer); powerStart = 0; strikeBtn.classList.remove("pulling"); $("#striker").style.transform = ""; $("#powerFill").style.width = "0%"; });
 $("#btnTapStrike").addEventListener("click", () => { ensureAudio(); strike(.6, true); });
+$("#linkDisk").addEventListener("click", (e) => {
+  e.preventDefault();
+  document.getElementById("gridCard").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+});
 $("#btnEdit").addEventListener("click", () => {
   showStep(1); refreshSlotsFromState(); renderDisk();
 });
 
 /* ================= ステップ3: 悟り ================= */
-function finishSatori(){
-  state.done = true;
+function renderSatori(){
   const counts = {};
   state.bonnou.forEach(b => { counts[b.cat] = (counts[b.cat] || 0) + 1; });
   let topCat = CATS[0].id, topN = 0;
@@ -746,11 +799,11 @@ function finishSatori(){
     text: SATORI_BASE + " " + top.satori.join(""),
     topCat, date: new Date().toISOString().slice(0, 10),
   };
-  state.lastSatori = { text: state.satori.text, date: state.satori.date };
-  save();
   $("#satoriBand").setAttribute("stroke", top.color);
   $("#satoriText").innerHTML = "手放した108のかけらが、<br>ひとつの鐘になって<br>静かに鳴っている。<br><span class='hl'>" + top.satori.map(esc).join("<br>") + "</span>";
   $("#satoriSub").textContent = "いちばん多かったのは「" + top.name + "」の煩悩でした。";
+  const first = state.bonnou[0];
+  $("#satoriQuote").innerHTML = first ? "「<b>" + esc(first.text) + "</b>」— この言葉も、鐘の中に。" : "";
   const ul = $("#releaseList");
   ul.innerHTML = "";
   state.bonnou.forEach((b, i) => {
@@ -759,13 +812,21 @@ function finishSatori(){
     li.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="dot" style="background:' + cat.color + '"></span><span>' + esc(b.text) + '</span><span class="rel-cat">' + cat.name + '</span>';
     ul.appendChild(li);
   });
+  $("#savedBanner").hidden = true;
+}
+function finishSatori(){
+  state.done = true;
+  renderSatori();
+  state.lastSatori = { text: state.satori.text, date: state.satori.date };
+  save();
+  $("#demoNote").textContent = "108のかけらが、ひとつの鐘になりました。";
   showStep(3);
-  bellSound(1);
   document.getElementById("step3").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 $("#btnAgain").addEventListener("click", () => {
   state = { bonnou: [], struck: 0, done: false, satori: null, lastSatori: state.lastSatori };
-  save(); buildSlots(); refreshSlotsFromState(); buildDisk(); renderDisk(); showStep(1);
+  save(); buildSlots(); buildExamples(); refreshSlotsFromState(); buildDisk(); renderDisk(); showStep(1);
+  $("#gridCard").classList.remove("complete");
   $("#demoNote").textContent = "";
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -778,9 +839,11 @@ $("#btnSavePng").addEventListener("click", () => {
   $("#savedBanner").innerHTML = "<b>鐘の絵を保存しました。</b>今年の悟りを、来年の自分へのお守りに。";
 });
 $("#btnShare").addEventListener("click", async () => {
-  const text = "煩悩デフラグ108 — " + (state.satori ? state.satori.text : "") + " 心の空き容量100%になりました。";
+  const first = state.bonnou[0];
+  const text = "煩悩デフラグ108 — " + (state.satori ? state.satori.text : "") + (first ? " 「" + first.text + "」も鐘の中に。" : "") + " 心の空き容量100%になりました。";
   if(navigator.share){
-    try{ await navigator.share({ title: "煩悩デフラグ108", text }); return; }catch(e){}
+    try{ await navigator.share({ title: "煩悩デフラグ108", text }); return; }
+    catch(e){ if(e && e.name === "AbortError") return; }
   }
   try{
     await navigator.clipboard.writeText(text);
@@ -827,20 +890,20 @@ function renderSatoriPng(){
   wrapText(g, SATORI_BASE, W / 2, 640, 880, 62);
   if(state.satori){
     g.fillStyle = "#C9A85C"; g.font = "32px serif";
-    wrapText(g, catById(state.satori.topCat).satori.join(""), W / 2, 800, 880, 52);
+    wrapText(g, catById(state.satori.topCat).satori.join(""), W / 2, 760, 880, 46);
   }
   // 手放した一覧
   g.fillStyle = "#A9B2C4"; g.font = "700 24px sans-serif"; g.textAlign = "left";
-  g.fillText("手放したもの", 110, 1010);
+  g.fillText("手放したもの", 110, 1000);
   g.fillStyle = "#EDE6D6"; g.font = "26px sans-serif";
   state.bonnou.forEach((b, i) => {
     g.fillStyle = catById(b.cat).color;
-    g.beginPath(); g.arc(126, 1052 + i * 34 - 8, 7, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(126, 1034 + i * 30 - 9, 7, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#EDE6D6";
-    g.fillText(b.text, 146, 1052 + i * 34);
+    g.fillText(b.text, 146, 1034 + i * 30);
   });
   g.fillStyle = "#A9B2C4"; g.font = "22px sans-serif"; g.textAlign = "center";
-  g.fillText("心の空き容量 100% ・ " + (state.satori ? state.satori.date : ""), W / 2, 1300);
+  g.fillText("心の空き容量 100% ・ " + (state.satori ? state.satori.date : ""), W / 2, 1322);
   return cv.toDataURL("image/png");
 }
 function wrapText(g, text, x, y, maxW, lh){
@@ -865,24 +928,35 @@ $("#btnMute").addEventListener("click", e => {
 });
 
 /* ================= デモ（初回のみ・統計に加算しない） ================= */
+function cancelDemo(){
+  demoTimers.forEach(t => clearTimeout(t));
+  demoTimers = [];
+  document.querySelectorAll(".frag").forEach(f => f.remove());
+  for(let c = 0; c < 12; c++){
+    const cell = $("#cell-0-" + c);
+    cell.classList.remove("filled", "c-gold");
+  }
+  renderDisk();
+}
 function runDemo(){
   const demoBonnou = { text: "なんとなくのモヤモヤ", cat: "rush" };
   $("#demoNote").textContent = "デモ：こんなふうに撞きます";
   // 注: 鐘の揺れ・波紋は step2 が hidden の間は見えないうえ、表示切替で
   // CSSアニメーションが再開して残像になるため、デモでは鳴らさない。
   if(!reduceMotion){
-    const from = $("#cbText").getBoundingClientRect();
+    // 飛散の起点は表示中のディスク上部中央（非表示の #cbText は rect が (0,0) になるため使わない）
+    const origin = $("#gridCard").getBoundingClientRect();
     const frags = [];
     for(let c = 0; c < 12; c++){
       const cell = $("#cell-0-" + c);
       const to = cell.getBoundingClientRect();
       const f = document.createElement("div");
-      f.className = "frag gold";
-      f.style.left = (from.left + from.width / 2) + "px";
-      f.style.top = (from.top + from.height / 2) + "px";
+      f.className = "frag combo-gd";
+      f.style.left = (origin.left + origin.width / 2) + "px";
+      f.style.top = (origin.top + 8) + "px";
       document.body.appendChild(f); frags.push(f);
       requestAnimationFrame(() => {
-        f.style.transform = "translate(" + (to.left + to.width / 2 - (from.left + from.width / 2)) + "px," + (to.top + to.height / 2 - (from.top + from.height / 2)) + "px) scale(.7)";
+        f.style.transform = "translate(" + (to.left + to.width / 2 - (origin.left + origin.width / 2)) + "px," + (to.top + to.height / 2 - (origin.top + 8)) + "px) scale(.7)";
         f.style.opacity = "0";
       });
     }
@@ -926,7 +1000,8 @@ if(hadSave && state.bonnou.length && state.struck > 0 && !state.done){
   startStrikeStep();
   $("#strikeLog").textContent = "途中から再開しました。あと" + (9 - state.struck) + "つです。";
 } else if(hadSave && state.done){
-  showStep(1);
+  renderSatori();
+  showStep(3);
 } else {
   showStep(1);
   demoTimers.push(setTimeout(runDemo, 1200));
