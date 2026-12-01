@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#0E2A47"/>
+  <g stroke="rgba(244,239,227,0.07)" stroke-width="1">
+    <path d="M0 63 H1200 M0 126 H1200 M0 189 H1200 M0 252 H1200 M0 315 H1200 M0 378 H1200 M0 441 H1200 M0 504 H1200 M0 567 H1200"/>
+    <path d="M63 0 V630 M126 0 V630 M189 0 V630 M252 0 V630 M315 0 V630 M378 0 V630 M441 0 V630 M504 0 V630 M567 0 V630 M630 0 V630 M693 0 V630 M756 0 V630 M819 0 V630 M882 0 V630 M945 0 V630 M1008 0 V630 M1071 0 V630 M1134 0 V630"/>
+  </g>
+  <g stroke="rgba(244,239,227,0.6)" stroke-width="2">
+    <path d="M100 0 V18 M200 0 V14 M300 0 V18 M400 0 V14 M500 0 V18 M600 0 V14 M700 0 V18 M800 0 V14 M900 0 V18 M1000 0 V14 M1100 0 V18"/>
+  </g>
+  <g stroke="#F2B705" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M600 101 L600 360"/>
+    <path d="M819 208 L554 338"/>
+    <path d="M819 422 L554 292"/>
+    <path d="M600 529 L600 270"/>
+    <path d="M381 422 L646 292"/>
+    <path d="M381 208 L646 338"/>
+    <path d="M600 101 L800 450"/>
+    <path d="M819 208 L561 529"/>
+    <path d="M819 422 L361 394"/>
+    <path d="M600 529 L400 180"/>
+    <path d="M381 422 L639 101"/>
+    <path d="M381 208 L839 236"/>
+    <path d="M600 101 L400 450"/>
+    <path d="M819 208 L361 236"/>
+    <path d="M819 422 L561 101"/>
+    <path d="M600 529 L800 180"/>
+    <path d="M381 422 L839 394"/>
+    <path d="M381 208 L639 529"/>
+  </g>
+  <g fill="#F4EFE3">
+    <circle cx="600" cy="315" r="6"/>
+    <circle cx="600" cy="149" r="6"/>
+    <circle cx="600" cy="222" r="6"/>
+    <circle cx="696" cy="268" r="6"/>
+    <circle cx="770" cy="232" r="6"/>
+    <circle cx="770" cy="398" r="6"/>
+    <circle cx="696" cy="362" r="6"/>
+    <circle cx="600" cy="481" r="6"/>
+    <circle cx="600" cy="408" r="6"/>
+    <circle cx="430" cy="398" r="6"/>
+    <circle cx="504" cy="362" r="6"/>
+    <circle cx="430" cy="232" r="6"/>
+    <circle cx="504" cy="268" r="6"/>
+    <circle cx="727" cy="323" r="6"/>
+    <circle cx="783" cy="420" r="6"/>
+    <circle cx="616" cy="129" r="6"/>
+    <circle cx="672" cy="226" r="6"/>
+    <circle cx="667" cy="218" r="6"/>
+    <circle cx="723" cy="315" r="6"/>
+    <circle cx="655" cy="412" r="6"/>
+    <circle cx="584" cy="501" r="6"/>
+    <circle cx="799" cy="234" r="6"/>
+    <circle cx="733" cy="315" r="6"/>
+    <circle cx="661" cy="405" r="6"/>
+    <circle cx="528" cy="404" r="6"/>
+    <circle cx="401" cy="396" r="6"/>
+    <circle cx="667" cy="412" r="6"/>
+    <circle cx="539" cy="405" r="6"/>
+    <circle cx="473" cy="307" r="6"/>
+    <circle cx="417" cy="210" r="6"/>
+    <circle cx="477" cy="315" r="6"/>
+    <circle cx="533" cy="412" r="6"/>
+    <circle cx="545" cy="218" r="6"/>
+    <circle cx="539" cy="225" r="6"/>
+    <circle cx="467" cy="315" r="6"/>
+    <circle cx="533" cy="218" r="6"/>
+    <circle cx="661" cy="225" r="6"/>
+    <circle cx="528" cy="226" r="6"/>
+    <circle cx="584" cy="129" r="6"/>
+    <circle cx="417" cy="420" r="6"/>
+    <circle cx="473" cy="323" r="6"/>
+    <circle cx="655" cy="218" r="6"/>
+    <circle cx="783" cy="210" r="6"/>
+    <circle cx="401" cy="234" r="6"/>
+    <circle cx="727" cy="307" r="6"/>
+    <circle cx="799" cy="396" r="6"/>
+    <circle cx="672" cy="404" r="6"/>
+    <circle cx="616" cy="501" r="6"/>
+    <circle cx="545" cy="412" r="6"/>
+  </g>
+  <text x="600" y="66" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="30" letter-spacing="8" fill="#F4EFE3" font-weight="700">製図シーケンサー</text>
+  <text x="600" y="580" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="34" fill="#F2B705" font-weight="800">線を引けば、音楽になる。</text>
+</svg>
