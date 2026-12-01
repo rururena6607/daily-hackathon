@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>製図シーケンサー — 線を引けば、音楽になる。</title>
+<style>
+:root{
+  --navy:#0E2A47; --navy2:#0A1F36; --cream:#F4EFE3; --cream2:#E9E2CE;
+  --yellow:#F2B705; --red:#E4572E; --mint:#7FD1B9;
+  --ink:#1B2A3A; --mut:#5A6B7C; --line:rgba(244,239,227,.16);
+  --r:20px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--navy);color:var(--cream);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  font-size:15px;line-height:1.6}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid transparent;
+  padding:10px 18px;font-weight:700;background:rgba(244,239,227,.12);color:var(--cream);
+  transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
+button:hover{background:rgba(244,239,227,.2)}
+button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 64px}
+/* masthead */
+.mast{padding:28px 4px 8px}
+.mast .kicker{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--mint);text-transform:uppercase}
+.mast h1{margin:6px 0 4px;font-size:30px;line-height:1.25;font-weight:800;letter-spacing:-.02em}
+.mast h1 .u{border-bottom:3px solid var(--yellow);padding-bottom:1px}
+.mast p{margin:0;color:rgba(244,239,227,.82);font-size:14px}
+.mast p b{color:var(--yellow)}
+/* hero */
+.hero{margin:18px 0 16px;background:var(--cream);color:var(--ink);border-radius:24px;
+  padding:20px 22px;box-shadow:0 24px 48px rgba(4,12,24,.45)}
+.hero .row{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.hero .num{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:800;
+  font-size:clamp(56px,14vw,96px);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.hero .num small{font-size:.32em;font-weight:700;color:var(--mut);letter-spacing:0}
+.hero .note{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;
+  font-size:clamp(28px,7vw,44px);line-height:1;color:var(--red)}
+.hero .meta{font-size:12px;color:var(--mut);margin-top:8px}
+.hero .meta b{color:var(--ink)}
+.hero .legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.lg{font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--cream2);color:var(--ink)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+/* canvas card */
+.card{background:var(--navy2);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;box-shadow:0 16px 40px rgba(4,12,24,.35)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .grp{display:flex;gap:6px;align-items:center;background:rgba(244,239,227,.06);
+  border:1px solid var(--line);border-radius:999px;padding:4px 6px}
+.toolbar .grp .lab{font-size:11px;font-weight:700;color:rgba(244,239,227,.65);padding:0 6px;white-space:nowrap}
+.chip{min-height:36px;padding:6px 13px;font-size:13px;background:transparent;border:1px solid transparent}
+.chip.on{background:var(--yellow);color:#14100A}
+.chip.on.red{background:var(--red);color:#fff}
+.chip.on.mint{background:var(--mint);color:#0B2A22}
+select{background:var(--navy2);border:1px solid var(--line);border-radius:999px;
+  min-height:44px;padding:8px 12px;font-weight:700;color:var(--cream)}
+.stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.stage .hint{position:absolute;left:12px;bottom:10px;font-size:12px;font-weight:700;
+  color:rgba(244,239,227,.75);background:rgba(10,31,54,.72);padding:6px 10px;border-radius:999px;pointer-events:none}
+.stage .demobadge{position:absolute;right:12px;top:10px;font-size:12px;font-weight:800;
+  color:#14100A;background:var(--yellow);padding:6px 12px;border-radius:999px}
+.stage .demobadge[hidden]{display:none}
+/* transport */
+.transport{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.play{flex:1;min-width:200px;background:linear-gradient(135deg,#F7C948,#F2B705);color:#14100A;
+  font-size:17px;box-shadow:0 12px 24px rgba(242,183,5,.28)}
+.play.stop{background:var(--red);color:#fff;box-shadow:0 12px 24px rgba(228,87,46,.3)}
+.slider{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:rgba(244,239,227,.8)}
+.slider input[type=range]{width:110px;accent-color:var(--yellow);height:44px}
+.slider output{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--cream);min-width:44px;text-align:center}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{font-size:13px}
+/* save */
+.save{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.save input{flex:1;min-width:180px;min-height:44px;border-radius:999px;border:1px solid var(--line);
+  background:rgba(244,239,227,.08);color:var(--cream);padding:10px 16px}
+.save input::placeholder{color:rgba(244,239,227,.5)}
+.pieces{margin-top:14px;display:grid;gap:10px}
+.piece{display:flex;align-items:center;gap:12px;background:rgba(244,239,227,.06);
+  border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.piece .nm{flex:1;min-width:0}
+.piece .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.piece .nm span{font-size:12px;color:rgba(244,239,227,.65)}
+.piece button{min-height:40px;padding:6px 14px;font-size:13px}
+.piece .del{background:transparent;border-color:rgba(228,87,46,.6);color:#FF9B82}
+.empty{font-size:13px;color:rgba(244,239,227,.6);padding:6px 2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+  background:var(--cream);color:var(--ink);font-weight:700;font-size:14px;
+  padding:12px 20px;border-radius:999px;box-shadow:0 16px 40px rgba(0,0,0,.4);
+  opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:50;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{margin-top:28px;font-size:12px;color:rgba(244,239,227,.55);line-height:1.8}
+.foot b{color:rgba(244,239,227,.8)}
+@media (max-width:560px){
+  .mast h1{font-size:26px}
+  .hero{padding:16px}
+  .card{padding:12px}
+  .slider input[type=range]{width:84px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <div class="kicker">Seizu Sequencer — Drawing Board × Music</div>
+    <h1>線を引けば、<span class="u">音楽になる。</span></h1>
+    <p>定規で線を引くだけで曲ができる、製図のためのシーケンサー。<b>定規一本、楽譜はいらない。</b><br>
+    長さが音の高さ、角度が音色、色がパート。描いた図形が、そのままあなたの曲です。</p>
+  </header>
+
+  <section class="hero" aria-label="いまの線">
+    <div class="row">
+      <div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)">さいごに引いた線</div>
+        <div class="num"><span id="heroLen">0</span><small> mm</small></div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)">おと</div>
+        <div class="note" id="heroNote">—</div>
+      </div>
+    </div>
+    <div class="meta" id="heroMeta">まだ線がありません。まずは下の製図板に線を引いてみてください。</div>
+    <div class="legend" aria-label="線と音の対応">
+      <span class="lg"><i style="background:var(--yellow)"></i>長さ → 音の高さ（長いほど低い）</span>
+      <span class="lg"><i style="background:var(--red)"></i>角度 → 音色と長さ（15°きざみ）</span>
+      <span class="lg"><i style="background:var(--mint)"></i>色 → パート（黄リード／緑パッド／赤ベース）</span>
+      <span class="lg"><i style="background:#fff"></i>交点 → パーカッション</span>
+    </div>
+  </section>
+
+  <section class="card" aria-label="製図板">
+    <div class="toolbar">
+      <div class="grp" role="group" aria-label="パート">
+        <span class="lab">パート</span>
+        <button class="chip on" data-part="lead" aria-pressed="true">黄 リード</button>
+        <button class="chip mint" data-part="pad" aria-pressed="false">緑 パッド</button>
+        <button class="chip red" data-part="bass" aria-pressed="false">赤 ベース</button>
+      </div>
+      <div class="grp" role="group" aria-label="線の太さ">
+        <span class="lab">太さ</span>
+        <button class="chip on" data-width="2" aria-pressed="true">細</button>
+        <button class="chip" data-width="4" aria-pressed="false">中</button>
+        <button class="chip" data-width="7" aria-pressed="false">太</button>
+      </div>
+      <div class="grp">
+        <span class="lab">対称</span>
+        <select id="symSel" aria-label="対称コピー">
+          <option value="none">なし</option>
+          <option value="mirror">鏡像</option>
+          <option value="rot2">回転 ×2</option>
+          <option value="rot4">回転 ×4</option>
+          <option value="rot6" selected>回転 ×6</option>
+          <option value="rot8">回転 ×8</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="board" width="900" height="560" aria-label="製図板。ドラッグで線を引く"></canvas>
+      <div class="hint" id="stageHint">ドラッグで線を引く — 角度は15°きざみ、長さは10mmきざみに吸着します</div>
+      <div class="demobadge" id="demoBadge" hidden>デモ演奏中</div>
+    </div>
+
+    <div class="transport">
+      <button class="play" id="playBtn">▶ はじめる（星形デモを聴く）</button>
+      <label class="slider">速さ <input type="range" id="bpm" min="60" max="160" step="5" value="100" aria-label="テンポ"><output id="bpmOut">100 BPM</output></label>
+      <label class="slider">音量 <input type="range" id="vol" min="0" max="100" value="80" aria-label="音量"><output id="volOut">80</output></label>
+    </div>
+
+    <div class="actions">
+      <button id="undoBtn">↩ 1つ戻る</button>
+      <button id="clearBtn">すべて消す</button>
+      <button id="starBtn">☆ 星形を描く</button>
+      <button id="pngBtn">PNGで保存</button>
+      <button id="shareBtn">共有リンクをコピー</button>
+    </div>
+
+    <div class="save">
+      <input id="pieceName" type="text" maxlength="24" placeholder="作品名（例：はじめての星）" aria-label="作品名">
+      <button id="saveBtn">作品として保存する</button>
+    </div>
+    <div class="pieces" id="pieces"></div>
+  </section>
+
+  <p class="foot">
+    <b>遊び方：</b>線を引く → 再生バーが左から右へ流れ、線の始点に触れた瞬間に音が鳴ります。線が交わった点ではパーカッションが鳴ります。対称を「回転 ×6」にして1本引くだけで、万華鏡のような和音になります。<br>
+    音はこの端末の中でだけ合成しています。録音・送信はしません。作った作品はこのブラウザに保存され、共有リンクはURLに線のデータだけを入れています。
+  </p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============ 製図シーケンサー ============ */
+const W = 900, H = 560;
+const cv = document.getElementById("board");
+const ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+cv.width = W * DPR; cv.height = H * DPR; ctx.scale(DPR, DPR);
+cv.style.aspectRatio = W + "/" + H;
+
+const SCALE = [0, 2, 4, 7, 9]; // pentatonic C D E G A
+const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const PARTS = {
+  lead: {color:"#F2B705", label:"リード"},
+  pad:  {color:"#7FD1B9", label:"パッド"},
+  bass: {color:"#E4572E", label:"ベース"}
+};
+const BANDS = [
+  {max:45,  wave:"sine",     beats:1,   label:"サイン波・1拍"},
+  {max:90,  wave:"triangle", beats:0.5, label:"三角波・1/2拍"},
+  {max:135, wave:"square",   beats:0.25,label:"矩形波・1/4拍"},
+  {max:181, wave:"sawtooth", beats:0.125, label:"ノコギリ波・1/8拍×2"}
+];
+
+const state = {
+  lines: [],        // {x1,y1,x2,y2,part,width,group}
+  groups: [],       // group ids in order (for undo)
+  groupSeq: 0,
+  part: "lead", width: 2, sym: "rot6",
+  bpm: 100, vol: 0.8,
+  playing: false, scanT: 0, lastScanX: -1,
+  flashes: new Map(), // line index -> until (performance.now)
+  hatFlashes: [],     // {x,y,until}
+  intersections: [],
+  preview: null,      // {x1,y1,x2,y2}
+  audioReady: false, demoSeen: false,
+  demoTimers: []
+};
+
+function loadJSON(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function saveJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+state.demoSeen = loadJSON("seizu-demo-seen", false);
+
+/* ---------- audio ---------- */
+let AC = null, master = null, padDelay = null;
+function ensureAudio(){
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = state.vol; master.connect(AC.destination);
+  padDelay = AC.createDelay(1); padDelay.delayTime.value = 0.27;
+  const fb = AC.createGain(); fb.gain.value = 0.32;
+  const wet = AC.createGain(); wet.gain.value = 0.35;
+  padDelay.connect(fb); fb.connect(padDelay); padDelay.connect(wet); wet.connect(master);
+}
+function midiToFreq(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+function midiName(m){ return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+
+function lineToNote(line){
+  const dx = line.x2 - line.x1, dy = line.y2 - line.y1;
+  const len = Math.max(10, Math.hypot(dx, dy));
+  const ang = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI) % 180;
+  const step = Math.max(0, Math.min(14, 14 - Math.floor((len - 20) / 40)));
+  const midi = 48 + Math.floor(step / 5) * 12 + SCALE[step % 5] - (line.part === "bass" ? 12 : 0);
+  const band = BANDS.find(b => ang <= b.max) || BANDS[3];
+  const panV = ((line.y1 + line.y2) / 2 / H - 0.5) * -1.6;
+  return {midi, name: midiName(midi), freq: midiToFreq(midi), wave: band.wave,
+          beats: band.beats, bandLabel: band.label, len: Math.round(len),
+          ang: Math.round(ang), pan: Math.max(-0.8, Math.min(0.8, panV)),
+          gain: 0.22 + line.width * 0.05};
+}
+function playNote(line, when){
+  if (!AC) return;
+  const n = lineToNote(line);
+  const beat = 60 / state.bpm;
+  const dur = Math.max(0.12, n.beats * beat * (line.part === "pad" ? 2.2 : 1));
+  const osc = AC.createOscillator(); osc.type = n.wave; osc.frequency.value = n.freq;
+  const g = AC.createGain();
+  const t = when || AC.currentTime;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(n.gain, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const p = AC.createStereoPanner(); p.pan.value = n.pan;
+  osc.connect(g); g.connect(p); p.connect(master);
+  if (line.part === "pad") p.connect(padDelay);
+  osc.start(t); osc.stop(t + dur + 0.05);
+  if (n.beats === 0.125){ // sawtooth double hit
+    const o2 = AC.createOscillator(); o2.type = n.wave; o2.frequency.value = n.freq;
+    const g2 = AC.createGain(); const t2 = t + beat * 0.125;
+    g2.gain.setValueAtTime(0, t2); g2.gain.linearRampToValueAtTime(n.gain * 0.9, t2 + 0.01);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t2 + dur);
+    const p2 = AC.createStereoPanner(); p2.pan.value = n.pan;
+    o2.connect(g2); g2.connect(p2); p2.connect(master);
+    o2.start(t2); o2.stop(t2 + dur + 0.05);
+  }
+}
+let hatBuf = null;
+function playHat(when){
+  if (!AC) return;
+  if (!hatBuf){
+    hatBuf = AC.createBuffer(1, AC.sampleRate * 0.05, AC.sampleRate);
+    const d = hatBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  }
+  const src = AC.createBufferSource(); src.buffer = hatBuf;
+  const f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 7000;
+  const g = AC.createGain(); g.gain.value = 0.16;
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(when || AC.currentTime);
+}
+
+/* ---------- geometry ---------- */
+function snapAngle(x1, y1, x2, y2){
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 8) return {x: x2, y: y2};
+  let ang = Math.atan2(dy, dx);
+  const step = Math.PI / 12; // 15°
+  ang = Math.round(ang / step) * step;
+  const snappedLen = Math.max(20, Math.round(len / 10) * 10);
+  return {x: x1 + Math.cos(ang) * snappedLen, y: y1 + Math.sin(ang) * snappedLen};
+}
+function transformLines(x1, y1, x2, y2){
+  const cx = W / 2, cy = H / 2;
+  const base = [{x1, y1, x2, y2}];
+  const sym = state.sym;
+  if (sym === "mirror"){
+    base.push({x1: W - x1, y1, x2: W - x2, y2});
+  } else if (sym && sym.startsWith("rot")){
+    const n = parseInt(sym.slice(3), 10);
+    for (let k = 1; k < n; k++){
+      const a = (Math.PI * 2 * k) / n, c = Math.cos(a), s = Math.sin(a);
+      const rot = (x, y) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
+      const [ax, ay] = rot(x1, y1), [bx, by] = rot(x2, y2);
+      base.push({x1: ax, y1: ay, x2: bx, y2: by});
+    }
+  }
+  return base;
+}
+function segIntersect(a, b){
+  const r = {x: a.x2 - a.x1, y: a.y2 - a.y1};
+  const s = {x: b.x2 - b.x1, y: b.y2 - b.y1};
+  const qp = {x: b.x1 - a.x1, y: b.y1 - a.y1};
+  const denom = r.x * s.y - r.y * s.x;
+  if (Math.abs(denom) < 1e-9) return null;
+  const tt = (qp.x * s.y - qp.y * s.x) / denom;
+  const uu = (qp.x * r.y - qp.y * r.x) / denom;
+  if (tt < 0.02 || tt > 0.98 || uu < 0.02 || uu > 0.98) return null;
+  return {x: a.x1 + tt * r.x, y: a.y1 + tt * r.y};
+}
+function recomputeIntersections(){
+  const pts = [];
+  const L = state.lines;
+  for (let i = 0; i < L.length; i++)
+    for (let j = i + 1; j < L.length; j++){
+      const p = segIntersect(L[i], L[j]);
+      if (p) pts.push(p);
+    }
+  state.intersections = pts;
+}
+
+/* ---------- drawing ---------- */
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  // background
+  ctx.fillStyle = "#0E2A47"; ctx.fillRect(0, 0, W, H);
+  // grid
+  ctx.strokeStyle = "rgba(244,239,227,.05)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 20){ ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+  for (let y = 0; y <= H; y += 20){ ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(244,239,227,.12)";
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 100){ ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+  for (let y = 0; y <= H; y += 100){ ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+  ctx.stroke();
+  // rulers
+  ctx.fillStyle = "rgba(244,239,227,.55)";
+  ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.textAlign = "center";
+  for (let x = 0; x <= W; x += 50){
+    ctx.fillRect(x, 0, 1, x % 100 === 0 ? 12 : 7);
+    if (x % 100 === 0 && x > 0 && x <= W - 40) ctx.fillText(String(x / 10), x, 24);
+  }
+  ctx.textAlign = "left";
+  for (let y = 0; y <= H; y += 50){
+    ctx.fillRect(0, y, y % 100 === 0 ? 12 : 7, 1);
+    if (y % 100 === 0 && y > 0 && y <= H - 30) ctx.fillText(String(y / 10), 16, y + 4);
+  }
+  // center mark
+  ctx.strokeStyle = "rgba(242,183,5,.5)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, 5, 0, Math.PI * 2); ctx.stroke();
+  // ghost star: faint hint of what one stroke can become (empty board only)
+  if (!state.lines.length && !state.preview){
+    const cx = W / 2, cy = H / 2;
+    ctx.strokeStyle = "rgba(242,183,5,.22)"; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 190); ctx.lineTo(cx, cy + 40);
+    ctx.moveTo(cx, cy - 190); ctx.lineTo(cx + 150, cy + 120);
+    ctx.moveTo(cx, cy - 190); ctx.lineTo(cx - 150, cy + 120);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // lines
+  const now = performance.now();
+  state.lines.forEach((ln, i) => {
+    const flash = state.flashes.get(i);
+    const on = flash && flash > now;
+    ctx.strokeStyle = PARTS[ln.part].color;
+    ctx.lineWidth = ln.width * (on ? 1.9 : 1);
+    ctx.lineCap = "round";
+    if (on){ ctx.shadowColor = PARTS[ln.part].color; ctx.shadowBlur = 18; }
+    ctx.beginPath(); ctx.moveTo(ln.x1, ln.y1); ctx.lineTo(ln.x2, ln.y2); ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+  // intersections
+  ctx.fillStyle = "#F4EFE3";
+  state.intersections.forEach(p => {
+    const hot = state.hatFlashes.some(h => h.x === p.x && h.y === p.y && h.until > now);
+    ctx.beginPath(); ctx.arc(p.x, p.y, hot ? 6 : 3, 0, Math.PI * 2); ctx.fill();
+  });
+  // preview
+  if (state.preview){
+    const p = state.preview;
+    ctx.strokeStyle = PARTS[state.part].color; ctx.lineWidth = state.width;
+    ctx.setLineDash([8, 6]); ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+  // scan bar
+  if (state.playing){
+    const x = scanX();
+    const g = ctx.createLinearGradient(x - 30, 0, x, 0);
+    g.addColorStop(0, "rgba(242,183,5,0)"); g.addColorStop(1, "rgba(242,183,5,.35)");
+    ctx.fillStyle = g; ctx.fillRect(x - 30, 0, 30, H);
+    ctx.fillStyle = "#F2B705"; ctx.fillRect(x - 1.5, 0, 3, H);
+  }
+}
+function scanX(){
+  const loop = 240 / state.bpm; // 4 beats
+  return ((state.scanT % loop) / loop) * W;
+}
+
+/* ---------- transport ---------- */
+let rafId = null, lastFrame = 0;
+function tick(ts){
+  if (!state.playing){ rafId = null; return; }
+  const dt = Math.min(0.1, (ts - lastFrame) / 1000 || 0);
+  lastFrame = ts;
+  const prevX = scanX();
+  state.scanT += dt;
+  const curX = scanX();
+  const wrapped = curX < prevX;
+  const now = performance.now();
+  const fire = (x0, x1) => {
+    state.lines.forEach((ln, i) => {
+      const mx = Math.min(ln.x1, ln.x2);
+      if (mx > x0 && mx <= x1){
+        playNote(ln);
+        state.flashes.set(i, now + 450);
+      }
+    });
+    state.intersections.forEach(p => {
+      if (p.x > x0 && p.x <= x1){
+        playHat();
+        state.hatFlashes.push({x: p.x, y: p.y, until: now + 300});
+      }
+    });
+  };
+  if (wrapped){ fire(prevX, W); fire(0, curX); }
+  else fire(prevX, curX);
+  state.hatFlashes = state.hatFlashes.filter(h => h.until > now - 50);
+  draw();
+  rafId = requestAnimationFrame(tick);
+}
+function setPlaying(on){
+  state.playing = on;
+  const btn = $("playBtn");
+  if (on){
+    ensureAudio();
+    if (AC.state === "suspended") AC.resume();
+    btn.textContent = "■ 止める";
+    btn.classList.add("stop");
+    lastFrame = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  } else {
+    btn.textContent = state.lines.length ? "▶ 再生する" : "▶ はじめる（星形デモを聴く）";
+    btn.classList.remove("stop");
+    if (rafId){ cancelAnimationFrame(rafId); rafId = null; }
+    draw();
+  }
+}
+
+/* ---------- input ---------- */
+let drawing = false, startPt = null;
+function canvasPos(e){
+  const r = cv.getBoundingClientRect();
+  return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+}
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  cancelDemo();
+  ensureAudio();
+  if (AC && AC.state === "suspended") AC.resume();
+  drawing = true; startPt = canvasPos(e);
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", e => {
+  if (!drawing || !startPt) return;
+  const p = canvasPos(e);
+  const s = snapAngle(startPt.x, startPt.y, p.x, p.y);
+  state.preview = {x1: startPt.x, y1: startPt.y, x2: s.x, y2: s.y};
+  draw();
+});
+function endStroke(e){
+  if (!drawing || !startPt) return;
+  drawing = false;
+  const p = canvasPos(e);
+  const s = snapAngle(startPt.x, startPt.y, p.x, p.y);
+  const len = Math.hypot(s.x - startPt.x, s.y - startPt.y);
+  state.preview = null;
+  if (len >= 20){
+    const group = ++state.groupSeq;
+    const copies = transformLines(startPt.x, startPt.y, s.x, s.y);
+    const made = copies.map(c => ({...c, part: state.part, width: state.width, group}));
+    state.lines.push(...made);
+    state.groups.push(group);
+    recomputeIntersections();
+    const n = lineToNote(made[0]);
+    state.lastNote = {len: n.len, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: state.part};
+    $("heroLen").textContent = n.len;
+    $("heroNote").textContent = n.name;
+    $("heroNote").style.color = PARTS[state.part].color;
+    $("heroMeta").innerHTML = "<b>" + PARTS[state.part].label + "</b> ・ " + n.bandLabel +
+      " ・ 角度" + n.ang + "° ・ <span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+    playNote(made[0]); // immediate feedback: hear the note you drew
+    state.flashes.set(state.lines.length - made.length, performance.now() + 450);
+  }
+  startPt = null;
+  draw();
+}
+cv.addEventListener("pointerup", endStroke);
+cv.addEventListener("pointercancel", () => { drawing = false; state.preview = null; startPt = null; draw(); });
+
+/* ---------- demo ---------- */
+function clearDemoTimers(){
+  state.demoTimers.forEach(id => clearTimeout(id));
+  state.demoTimers = [];
+}
+function cancelDemo(){
+  if ($("demoBadge").hidden) return;
+  clearDemoTimers();
+  $("demoBadge").hidden = true;
+}
+function starDemo(){
+  cancelDemo();
+  if (state.lines.length) { /* keep existing lines; demo adds on top */ }
+  ensureAudio();
+  if (AC && AC.state === "suspended") AC.resume();
+  $("demoBadge").hidden = false;
+  const cx = W / 2, cy = H / 2;
+  const strokes = [
+    [cx, cy - 190, cx, cy + 40],
+    [cx, cy - 190, cx + 150, cy + 120],
+    [cx, cy - 190, cx - 150, cy + 120]
+  ];
+  const savedSym = state.sym, savedPart = state.part, savedWidth = state.width;
+  state.sym = "rot6"; state.part = "lead"; state.width = 3;
+  let i = 0;
+  const step = () => {
+    if (i >= strokes.length){
+      state.sym = savedSym; state.part = savedPart; state.width = savedWidth;
+      $("demoBadge").hidden = true;
+      if (!state.playing) setPlaying(true);
+      return;
+    }
+    const [x1, y1, x2, y2] = strokes[i++];
+    const group = ++state.groupSeq;
+    const copies = transformLines(x1, y1, x2, y2);
+    const made = copies.map(c => ({...c, part: "lead", width: 3, group}));
+    state.lines.push(...made); state.groups.push(group);
+    recomputeIntersections();
+    const n = lineToNote(made[0]);
+    state.lastNote = {len: n.len, name: n.name, bandLabel: n.bandLabel, ang: n.ang, part: "lead"};
+    $("heroLen").textContent = n.len; $("heroNote").textContent = n.name;
+    $("heroNote").style.color = PARTS.lead.color;
+    $("heroMeta").innerHTML = "<b>リード</b> ・ " + n.bandLabel + " ・ 角度" + n.ang + "° ・ <span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+    draw();
+    state.demoTimers.push(setTimeout(step, 450));
+  };
+  step();
+}
+
+/* ---------- toolbar ---------- */
+document.querySelectorAll("[data-part]").forEach(b => b.addEventListener("click", () => {
+  state.part = b.dataset.part;
+  document.querySelectorAll("[data-part]").forEach(x => {
+    x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false");
+  });
+}));
+document.querySelectorAll("[data-width]").forEach(b => b.addEventListener("click", () => {
+  state.width = parseInt(b.dataset.width, 10);
+  document.querySelectorAll("[data-width]").forEach(x => {
+    x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false");
+  });
+}));
+$("symSel").addEventListener("change", e => { state.sym = e.target.value; });
+$("bpm").addEventListener("input", e => { state.bpm = parseInt(e.target.value, 10); $("bpmOut").textContent = state.bpm + " BPM"; });
+$("vol").addEventListener("input", e => {
+  state.vol = parseInt(e.target.value, 10) / 100;
+  $("volOut").textContent = e.target.value;
+  if (master) master.gain.value = state.vol;
+});
+$("playBtn").addEventListener("click", () => {
+  if (state.playing){ setPlaying(false); return; }
+  if (!state.lines.length){ starDemo(); return; }
+  setPlaying(true);
+});
+$("undoBtn").addEventListener("click", () => {
+  const g = state.groups.pop();
+  if (g === undefined){ toast("戻る線がありません"); return; }
+  state.lines = state.lines.filter(l => l.group !== g);
+  recomputeIntersections();
+  refreshMeta();
+  draw();
+});
+function refreshMeta(){
+  if (!state.lines.length){
+    $("heroLen").textContent = "0"; $("heroNote").textContent = "—";
+    $("heroMeta").textContent = "まだ線がありません。まずは下の製図板に線を引いてみてください。";
+    return;
+  }
+  const ln = state.lastNote;
+  if (ln){
+    $("heroMeta").innerHTML = "<b>" + PARTS[ln.part].label + "</b> ・ " + ln.bandLabel +
+      " ・ 角度" + ln.ang + "° ・ <span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+  } else {
+    $("heroMeta").innerHTML = "<span style=\"white-space:nowrap\">線は全部で <b>" + state.lines.length + "本</b></span>、<span style=\"white-space:nowrap\">交点 <b>" + state.intersections.length + "個</b></span>";
+  }
+}
+$("clearBtn").addEventListener("click", () => {
+  if (!state.lines.length){ toast("まだ線がありません"); return; }
+  cancelDemo();
+  state.lines = []; state.groups = []; recomputeIntersections();
+  $("heroLen").textContent = "0"; $("heroNote").textContent = "—";
+  $("heroMeta").textContent = "まだ線がありません。まずは下の製図板に線を引いてみてください。";
+  draw(); toast("製図板をまっさらにしました");
+});
+$("starBtn").addEventListener("click", () => { starDemo(); toast("星形を描きました — 再生が始まります"); });
+
+/* ---------- save / share / png ---------- */
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderPieces(){
+  const list = loadJSON("seizu-pieces", []);
+  const box = $("pieces");
+  if (!list.length){ box.innerHTML = '<div class="empty">まだ保存した作品はありません。気に入った図形ができたら、名前をつけて保存してください。</div>'; return; }
+  box.innerHTML = "";
+  list.forEach((p, idx) => {
+    const el = document.createElement("div");
+    el.className = "piece";
+    const nm = document.createElement("div"); nm.className = "nm";
+    const b = document.createElement("b"); b.textContent = p.name;
+    const s = document.createElement("span");
+    s.textContent = p.lines.length + "本の線 ・ " + p.bpm + " BPM ・ " + p.date;
+    nm.appendChild(b); nm.appendChild(s);
+    const play = document.createElement("button"); play.textContent = "▶ 聴く";
+    play.addEventListener("click", () => {
+      state.lines = JSON.parse(JSON.stringify(p.lines));
+      state.groups = []; state.groupSeq = 0;
+      state.lines.forEach(l => { if (!state.groups.includes(l.group)) state.groups.push(l.group); });
+      state.bpm = p.bpm; $("bpm").value = p.bpm; $("bpmOut").textContent = p.bpm + " BPM";
+      recomputeIntersections(); draw(); setPlaying(true);
+      toast("「" + p.name + "」を読み込みました");
+    });
+    const del = document.createElement("button"); del.className = "del"; del.textContent = "削除";
+    del.addEventListener("click", () => {
+      const l2 = loadJSON("seizu-pieces", []); l2.splice(idx, 1); saveJSON("seizu-pieces", l2);
+      renderPieces(); toast("作品を削除しました");
+    });
+    el.appendChild(nm); el.appendChild(play); el.appendChild(del);
+    box.appendChild(el);
+  });
+}
+$("saveBtn").addEventListener("click", () => {
+  if (!state.lines.length){ toast("まず線を引いてください"); return; }
+  const name = $("pieceName").value.trim() || ("無題の図形 " + new Date().toLocaleDateString("ja-JP"));
+  const list = loadJSON("seizu-pieces", []);
+  list.unshift({name, lines: state.lines, bpm: state.bpm,
+    date: new Date().toLocaleDateString("ja-JP")});
+  saveJSON("seizu-pieces", list.slice(0, 12));
+  $("pieceName").value = "";
+  renderPieces(); toast("「" + name + "」を保存しました");
+});
+$("shareBtn").addEventListener("click", async () => {
+  if (!state.lines.length){ toast("まず線を引いてください"); return; }
+  const data = {v: 1, bpm: state.bpm, lines: state.lines.map(l => [Math.round(l.x1), Math.round(l.y1), Math.round(l.x2), Math.round(l.y2), l.part, l.width])};
+  const hash = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const url = location.href.split("#")[0] + "#p=" + hash;
+  try { await navigator.clipboard.writeText(url); toast("共有リンクをコピーしました"); }
+  catch(e){ prompt("共有リンクをコピーしてください", url); }
+});
+$("pngBtn").addEventListener("click", () => {
+  if (!state.lines.length){ toast("まず線を引いてください"); return; }
+  const off = document.createElement("canvas"); off.width = W; off.height = H;
+  const o = off.getContext("2d");
+  o.fillStyle = "#0E2A47"; o.fillRect(0, 0, W, H);
+  o.strokeStyle = "rgba(244,239,227,.07)"; o.lineWidth = 1;
+  o.beginPath();
+  for (let x = 0; x <= W; x += 20){ o.moveTo(x + .5, 0); o.lineTo(x + .5, H); }
+  for (let y = 0; y <= H; y += 20){ o.moveTo(0, y + .5); o.lineTo(W, y + .5); }
+  o.stroke();
+  state.lines.forEach(ln => {
+    o.strokeStyle = PARTS[ln.part].color; o.lineWidth = ln.width; o.lineCap = "round";
+    o.beginPath(); o.moveTo(ln.x1, ln.y1); o.lineTo(ln.x2, ln.y2); o.stroke();
+  });
+  o.fillStyle = "#F4EFE3"; o.font = "700 13px sans-serif"; o.textAlign = "left";
+  o.fillText("製図シーケンサー — 線を引けば、音楽になる。", 16, H - 16);
+  const a = document.createElement("a");
+  a.href = off.toDataURL("image/png");
+  a.download = "seizu-sequencer.png"; a.click();
+  toast("PNGを保存しました");
+});
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------- load from hash ---------- */
+function loadFromHash(){
+  const m = location.hash.match(/#p=([A-Za-z0-9\-_]+)/);
+  if (!m) return false;
+  try{
+    const data = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    if (!data.lines || !data.lines.length) return false;
+    state.lines = data.lines.map(a => ({x1: a[0], y1: a[1], x2: a[2], y2: a[3], part: a[4] || "lead", width: a[5] || 2, group: 0}));
+    state.lines.forEach((l, i) => { l.group = Math.floor(i / 6) + 1; });
+    state.groups = [...new Set(state.lines.map(l => l.group))];
+    state.groupSeq = state.groups.length;
+    if (data.bpm){ state.bpm = data.bpm; $("bpm").value = data.bpm; $("bpmOut").textContent = data.bpm + " BPM"; }
+    recomputeIntersections(); draw();
+    toast("共有された作品を読み込みました");
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ---------- init ---------- */
+renderPieces();
+const shared = loadFromHash();
+draw();
+if (!shared && !state.demoSeen){
+  // first visit: show the world first, play the star demo on first tap
+  $("playBtn").textContent = "▶ はじめる（星形デモを聴く）";
+  saveJSON("seizu-demo-seen", true);
+  state.demoSeen = true;
+}
+</script>
+</body>
+</html>
