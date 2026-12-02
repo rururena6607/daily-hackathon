@@ -85,9 +85,14 @@
   .pane p{margin:0 0 12px; font-size:15px; line-height:1.9; white-space:pre-wrap; word-break:break-word}
   .pane p:last-child{margin-bottom:0}
   .pane .empty{color:var(--gray); font-size:14px}
-  mark.zatsumi{background:var(--amber-soft); color:var(--ink); border-radius:4px; padding:1px 3px; box-decoration-break:clone; -webkit-box-decoration-break:clone}
+  mark.zatsumi{background:var(--amber-soft); color:var(--ink); border-radius:4px; padding:1px 3px; box-decoration-break:clone; -webkit-box-decoration-break:clone; cursor:pointer}
+  mark.zatsumi:hover{outline:2px solid var(--amber)}
+  .acted{border-bottom:2px dotted var(--amber); padding-bottom:1px}
+  .after-neat{font-size:12px; font-weight:700; color:#7A4E12; margin:0 0 10px}
+  .purpose-warn{display:none; font-size:13px; font-weight:700; color:#9A3B26; background:#F9E8E0; border:1px solid #EFC9B8; border-radius:12px; padding:10px 14px; margin-top:12px}
+  .purpose-warn.show{display:block}
   .kind-tag{display:inline-block; font-size:10px; font-weight:700; letter-spacing:.05em; color:#7A4E12; background:#fff; border:1px solid #E4C98F; border-radius:999px; padding:1px 7px; margin-left:4px; vertical-align:2px; white-space:nowrap}
-  .yohaku-mark{color:#7A4E12; font-weight:700; letter-spacing:.2em}
+  .yohaku-mark{color:#7A4E12; font-weight:700; letter-spacing:.2em; cursor:pointer}
   /* action buttons */
   .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
   button.btn{
@@ -163,6 +168,7 @@
       <button class="chip purpose" data-purpose="sns" aria-pressed="false">SNS</button>
       <button class="chip purpose" data-purpose="free" aria-pressed="true">自由</button>
     </div>
+    <p class="purpose-warn" id="purposeWarn">ES・メールでは、送る前に必ず読み直してください。雑味は下書きの味見用です。</p>
   </section>
 
   <section class="card" aria-label="原文の入力">
@@ -194,7 +200,7 @@
       <button class="btn amber" id="demoBtn">おためしドリップ</button>
       <button class="btn ghost" id="reshuffleBtn">振り直す</button>
     </div>
-    <p class="hint">「おためしドリップ」はサンプル文で濃さを0→70%まで動かし、雑味が湧く瞬間を見せます。あなたの原文には触れません。</p>
+    <p class="hint">「おためしドリップ」は今の原文のまま濃さを0→70%まで動かし、雑味が湧く瞬間を見せます。原文が空のときはサンプル文を使います。あなたの原文を上書きしません。</p>
   </section>
 
   <section class="card" aria-label="飲み比べ">
@@ -202,12 +208,13 @@
     <h2>ビフォーとアフター</h2>
     <div class="compare">
       <div class="pane"><h3>BEFORE — 整ったまま</h3><div id="beforeText"><p class="empty">原文を入れると、ここに表示されます。</p></div></div>
-      <div class="pane after"><h3>AFTER — 雑味入り</h3><div id="afterText"><p class="empty">雑味をドリップすると、ここに味変した文章が表示されます。足した雑味は琥珀色で示します。</p></div></div>
+      <div class="pane after"><h3>AFTER — 雑味入り</h3><p class="after-neat" id="afterNeatLine" hidden></p><div id="afterText"><p class="empty">雑味をドリップすると、ここに味変した文章が表示されます。足した雑味は琥珀色で示します。</p></div></div>
     </div>
     <div class="actions">
       <button class="btn" id="copyBtn">アフターをコピーする</button>
       <button class="btn ghost" id="shareBtn">共有リンクを作る</button>
       <button class="btn ghost" id="pngBtn">PNGで保存する</button>
+      <button class="btn ghost" id="restoreRemovedBtn" hidden>取り消した雑味を戻す</button>
     </div>
     <div class="share-box" id="shareBox">
       <input id="shareUrl" readonly aria-label="共有リンク">
@@ -253,7 +260,10 @@ const DICT = {
     "（ちなみに、この文章は電車の中で書いています）",
     "（余談ですが、ペンを握ると、なぜか考えがまとまりやすくなります）",
     "（少しそれますが、この季節になると、いつも同じ歌を口ずさんでしまいます）",
-    "（余談ですが、昨日、久しぶりに昔の友人から連絡が来ました）"
+    "（余談ですが、昨日、久しぶりに昔の友人から連絡が来ました）",
+    "（『{frag}』と書いてみて、改めてそう思いました）",
+    "（『{frag}』——この一文だけ、なぜか何度も読み返しました）",
+    "（余談ですが、『{frag}』の部分を書いているとき、隣の部屋から炊飯器の音がしていました）"
   ],
   iiwake: [
     "正直に言うと、ここは少し自信がありませんが、",
@@ -287,7 +297,10 @@ const DICT = {
     "その日は、珍しく二度寝をしませんでした。",
     "台所には、洗いかけのマグカップが置いてありました。",
     "電車の窓に、自分の顔がぼんやり映っていました。",
-    "その夜は、布団に入ってすぐに眠れました。"
+    "その夜は、布団に入ってすぐに眠れました。",
+    "『{frag}』と書きながら、ふと朝の目覚ましの音を思い出しました。",
+    "この一文を書いたあと、冷蔵庫の残りのカレーのことを考えました。",
+    "『{frag}』——そう打ちながら、ポケットの付箋のことを思い出しました。"
   ]
 };
 const KIND_LABEL = { dassen:"脱線", iiwake:"言い訳", yohaku:"余白", seikatsu:"生活感" };
@@ -309,7 +322,8 @@ const state = {
   purpose: "free",
   kinds: new Set(["dassen","iiwake","yohaku","seikatsu"]),
   conc: 50,
-  seed: (Math.random() * 2147483647) | 0
+  seed: (Math.random() * 2147483647) | 0,
+  removed: new Set() // "段落:文" のキー。タップで取り消した雑味
 };
 let lastAfterPlain = "";
 let lastParts = null;
@@ -323,11 +337,19 @@ function mulberry32(a){
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/* 文ごとの独立したハッシュ値（0〜1）。濃さを上げても既存の挿入が動かないようにする */
+function hash01(seed, pi, si, salt){
+  let h = (seed ^ Math.imul(pi + 1, 0x9E3779B1) ^ Math.imul(si + 1, 0x85EBCA6B) ^ Math.imul(salt + 1, 0xC2B2AE35)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45D9F3B);
+  h = Math.imul(h ^ (h >>> 16), 0x45D9F3B);
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
+}
 function esc(s){
   return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 function splitSentences(text){
-  const m = text.match(/[^。！？]+[。！？]?/g);
+  const m = text.match(/[^。！？]+[。！？]*/g);
   return m ? m.map(s => s.trim()).filter(Boolean) : [];
 }
 function shuffle(arr, rng){
@@ -339,61 +361,53 @@ function shuffle(arr, rng){
 }
 
 /* ---------- generation ---------- */
+/* 文ごとに独立したハッシュ判定で挿入を決める。濃さを上げても既存の挿入は動かず、増えるだけ */
 function generate(text, kindsArr, conc, seed){
   const paragraphs = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
-  const rng = mulberry32(seed);
   const usedByKind = { dassen:new Set(), iiwake:new Set(), seikatsu:new Set() };
-  const parts = []; // {t:'orig'|'ins', kind, text, para}
-  let totalSentences = 0;
+  const parts = []; // {t:'orig'|'ins', kind, text, para, si, key}
+  const insertedKeys = new Set();
   paragraphs.forEach((para, pi) => {
     const sents = splitSentences(para);
-    totalSentences += sents.length;
-    if (sents.length === 0 || conc === 0 || kindsArr.length === 0){
-      sents.forEach(s => parts.push({t:"orig", kind:null, text:s, para:pi}));
-      return;
-    }
-    let k = Math.max(1, Math.round(sents.length * conc / 100 * 0.6));
-    k = Math.min(k, sents.length);
-    const positions = shuffle(sents.map((_, i) => i), rng).slice(0, k).sort((a, b) => a - b);
-    const assign = new Map(); // sentence idx -> kind
-    positions.forEach((pos, n) => assign.set(pos, kindsArr[n % kindsArr.length]));
-    sents.forEach((s, i) => {
-      const kind = assign.get(i);
-      if (!kind){
-        parts.push({t:"orig", kind:null, text:s, para:pi});
+    sents.forEach((s, si) => {
+      const key = pi + ":" + si;
+      const shouldInsert = conc > 0 && kindsArr.length > 0
+        && hash01(seed, pi, si, 0) < conc / 100
+        && !state.removed.has(key);
+      if (!shouldInsert){
+        parts.push({t:"orig", kind:null, text:s, para:pi, si, key});
         return;
       }
+      const kind = kindsArr[Math.floor(hash01(seed, pi, si, 1) * kindsArr.length)];
+      insertedKeys.add(key);
+      const frag = s.replace(/[。！？]+$/, "").slice(0, 12);
       if (kind === "yohaku"){
-        const term = s.match(/[。！？]$/) ? s.slice(-1) : "";
-        const body = term ? s.slice(0, -1) : s;
-        parts.push({t:"orig", kind:null, text:body, para:pi});
-        parts.push({t:"ins", kind:"yohaku", text:"……", para:pi});
-        if (term) parts.push({t:"orig", kind:null, text:"", para:pi, br:true});
+        const term = s.match(/[。！？]+$/) ? s.match(/[。！？]+$/)[0] : "";
+        const body = term ? s.slice(0, -term.length) : s;
+        parts.push({t:"orig", kind:null, text:body, para:pi, si, key});
+        parts.push({t:"ins", kind:"yohaku", text:"……", para:pi, si, key});
+        if (term) parts.push({t:"orig", kind:null, text:"", para:pi, si, key, br:true});
         return;
       }
+      const dict = DICT[kind];
+      let idx = Math.floor(hash01(seed, pi, si, 2) * dict.length);
+      if (usedByKind[kind].size < dict.length){
+        let guard = 0;
+        while (usedByKind[kind].has(idx) && guard++ < dict.length) idx = (idx + 1) % dict.length;
+      }
+      usedByKind[kind].add(idx);
+      const phrase = dict[idx].replace(/\{frag\}/g, frag);
       if (kind === "iiwake"){
-        const dict = DICT.iiwake;
-        let idx = Math.floor(rng() * dict.length);
-        if (usedByKind.iiwake.size < dict.length){
-          while (usedByKind.iiwake.has(idx)) idx = (idx + 1) % dict.length;
-        }
-        usedByKind.iiwake.add(idx);
-        parts.push({t:"ins", kind:"iiwake", text:dict[idx], para:pi});
-        parts.push({t:"orig", kind:null, text:s, para:pi});
+        parts.push({t:"ins", kind:"iiwake", text:phrase, para:pi, si, key});
+        parts.push({t:"orig", kind:null, text:s, para:pi, si, key});
         return;
       }
       // dassen / seikatsu : insert after the sentence
-      parts.push({t:"orig", kind:null, text:s, para:pi});
-      const dict = DICT[kind];
-      let idx = Math.floor(rng() * dict.length);
-      if (usedByKind[kind].size < dict.length){
-        while (usedByKind[kind].has(idx)) idx = (idx + 1) % dict.length;
-      }
-      usedByKind[kind].add(idx);
-      parts.push({t:"ins", kind:kind, text:dict[idx], para:pi});
+      parts.push({t:"orig", kind:null, text:s, para:pi, si, key});
+      parts.push({t:"ins", kind:kind, text:phrase, para:pi, si, key});
     });
   });
-  return { parts, totalSentences };
+  return { parts, insertedKeys };
 }
 function partsToHtml(parts){
   let html = "";
@@ -408,9 +422,9 @@ function partsToHtml(parts){
     if (p.t === "orig"){
       html += esc(p.text);
     } else if (p.kind === "yohaku"){
-      html += '<span class="yohaku-mark">……</span>';
+      html += '<span class="yohaku-mark" data-key="' + p.key + '" title="タップで取り消す">……</span>';
     } else {
-      html += '<mark class="zatsumi">' + esc(p.text) + '<span class="kind-tag">' + KIND_LABEL[p.kind] + '</span></mark>';
+      html += '<mark class="zatsumi" data-key="' + p.key + '" title="タップで取り消す">' + esc(p.text) + '<span class="kind-tag">' + KIND_LABEL[p.kind] + '</span></mark>';
     }
   });
   if (cur !== -1) html += "</p>";
@@ -418,11 +432,28 @@ function partsToHtml(parts){
 }
 function partsToPlain(parts){
   let out = "";
+  let cur = -1;
   parts.forEach(p => {
+    if (p.para !== cur){
+      if (cur !== -1) out += "\n\n";
+      cur = p.para;
+    }
     if (p.br){ out += "\n"; return; }
     out += p.text;
   });
   return out;
+}
+/* ビフォー側の表示: 雑味が入った文に琥珀の点線下線を付ける */
+function beforeHtml(text, insertedKeys){
+  const paragraphs = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
+  return paragraphs.map((para, pi) => {
+    const sents = splitSentences(para);
+    const inner = sents.map((s, si) => {
+      const e = esc(s);
+      return insertedKeys.has(pi + ":" + si) ? '<span class="acted">' + e + "</span>" : e;
+    }).join("");
+    return "<p>" + inner + "</p>";
+  }).join("");
 }
 
 /* ---------- neatness meter ---------- */
@@ -456,7 +487,7 @@ const $ = id => document.getElementById(id);
 function render(){
   const text = $("source").value.trim();
   const kindsArr = KIND_ORDER.filter(k => state.kinds.has(k));
-  // neatness
+  // neatness (before)
   const score = neatness(text);
   if (score === null){
     $("neatNum").textContent = "—";
@@ -467,27 +498,38 @@ function render(){
     $("neatVerdict").textContent = verdictFor(score);
     $("neatBar").style.width = score + "%";
   }
-  // before
   if (!text){
     $("beforeText").innerHTML = '<p class="empty">原文を入れると、ここに表示されます。</p>';
     $("afterText").innerHTML = '<p class="empty">雑味をドリップすると、ここに味変した文章が表示されます。足した雑味は琥珀色で示します。</p>';
     lastAfterPlain = "";
     lastParts = null;
+    $("afterNeatLine").hidden = true;
+    $("restoreRemovedBtn").hidden = true;
     return;
   }
-  const paras = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
-  $("beforeText").innerHTML = paras.map(p => "<p>" + esc(p) + "</p>").join("");
+  const { parts, insertedKeys } = generate(text, kindsArr, state.conc, state.seed);
+  $("beforeText").innerHTML = beforeHtml(text, insertedKeys);
   if (state.conc === 0 || kindsArr.length === 0){
-    $("afterText").innerHTML = paras.map(p => "<p>" + esc(p) + "</p>").join("") +
+    $("afterText").innerHTML = beforeHtml(text, new Set()) +
       '<p class="empty">雑味が入っていません。種類を1つ以上選ぶか、濃さを上げてください。</p>';
     lastAfterPlain = text;
     lastParts = null;
-    return;
+    $("afterNeatLine").hidden = true;
+  } else {
+    lastParts = parts;
+    lastAfterPlain = partsToPlain(parts);
+    $("afterText").innerHTML = partsToHtml(parts);
+    const afterScore = neatness(lastAfterPlain);
+    const line = $("afterNeatLine");
+    if (score !== null && afterScore !== null){
+      const diff = score - afterScore;
+      line.textContent = "整いすぎ度 " + score + " → " + afterScore + "（" + (diff >= 0 ? "−" + diff : "＋" + (-diff)) + "）";
+      line.hidden = false;
+    } else {
+      line.hidden = true;
+    }
   }
-  const { parts } = generate(text, kindsArr, state.conc, state.seed);
-  lastParts = parts;
-  lastAfterPlain = partsToPlain(parts);
-  $("afterText").innerHTML = partsToHtml(parts);
+  $("restoreRemovedBtn").hidden = state.removed.size === 0;
 }
 
 /* ---------- toast ---------- */
@@ -532,6 +574,7 @@ function setPurpose(p){
   state.purpose = p;
   document.querySelectorAll("#purposeChips .chip").forEach(c =>
     c.setAttribute("aria-pressed", c.dataset.purpose === p ? "true" : "false"));
+  $("purposeWarn").classList.toggle("show", p === "es" || p === "mail");
 }
 $("conc").addEventListener("input", e => {
   state.conc = parseInt(e.target.value, 10);
@@ -539,7 +582,7 @@ $("conc").addEventListener("input", e => {
   setPurpose("free");
   render();
 });
-$("source").addEventListener("input", render);
+$("source").addEventListener("input", () => { state.removed.clear(); render(); });
 
 /* ---------- samples ---------- */
 document.querySelectorAll(".sample-btn").forEach(b => {
@@ -551,10 +594,14 @@ document.querySelectorAll(".sample-btn").forEach(b => {
 });
 
 /* ---------- demo drip ---------- */
-let demoTimer = null;
+let demoTimers = [];
 $("demoBtn").addEventListener("click", () => {
-  clearTimeout(demoTimer);
-  $("source").value = SAMPLES.es;
+  demoTimers.forEach(clearTimeout);
+  demoTimers = [];
+  if (!$("source").value.trim()){
+    $("source").value = SAMPLES.es;
+    state.removed.clear();
+  }
   applyPurpose("es");
   state.conc = 0;
   $("conc").value = 0;
@@ -563,20 +610,34 @@ $("demoBtn").addEventListener("click", () => {
   toast("ドリップしています……");
   const steps = [10, 25, 40, 55, 70];
   steps.forEach((v, i) => {
-    setTimeout(() => {
+    demoTimers.push(setTimeout(() => {
       state.conc = v;
       $("conc").value = v;
       $("concNum").textContent = v;
       setPurpose("free");
       render();
       if (i === steps.length - 1) toast("雑味70%で味変しました");
-    }, 260 * (i + 1));
+    }, 260 * (i + 1)));
   });
 });
 $("reshuffleBtn").addEventListener("click", () => {
   state.seed = (Math.random() * 2147483647) | 0;
+  state.removed.clear();
   render();
   toast("別の雑味に振り直しました");
+});
+/* 挿入した雑味をタップで個別に取り消す */
+$("afterText").addEventListener("click", e => {
+  const mark = e.target.closest("mark.zatsumi, .yohaku-mark");
+  if (!mark || !mark.dataset.key) return;
+  state.removed.add(mark.dataset.key);
+  render();
+  toast("その雑味を取り消しました");
+});
+$("restoreRemovedBtn").addEventListener("click", () => {
+  state.removed.clear();
+  render();
+  toast("取り消した雑味を戻しました");
 });
 
 /* ---------- copy / share / png ---------- */
@@ -599,13 +660,18 @@ function buildHash(){
   const data = { t: $("source").value, k: KIND_ORDER.filter(k => state.kinds.has(k)), c: state.conc, s: state.seed, p: state.purpose };
   return btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-$("shareBtn").addEventListener("click", () => {
+$("shareBtn").addEventListener("click", async () => {
   if (!$("source").value.trim()){ toast("まず原文を入れてください"); return; }
-  const url = location.origin + location.pathname + "#r=" + buildHash();
+  const url = location.href.split("#")[0] + "#r=" + buildHash();
   $("shareUrl").value = url;
   $("shareBox").style.display = "block";
   $("shareUrl").select();
-  toast("共有リンクを作りました");
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("共有リンクを作り、コピーしました");
+  } catch (err){
+    toast("共有リンクを作りました");
+  }
 });
 $("pngBtn").addEventListener("click", () => {
   if (!lastAfterPlain){ toast("まず原文を入れてください"); return; }
@@ -626,9 +692,30 @@ $("pngBtn").addEventListener("click", () => {
   ctx.font = "700 24px sans-serif";
   ctx.fillStyle = "#7A4E12";
   ctx.fillText("雑味レシピ： " + kindsText + " ／ 濃さ " + state.conc + "%", 72, 252);
-  ctx.fillStyle = "#2B1D14";
-  ctx.font = "16px sans-serif";
-  wrapText(ctx, lastAfterPlain, 72, 310, 756, 30);
+  // 本文: 足した雑味は琥珀色で描く。長文は文字を小さくして収め、収まらなければ「（以下略）」
+  const segs = pngSegments();
+  const maxY = 1000;
+  let fontSize = 16, lh = 30, lines = [];
+  for (const fs of [16, 14, 12, 11]){
+    ctx.font = fs + "px sans-serif";
+    lh = fs + 14;
+    lines = layoutLines(ctx, segs, 756);
+    fontSize = fs;
+    if (310 + lines.length * lh <= maxY) break;
+  }
+  const maxLines = Math.floor((maxY - 310) / lh);
+  let truncated = false;
+  if (lines.length > maxLines){ lines = lines.slice(0, maxLines); truncated = true; }
+  let yy = 310;
+  lines.forEach(ln => {
+    let xx = 72;
+    ln.forEach(part => { ctx.fillStyle = part.color; ctx.fillText(part.ch, xx, yy); xx += ctx.measureText(part.ch).width; });
+    yy += lh;
+  });
+  if (truncated){
+    ctx.fillStyle = "#8C8377";
+    ctx.fillText("（以下略）", 72, yy);
+  }
   ctx.font = "700 20px sans-serif";
   ctx.fillStyle = "#8C8377";
   ctx.fillText("文章にも、雑味という旨みがある。", 72, 1060);
@@ -638,19 +725,37 @@ $("pngBtn").addEventListener("click", () => {
   a.click();
   toast("レシピカードをPNGで保存しました");
 });
-function wrapText(ctx, text, x, y, maxW, lh){
-  const lines = [];
-  text.split("\n").forEach(para => {
-    let line = "";
-    for (const ch of para){
-      if (ctx.measureText(line + ch).width > maxW){
-        lines.push(line); line = ch;
-      } else line += ch;
+/* PNG用: partsを色付きセグメントに変換（insは琥珀色） */
+function pngSegments(){
+  if (!lastParts) return [{text: lastAfterPlain || "", color: "#2B1D14"}];
+  const segs = [];
+  let cur = -1;
+  lastParts.forEach(p => {
+    if (p.para !== cur){
+      if (cur !== -1){ segs.push({br:true}); segs.push({br:true}); }
+      cur = p.para;
     }
-    lines.push(line);
+    if (p.br){ segs.push({br:true}); return; }
+    segs.push({text: p.text, color: p.t === "ins" ? "#C8842B" : "#2B1D14"});
   });
-  let yy = y;
-  lines.slice(0, 26).forEach(line => { ctx.fillText(line, x, yy); yy += lh; });
+  return segs;
+}
+function layoutLines(ctx, segs, maxW){
+  const lines = [];
+  let line = [];
+  let w = 0;
+  const pushLine = () => { lines.push(line); line = []; w = 0; };
+  segs.forEach(s => {
+    if (s.br){ pushLine(); return; }
+    for (const ch of s.text){
+      const cw = ctx.measureText(ch).width;
+      if (w + cw > maxW && line.length > 0) pushLine();
+      line.push({ch, color: s.color});
+      w += cw;
+    }
+  });
+  if (line.length > 0) pushLine();
+  return lines;
 }
 
 /* ---------- recipes ---------- */
