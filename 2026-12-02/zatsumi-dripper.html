@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雑味ドリッパー — 整いすぎた文章に、ひとさじの人間らしさを</title>
+<style>
+  :root{
+    --paper:#F4EDE1; --ink:#2B1D14; --amber:#C8842B; --amber-soft:#F3DCAE;
+    --amber-pale:#FBF3DF; --gray:#8C8377; --card:#FFFDF7; --line:#E3D9C6;
+    --shadow:0 10px 28px rgba(43,29,20,.10), 0 2px 6px rgba(43,29,20,.08);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+    font-size:16px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px; margin:0 auto; padding:20px 18px 64px}
+  h1,h2{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif; line-height:1.4; margin:0}
+  .eyebrow{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--gray); text-transform:uppercase}
+  /* ---- hero ---- */
+  header.hero{
+    background:linear-gradient(160deg,#FBF6E9 0%, #F6E7C8 100%);
+    border:1px solid var(--line); border-radius:24px; box-shadow:var(--shadow);
+    padding:26px 24px 22px; position:relative; overflow:hidden;
+  }
+  .hero h1{font-size:15px; font-weight:700; letter-spacing:.06em; color:var(--gray)}
+  .hero h1 b{color:var(--ink)}
+  .catch{font-size:32px; font-weight:800; letter-spacing:-.01em; margin:10px 0 2px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+  .catch .u{position:relative; white-space:nowrap}
+  .catch .u svg{position:absolute; left:0; right:0; bottom:-6px; width:100%; height:8px}
+  .sub{color:#5C4A38; font-size:15px; margin:10px 0 0}
+  .dripper{width:72px; height:72px; opacity:.9; flex-shrink:0; margin-top:-4px}
+  .top-row{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+  .meter{margin-top:20px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px}
+  .meter .row{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .meter .label{font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--gray)}
+  .meter .num{font-size:44px; font-weight:800; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+  .meter .num small{font-size:18px; font-weight:700; color:var(--gray)}
+  .meter .verdict{font-size:14px; font-weight:700; color:#7A4E12}
+  .meter .bar{height:8px; border-radius:999px; background:#EDE3CF; margin-top:12px; overflow:hidden}
+  .meter .bar i{display:block; height:100%; width:50%; border-radius:999px; background:var(--amber); transition:width .35s cubic-bezier(.22,.9,.3,1)}
+  .meter .note{font-size:12px; color:var(--gray); margin:8px 0 0}
+  /* ---- sections ---- */
+  section.card{background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:20px; margin-top:16px}
+  section.card h2{font-size:20px; font-weight:800}
+  .sec-label{font-size:11px; font-weight:700; letter-spacing:.1em; color:var(--gray); margin:0 0 4px}
+  .hint{font-size:13px; color:var(--gray); margin:4px 0 0}
+  /* chips */
+  .chips{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+  .chip{
+    min-height:44px; padding:8px 18px; border-radius:999px; border:1.5px solid #D8CDB2;
+    background:#FBF7EC; color:var(--ink); font-size:15px; font-weight:700; cursor:pointer;
+    transition:background .18s ease, color .18s ease, border-color .18s ease, transform .12s ease;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--amber); border-color:var(--amber); color:#fff}
+  .chip.purpose[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:#F4EDE1}
+  .chip .k{font-weight:400; font-size:12px; opacity:.75; margin-left:4px}
+  /* slider */
+  .slider-row{display:flex; align-items:center; gap:16px; margin-top:14px}
+  input[type="range"]{-webkit-appearance:none; appearance:none; flex:1; height:8px; border-radius:999px; background:#EDE3CF; outline:none; min-height:44px}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none; width:30px; height:30px; border-radius:50%; background:var(--amber); border:3px solid #fff; box-shadow:0 3px 10px rgba(43,29,20,.3); cursor:pointer}
+  input[type="range"]::-moz-range-thumb{width:26px; height:26px; border-radius:50%; background:var(--amber); border:3px solid #fff; box-shadow:0 3px 10px rgba(43,29,20,.3); cursor:pointer}
+  .conc-num{font-size:34px; font-weight:800; line-height:1; min-width:96px; text-align:right; font-variant-numeric:tabular-nums}
+  .conc-num small{font-size:16px; color:var(--gray)}
+  /* textarea */
+  textarea{
+    width:100%; min-height:150px; margin-top:12px; padding:14px 16px; resize:vertical;
+    border:1.5px solid #D8CDB2; border-radius:16px; background:#FFFDF7; color:var(--ink);
+    font:inherit; font-size:15px; line-height:1.8;
+  }
+  textarea:focus{outline:3px solid rgba(200,132,43,.35); border-color:var(--amber)}
+  .sample-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .sample-btn{min-height:44px; padding:8px 14px; border-radius:999px; border:1.5px solid #D8CDB2; background:#FBF7EC; font-size:13px; font-weight:700; cursor:pointer; color:var(--ink)}
+  .sample-btn:active{transform:scale(.96)}
+  /* compare */
+  .compare{display:grid; grid-template-columns:1fr; gap:14px; margin-top:14px}
+  @media (min-width:640px){ .compare{grid-template-columns:1fr 1fr} }
+  .pane{border:1px solid var(--line); border-radius:16px; padding:16px; background:#FFFDF7; min-height:160px}
+  .pane.after{background:var(--amber-pale)}
+  .pane h3{font-size:12px; font-weight:700; letter-spacing:.1em; color:var(--gray); margin:0 0 10px}
+  .pane p{margin:0 0 12px; font-size:15px; line-height:1.9; white-space:pre-wrap; word-break:break-word}
+  .pane p:last-child{margin-bottom:0}
+  .pane .empty{color:var(--gray); font-size:14px}
+  mark.zatsumi{background:var(--amber-soft); color:var(--ink); border-radius:4px; padding:1px 3px; box-decoration-break:clone; -webkit-box-decoration-break:clone}
+  .kind-tag{display:inline-block; font-size:10px; font-weight:700; letter-spacing:.05em; color:#7A4E12; background:#fff; border:1px solid #E4C98F; border-radius:999px; padding:1px 7px; margin-left:4px; vertical-align:2px; white-space:nowrap}
+  .yohaku-mark{color:#7A4E12; font-weight:700; letter-spacing:.2em}
+  /* action buttons */
+  .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+  button.btn{
+    min-height:48px; padding:10px 20px; border-radius:999px; border:1.5px solid var(--ink);
+    background:var(--ink); color:#F4EDE1; font-size:15px; font-weight:700; cursor:pointer;
+    transition:transform .12s ease, box-shadow .18s ease;
+  }
+  button.btn:active{transform:scale(.97)}
+  button.btn.ghost{background:transparent; color:var(--ink)}
+  button.btn.amber{background:var(--amber); border-color:var(--amber); color:#fff; box-shadow:0 10px 22px rgba(200,132,43,.28)}
+  button.btn:disabled{opacity:.45; cursor:default}
+  /* recipes */
+  .recipe-list{list-style:none; margin:12px 0 0; padding:0}
+  .recipe-list li{display:flex; align-items:center; gap:10px; padding:12px 4px; border-top:1px solid var(--line)}
+  .recipe-list li:first-child{border-top:none}
+  .recipe-list .rname{font-weight:700; font-size:15px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .recipe-list .rmeta{font-size:12px; color:var(--gray); white-space:nowrap}
+  .mini-btn{min-height:44px; padding:6px 14px; border-radius:999px; border:1.5px solid #D8CDB2; background:#FBF7EC; font-size:13px; font-weight:700; cursor:pointer; color:var(--ink); white-space:nowrap}
+  .mini-btn.danger{border-color:#C0452F; color:#C0452F}
+  .empty-note{font-size:14px; color:var(--gray); margin:10px 0 0}
+  footer{margin-top:28px; text-align:center}
+  footer .foot-copy{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:17px; font-weight:700}
+  footer p{font-size:12px; color:var(--gray); margin:8px 0 0; line-height:1.8}
+  /* toast */
+  #toast{
+    position:fixed; left:50%; bottom:24px; transform:translate(-50%, 80px); z-index:50;
+    background:var(--ink); color:#F4EDE1; font-size:14px; font-weight:700;
+    padding:12px 20px; border-radius:999px; box-shadow:0 12px 30px rgba(0,0,0,.25);
+    opacity:0; transition:transform .3s cubic-bezier(.22,.9,.3,1), opacity .3s; pointer-events:none; max-width:88vw; text-align:center;
+  }
+  #toast.show{transform:translate(-50%, 0); opacity:1}
+  .share-box{margin-top:12px; display:none}
+  .share-box input{width:100%; min-height:44px; padding:10px 14px; border:1.5px solid #D8CDB2; border-radius:12px; background:#FFFDF7; font-size:13px; color:var(--ink)}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="top-row">
+    <h1>雑味ドリッパー <b>— ZATSUMI DRIPPER</b></h1>
+    <svg class="dripper" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M22 12 H78 L66 44 H34 Z" fill="none" stroke="#2B1D14" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M30 20 H70 M34 28 H66 M38 36 H62" stroke="#2B1D14" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="50" cy="56" r="4" fill="#C8842B"/>
+      <circle cx="42" cy="66" r="3" fill="#C8842B" opacity=".65"/>
+      <path d="M34 76 h32 v6 a10 10 0 0 1 -10 10 h-12 a10 10 0 0 1 -10 -10 Z" fill="none" stroke="#2B1D14" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M66 78 h6 a5 5 0 0 1 0 10 h-8" fill="none" stroke="#2B1D14" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    </div>
+    <p class="catch"><span class="u">雑味、足しますか。<svg viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 Q 50 1 100 5 T 198 4" fill="none" stroke="#C8842B" stroke-width="2.5" stroke-linecap="round"/></svg></span></p>
+    <p class="sub">整いすぎた文章に、ひとさじの人間らしさを。脱線・言い訳・余白・生活感を、適量だけドリップします。</p>
+    <div class="meter" aria-live="polite">
+      <div class="row">
+        <span class="label">整いすぎ度（目安）</span>
+        <span class="num"><span id="neatNum">—</span><small> / 100</small></span>
+        <span class="verdict" id="neatVerdict">文章を入れると測れます</span>
+      </div>
+      <div class="bar"><i id="neatBar"></i></div>
+      <p class="note">文の長さの均一さと語尾の統一感から算出しています。数値が高いほど、整いすぎて味がしない文章です。</p>
+    </div>
+  </header>
+
+  <section class="card" aria-label="文章の目的">
+    <p class="sec-label">STEP 1 — 文章の目的</p>
+    <h2>何のための文章ですか</h2>
+    <p class="hint">目的に合わせて、雑味の種類と濃さの目安が入ります。あとから自由に変えられます。</p>
+    <div class="chips" id="purposeChips" role="group" aria-label="文章の目的">
+      <button class="chip purpose" data-purpose="es" aria-pressed="false">ES・自己PR</button>
+      <button class="chip purpose" data-purpose="diary" aria-pressed="false">日記</button>
+      <button class="chip purpose" data-purpose="mail" aria-pressed="false">メール</button>
+      <button class="chip purpose" data-purpose="sns" aria-pressed="false">SNS</button>
+      <button class="chip purpose" data-purpose="free" aria-pressed="true">自由</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="原文の入力">
+    <p class="sec-label">STEP 2 — 原文を入れる</p>
+    <h2>整いすぎた文章をどうぞ</h2>
+    <textarea id="source" placeholder="ここに文章を貼り付けてください。AIが書いたような、きれいすぎる文章がおすすめです。" aria-label="原文"></textarea>
+    <div class="sample-row">
+      <button class="sample-btn" data-sample="es">サンプル：ES風</button>
+      <button class="sample-btn" data-sample="diary">サンプル：日記風</button>
+      <button class="sample-btn" data-sample="mail">サンプル：メール風</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="雑味の調合">
+    <p class="sec-label">STEP 3 — 雑味を調合する</p>
+    <h2>どの雑味を、どれくらい</h2>
+    <div class="chips" id="kindChips" role="group" aria-label="雑味の種類">
+      <button class="chip" data-kind="dassen" aria-pressed="true">脱線<span class="k">話がそれる</span></button>
+      <button class="chip" data-kind="iiwake" aria-pressed="true">言い訳<span class="k">自信なさげに</span></button>
+      <button class="chip" data-kind="yohaku" aria-pressed="true">余白<span class="k">言葉をためる</span></button>
+      <button class="chip" data-kind="seikatsu" aria-pressed="true">生活感<span class="k">日常のにじみ</span></button>
+    </div>
+    <div class="slider-row">
+      <input type="range" id="conc" min="0" max="100" step="5" value="50" aria-label="雑味の濃さ">
+      <span class="conc-num"><span id="concNum">50</span><small>%</small></span>
+    </div>
+    <p class="hint">濃さ0%は原文のまま。100%に近づくほど、文のすき間に雑味が湧きます。</p>
+    <div class="actions">
+      <button class="btn amber" id="demoBtn">おためしドリップ</button>
+      <button class="btn ghost" id="reshuffleBtn">振り直す</button>
+    </div>
+    <p class="hint">「おためしドリップ」はサンプル文で濃さを0→70%まで動かし、雑味が湧く瞬間を見せます。あなたの原文には触れません。</p>
+  </section>
+
+  <section class="card" aria-label="飲み比べ">
+    <p class="sec-label">できあがり — 飲み比べ</p>
+    <h2>ビフォーとアフター</h2>
+    <div class="compare">
+      <div class="pane"><h3>BEFORE — 整ったまま</h3><div id="beforeText"><p class="empty">原文を入れると、ここに表示されます。</p></div></div>
+      <div class="pane after"><h3>AFTER — 雑味入り</h3><div id="afterText"><p class="empty">雑味をドリップすると、ここに味変した文章が表示されます。足した雑味は琥珀色で示します。</p></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="copyBtn">アフターをコピーする</button>
+      <button class="btn ghost" id="shareBtn">共有リンクを作る</button>
+      <button class="btn ghost" id="pngBtn">PNGで保存する</button>
+    </div>
+    <div class="share-box" id="shareBox">
+      <input id="shareUrl" readonly aria-label="共有リンク">
+      <p class="hint">このリンクを開くと、原文とレシピ（種類・濃さ・振り直しの番号）がそのまま復元されます。</p>
+    </div>
+  </section>
+
+  <section class="card" aria-label="雑味レシピの保存">
+    <p class="sec-label">雑味レシピ帳</p>
+    <h2>気に入った味を、とっておく</h2>
+    <div class="actions">
+      <button class="btn" id="saveBtn">この味をレシピとして保存</button>
+    </div>
+    <ul class="recipe-list" id="recipeList"></ul>
+    <p class="empty-note" id="recipeEmpty">まだレシピはありません。保存したレシピはこの端末に残ります。</p>
+  </section>
+
+  <footer>
+    <p class="foot-copy">文章にも、雑味という旨みがある。</p>
+    <p>その文章、きれいすぎて味がしない。—— 雑味は削るものではなく、適量を足すもの。<br>
+    共有リンクとレシピは同じ番号（seed）で同じ味を再現します。整いすぎ度は目安です。</p>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ---------- dictionaries (15 each) ---------- */
+const DICT = {
+  dassen: [
+    "（余談ですが、さっきコンビニで新発売のおにぎりを見かけて、つい買ってしまいました）",
+    "（この話をしていたら、ふと学生時代の放課後を思い出しました）",
+    "（ちなみに、この文章を書いている今、隣の部屋から炊飯器の音がしています）",
+    "（脱線しますが、昨日見た夕焼けが妙にきれいでした）",
+    "（ここだけの話、最初はまったく別の書き出しにするつもりでした）",
+    "（ふと思い出しましたが、この前、駅のホームで懐かしい曲が流れていました）",
+    "（余談ですが、私の机の上にはいつも読みかけの本が三冊あります）",
+    "（話はそれますが、最近、朝のコーヒーを豆から挽くようになりました）",
+    "（ここで少し寄り道をすると、実はこの話には前日譚があります）",
+    "（余談ですが、子どものころ、雨の日の匂いが好きでした）",
+    "（脱線ついでに言うと、昨日の夕食はカレーでした）",
+    "（ちなみに、この文章は電車の中で書いています）",
+    "（余談ですが、ペンを握ると、なぜか考えがまとまりやすくなります）",
+    "（少しそれますが、この季節になると、いつも同じ歌を口ずさんでしまいます）",
+    "（余談ですが、昨日、久しぶりに昔の友人から連絡が来ました）"
+  ],
+  iiwake: [
+    "正直に言うと、ここは少し自信がありませんが、",
+    "うまく言えるかわかりませんが、",
+    "大げさに聞こえるかもしれませんが、",
+    "偉そうに聞こえたらすみません、",
+    "自分でもまだ整理しきれていないのですが、",
+    "ちょっと言い訳になりますが、",
+    "これを言うのは少し恥ずかしいのですが、",
+    "完璧ではありませんが、",
+    "もしかすると見当違いかもしれませんが、",
+    "へたくそな言い方になりますが、",
+    "正直、ここだけは人に言われて気づきました。",
+    "いまさらながら、",
+    "じつは最初、ぜんぜん違うと思っていました。",
+    "あまり大きな声では言えませんが、",
+    "失敗談から言うと、"
+  ],
+  seikatsu: [
+    "朝、目覚ましを二度止めてから起きました。",
+    "その日は、洗濯物を取り込むのを忘れて、夕方にあわてて取り込みました。",
+    "冷蔵庫には、昨日の残りのカレーがまだありました。",
+    "玄関の靴をそろえるのが、なぜかその日はうまくいきませんでした。",
+    "夜、歯を磨きながら、ふと明日のことを考えました。",
+    "そのとき、ちょうどお湯が沸く音がしていました。",
+    "ポケットには、使いかけの付箋が入ったままでした。",
+    "帰り道、コンビニの前で少しだけ立ち止まりました。",
+    "その日の昼食は、駅前の立ち食いそばでした。",
+    "部屋の隅に、読みかけの雑誌が積んでありました。",
+    "雨上がりの道は、少しだけ光っていました。",
+    "その日は、珍しく二度寝をしませんでした。",
+    "台所には、洗いかけのマグカップが置いてありました。",
+    "電車の窓に、自分の顔がぼんやり映っていました。",
+    "その夜は、布団に入ってすぐに眠れました。"
+  ]
+};
+const KIND_LABEL = { dassen:"脱線", iiwake:"言い訳", yohaku:"余白", seikatsu:"生活感" };
+const KIND_ORDER = ["dassen","iiwake","yohaku","seikatsu"];
+const SAMPLES = {
+  es: "私は大学時代、プログラミングサークルに所属し、チーム開発に取り組みました。課題に対して計画的に取り組み、期限内に成果物を完成させました。この経験を通じて、協調性と責任感を身につけました。貴社でもこの経験を活かし、貢献したいと考えています。",
+  diary: "今日は朝から雨が降っていた。傘をさして駅まで歩いた。電車は少し遅れていた。帰りにスーパーに寄って夕食の材料を買った。明日は晴れるらしい。",
+  mail: "お世話になっております。先日お送りした資料についてご連絡いたします。内容に一部修正がございますので、改めてお送りいたします。ご確認のほどよろしくお願いいたします。ご不明な点がございましたらお気軽にお問い合わせください。"
+};
+const PRESETS = {
+  es:    { kinds:["iiwake","seikatsu"], conc:40 },
+  diary: { kinds:["dassen","seikatsu"], conc:60 },
+  mail:  { kinds:["yohaku","iiwake"],   conc:30 },
+  sns:   { kinds:["dassen","seikatsu"], conc:70 }
+};
+
+/* ---------- state ---------- */
+const state = {
+  purpose: "free",
+  kinds: new Set(["dassen","iiwake","yohaku","seikatsu"]),
+  conc: 50,
+  seed: (Math.random() * 2147483647) | 0
+};
+let lastAfterPlain = "";
+let lastParts = null;
+
+/* ---------- utils ---------- */
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function esc(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function splitSentences(text){
+  const m = text.match(/[^。！？]+[。！？]?/g);
+  return m ? m.map(s => s.trim()).filter(Boolean) : [];
+}
+function shuffle(arr, rng){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ---------- generation ---------- */
+function generate(text, kindsArr, conc, seed){
+  const paragraphs = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
+  const rng = mulberry32(seed);
+  const usedByKind = { dassen:new Set(), iiwake:new Set(), seikatsu:new Set() };
+  const parts = []; // {t:'orig'|'ins', kind, text, para}
+  let totalSentences = 0;
+  paragraphs.forEach((para, pi) => {
+    const sents = splitSentences(para);
+    totalSentences += sents.length;
+    if (sents.length === 0 || conc === 0 || kindsArr.length === 0){
+      sents.forEach(s => parts.push({t:"orig", kind:null, text:s, para:pi}));
+      return;
+    }
+    let k = Math.max(1, Math.round(sents.length * conc / 100 * 0.6));
+    k = Math.min(k, sents.length);
+    const positions = shuffle(sents.map((_, i) => i), rng).slice(0, k).sort((a, b) => a - b);
+    const assign = new Map(); // sentence idx -> kind
+    positions.forEach((pos, n) => assign.set(pos, kindsArr[n % kindsArr.length]));
+    sents.forEach((s, i) => {
+      const kind = assign.get(i);
+      if (!kind){
+        parts.push({t:"orig", kind:null, text:s, para:pi});
+        return;
+      }
+      if (kind === "yohaku"){
+        const term = s.match(/[。！？]$/) ? s.slice(-1) : "";
+        const body = term ? s.slice(0, -1) : s;
+        parts.push({t:"orig", kind:null, text:body, para:pi});
+        parts.push({t:"ins", kind:"yohaku", text:"……", para:pi});
+        if (term) parts.push({t:"orig", kind:null, text:"", para:pi, br:true});
+        return;
+      }
+      if (kind === "iiwake"){
+        const dict = DICT.iiwake;
+        let idx = Math.floor(rng() * dict.length);
+        if (usedByKind.iiwake.size < dict.length){
+          while (usedByKind.iiwake.has(idx)) idx = (idx + 1) % dict.length;
+        }
+        usedByKind.iiwake.add(idx);
+        parts.push({t:"ins", kind:"iiwake", text:dict[idx], para:pi});
+        parts.push({t:"orig", kind:null, text:s, para:pi});
+        return;
+      }
+      // dassen / seikatsu : insert after the sentence
+      parts.push({t:"orig", kind:null, text:s, para:pi});
+      const dict = DICT[kind];
+      let idx = Math.floor(rng() * dict.length);
+      if (usedByKind[kind].size < dict.length){
+        while (usedByKind[kind].has(idx)) idx = (idx + 1) % dict.length;
+      }
+      usedByKind[kind].add(idx);
+      parts.push({t:"ins", kind:kind, text:dict[idx], para:pi});
+    });
+  });
+  return { parts, totalSentences };
+}
+function partsToHtml(parts){
+  let html = "";
+  let cur = -1;
+  parts.forEach(p => {
+    if (p.para !== cur){
+      if (cur !== -1) html += "</p>";
+      html += "<p>";
+      cur = p.para;
+    }
+    if (p.br){ html += "<br>"; return; }
+    if (p.t === "orig"){
+      html += esc(p.text);
+    } else if (p.kind === "yohaku"){
+      html += '<span class="yohaku-mark">……</span>';
+    } else {
+      html += '<mark class="zatsumi">' + esc(p.text) + '<span class="kind-tag">' + KIND_LABEL[p.kind] + '</span></mark>';
+    }
+  });
+  if (cur !== -1) html += "</p>";
+  return html;
+}
+function partsToPlain(parts){
+  let out = "";
+  parts.forEach(p => {
+    if (p.br){ out += "\n"; return; }
+    out += p.text;
+  });
+  return out;
+}
+
+/* ---------- neatness meter ---------- */
+function neatness(text){
+  const sents = splitSentences(text.replace(/\n+/g, " "));
+  if (sents.length < 2) return null;
+  const lens = sents.map(s => s.length);
+  const mean = lens.reduce((a, b) => a + b, 0) / lens.length;
+  const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) * (b - mean), 0) / lens.length);
+  const cv = mean > 0 ? sd / mean : 0;
+  const uniformity = 1 - Math.min(cv, 0.8) / 0.8;
+  const endings = sents.map(s => {
+    const m = s.match(/(です|ます|である|だ|た|ない|れる|する)[。！？]?$/);
+    return m ? m[1] : "other";
+  });
+  const counts = {};
+  endings.forEach(e => counts[e] = (counts[e] || 0) + 1);
+  const maxSame = Math.max(...Object.values(counts));
+  const unity = maxSame / sents.length;
+  return Math.max(0, Math.min(100, Math.round(15 + 55 * uniformity + 30 * unity)));
+}
+function verdictFor(score){
+  if (score >= 75) return "整いすぎています。雑味の出番です";
+  if (score >= 50) return "やや整いすぎ。ひとさじ足すと味が出ます";
+  if (score >= 25) return "ほどよい味わいです";
+  return "もう十分に雑味があります";
+}
+
+/* ---------- render ---------- */
+const $ = id => document.getElementById(id);
+function render(){
+  const text = $("source").value.trim();
+  const kindsArr = KIND_ORDER.filter(k => state.kinds.has(k));
+  // neatness
+  const score = neatness(text);
+  if (score === null){
+    $("neatNum").textContent = "—";
+    $("neatVerdict").textContent = text ? "文が少ないため判定できません" : "文章を入れると測れます";
+    $("neatBar").style.width = "0%";
+  } else {
+    $("neatNum").textContent = score;
+    $("neatVerdict").textContent = verdictFor(score);
+    $("neatBar").style.width = score + "%";
+  }
+  // before
+  if (!text){
+    $("beforeText").innerHTML = '<p class="empty">原文を入れると、ここに表示されます。</p>';
+    $("afterText").innerHTML = '<p class="empty">雑味をドリップすると、ここに味変した文章が表示されます。足した雑味は琥珀色で示します。</p>';
+    lastAfterPlain = "";
+    lastParts = null;
+    return;
+  }
+  const paras = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
+  $("beforeText").innerHTML = paras.map(p => "<p>" + esc(p) + "</p>").join("");
+  if (state.conc === 0 || kindsArr.length === 0){
+    $("afterText").innerHTML = paras.map(p => "<p>" + esc(p) + "</p>").join("") +
+      '<p class="empty">雑味が入っていません。種類を1つ以上選ぶか、濃さを上げてください。</p>';
+    lastAfterPlain = text;
+    lastParts = null;
+    return;
+  }
+  const { parts } = generate(text, kindsArr, state.conc, state.seed);
+  lastParts = parts;
+  lastAfterPlain = partsToPlain(parts);
+  $("afterText").innerHTML = partsToHtml(parts);
+}
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+/* ---------- chips & slider ---------- */
+$("kindChips").addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  const kind = btn.dataset.kind;
+  if (state.kinds.has(kind)){ state.kinds.delete(kind); btn.setAttribute("aria-pressed", "false"); }
+  else { state.kinds.add(kind); btn.setAttribute("aria-pressed", "true"); }
+  setPurpose("free");
+  render();
+});
+$("purposeChips").addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  applyPurpose(btn.dataset.purpose);
+});
+function applyPurpose(p){
+  setPurpose(p);
+  if (p !== "free"){
+    const pre = PRESETS[p];
+    state.kinds = new Set(pre.kinds);
+    state.conc = pre.conc;
+    $("conc").value = pre.conc;
+    $("concNum").textContent = pre.conc;
+    document.querySelectorAll("#kindChips .chip").forEach(c =>
+      c.setAttribute("aria-pressed", state.kinds.has(c.dataset.kind) ? "true" : "false"));
+  }
+  render();
+}
+function setPurpose(p){
+  state.purpose = p;
+  document.querySelectorAll("#purposeChips .chip").forEach(c =>
+    c.setAttribute("aria-pressed", c.dataset.purpose === p ? "true" : "false"));
+}
+$("conc").addEventListener("input", e => {
+  state.conc = parseInt(e.target.value, 10);
+  $("concNum").textContent = state.conc;
+  setPurpose("free");
+  render();
+});
+$("source").addEventListener("input", render);
+
+/* ---------- samples ---------- */
+document.querySelectorAll(".sample-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    $("source").value = SAMPLES[b.dataset.sample];
+    render();
+    toast("サンプル文を入れました");
+  });
+});
+
+/* ---------- demo drip ---------- */
+let demoTimer = null;
+$("demoBtn").addEventListener("click", () => {
+  clearTimeout(demoTimer);
+  $("source").value = SAMPLES.es;
+  applyPurpose("es");
+  state.conc = 0;
+  $("conc").value = 0;
+  $("concNum").textContent = "0";
+  render();
+  toast("ドリップしています……");
+  const steps = [10, 25, 40, 55, 70];
+  steps.forEach((v, i) => {
+    setTimeout(() => {
+      state.conc = v;
+      $("conc").value = v;
+      $("concNum").textContent = v;
+      setPurpose("free");
+      render();
+      if (i === steps.length - 1) toast("雑味70%で味変しました");
+    }, 260 * (i + 1));
+  });
+});
+$("reshuffleBtn").addEventListener("click", () => {
+  state.seed = (Math.random() * 2147483647) | 0;
+  render();
+  toast("別の雑味に振り直しました");
+});
+
+/* ---------- copy / share / png ---------- */
+$("copyBtn").addEventListener("click", async () => {
+  if (!lastAfterPlain){ toast("コピーする文章がありません"); return; }
+  try {
+    await navigator.clipboard.writeText(lastAfterPlain);
+    toast("アフターの文章をコピーしました");
+  } catch (err){
+    const ta = document.createElement("textarea");
+    ta.value = lastAfterPlain;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast("アフターの文章をコピーしました");
+  }
+});
+function buildHash(){
+  const data = { t: $("source").value, k: KIND_ORDER.filter(k => state.kinds.has(k)), c: state.conc, s: state.seed, p: state.purpose };
+  return btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+$("shareBtn").addEventListener("click", () => {
+  if (!$("source").value.trim()){ toast("まず原文を入れてください"); return; }
+  const url = location.origin + location.pathname + "#r=" + buildHash();
+  $("shareUrl").value = url;
+  $("shareBox").style.display = "block";
+  $("shareUrl").select();
+  toast("共有リンクを作りました");
+});
+$("pngBtn").addEventListener("click", () => {
+  if (!lastAfterPlain){ toast("まず原文を入れてください"); return; }
+  const canvas = document.createElement("canvas");
+  canvas.width = 900; canvas.height = 1150;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#F4EDE1"; ctx.fillRect(0, 0, 900, 1150);
+  ctx.fillStyle = "#FFFDF7";
+  ctx.beginPath(); ctx.roundRect(36, 36, 828, 1078, 28); ctx.fill();
+  ctx.fillStyle = "#2B1D14";
+  ctx.font = "700 22px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  ctx.fillText("雑味ドリッパー", 72, 108);
+  ctx.font = "800 44px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  ctx.fillText("雑味、足しますか。", 72, 172);
+  ctx.strokeStyle = "#C8842B"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(74, 196); ctx.quadraticCurveTo(200, 188, 330, 196); ctx.stroke();
+  const kindsText = KIND_ORDER.filter(k => state.kinds.has(k)).map(k => KIND_LABEL[k]).join("・") || "なし";
+  ctx.font = "700 24px sans-serif";
+  ctx.fillStyle = "#7A4E12";
+  ctx.fillText("雑味レシピ： " + kindsText + " ／ 濃さ " + state.conc + "%", 72, 252);
+  ctx.fillStyle = "#2B1D14";
+  ctx.font = "16px sans-serif";
+  wrapText(ctx, lastAfterPlain, 72, 310, 756, 30);
+  ctx.font = "700 20px sans-serif";
+  ctx.fillStyle = "#8C8377";
+  ctx.fillText("文章にも、雑味という旨みがある。", 72, 1060);
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = "zatsumi-recipe-" + new Date().toISOString().slice(0, 10) + ".png";
+  a.click();
+  toast("レシピカードをPNGで保存しました");
+});
+function wrapText(ctx, text, x, y, maxW, lh){
+  const lines = [];
+  text.split("\n").forEach(para => {
+    let line = "";
+    for (const ch of para){
+      if (ctx.measureText(line + ch).width > maxW){
+        lines.push(line); line = ch;
+      } else line += ch;
+    }
+    lines.push(line);
+  });
+  let yy = y;
+  lines.slice(0, 26).forEach(line => { ctx.fillText(line, x, yy); yy += lh; });
+}
+
+/* ---------- recipes ---------- */
+const LS_KEY = "zatsumi-recipes-v1";
+function loadRecipes(){
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e){ return []; }
+}
+function saveRecipes(list){ localStorage.setItem(LS_KEY, JSON.stringify(list)); }
+function renderRecipes(){
+  const list = loadRecipes();
+  const ul = $("recipeList");
+  ul.innerHTML = "";
+  $("recipeEmpty").style.display = list.length ? "none" : "block";
+  list.forEach((r, i) => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.className = "rname";
+    name.textContent = r.name;
+    const meta = document.createElement("span");
+    meta.className = "rmeta";
+    meta.textContent = r.kinds.map(k => KIND_LABEL[k]).join("・") + " " + r.conc + "%";
+    const loadBtn = document.createElement("button");
+    loadBtn.className = "mini-btn";
+    loadBtn.textContent = "読み込む";
+    loadBtn.addEventListener("click", () => {
+      $("source").value = r.text;
+      state.kinds = new Set(r.kinds);
+      state.conc = r.conc;
+      state.seed = r.seed;
+      $("conc").value = r.conc;
+      $("concNum").textContent = r.conc;
+      document.querySelectorAll("#kindChips .chip").forEach(c =>
+        c.setAttribute("aria-pressed", state.kinds.has(c.dataset.kind) ? "true" : "false"));
+      setPurpose(r.purpose || "free");
+      render();
+      toast("レシピ「" + r.name + "」を読み込みました");
+    });
+    const delBtn = document.createElement("button");
+    delBtn.className = "mini-btn danger";
+    delBtn.textContent = "削除";
+    delBtn.addEventListener("click", () => {
+      if (delBtn.dataset.confirm){
+        const cur = loadRecipes();
+        cur.splice(i, 1);
+        saveRecipes(cur);
+        renderRecipes();
+        toast("レシピを削除しました");
+      } else {
+        delBtn.dataset.confirm = "1";
+        delBtn.textContent = "本当に削除？";
+        setTimeout(() => { delBtn.dataset.confirm = ""; delBtn.textContent = "削除"; }, 3000);
+      }
+    });
+    li.append(name, meta, loadBtn, delBtn);
+    ul.appendChild(li);
+  });
+}
+$("saveBtn").addEventListener("click", () => {
+  if (!$("source").value.trim()){ toast("まず原文を入れてください"); return; }
+  const list = loadRecipes();
+  const name = "レシピ " + (list.length + 1) + "（" + new Date().toLocaleDateString("ja-JP") + "）";
+  list.unshift({
+    name,
+    text: $("source").value,
+    kinds: KIND_ORDER.filter(k => state.kinds.has(k)),
+    conc: state.conc,
+    seed: state.seed,
+    purpose: state.purpose
+  });
+  saveRecipes(list.slice(0, 20));
+  renderRecipes();
+  toast("レシピを保存しました");
+});
+
+/* ---------- restore from hash ---------- */
+function restoreFromHash(){
+  const m = location.hash.match(/#r=([A-Za-z0-9\-_]+)/);
+  if (!m) return false;
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    if (typeof data.t !== "string") return false;
+    $("source").value = data.t;
+    if (Array.isArray(data.k)) state.kinds = new Set(data.k.filter(k => KIND_ORDER.includes(k)));
+    if (typeof data.c === "number") state.conc = Math.max(0, Math.min(100, data.c));
+    if (typeof data.s === "number") state.seed = data.s;
+    $("conc").value = state.conc;
+    $("concNum").textContent = state.conc;
+    document.querySelectorAll("#kindChips .chip").forEach(c =>
+      c.setAttribute("aria-pressed", state.kinds.has(c.dataset.kind) ? "true" : "false"));
+    setPurpose(typeof data.p === "string" && (data.p === "free" || PRESETS[data.p]) ? data.p : "free");
+    return true;
+  } catch (e){
+    return false;
+  }
+}
+restoreFromHash();
+renderRecipes();
+render();
+</script>
+</body>
+</html>
