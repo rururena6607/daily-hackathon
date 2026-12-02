@@ -91,6 +91,9 @@
   .after-neat{font-size:12px; font-weight:700; color:#7A4E12; margin:0 0 10px}
   .purpose-warn{display:none; font-size:13px; font-weight:700; color:#9A3B26; background:#F9E8E0; border:1px solid #EFC9B8; border-radius:12px; padding:10px 14px; margin-top:12px}
   .purpose-warn.show{display:block}
+  .answers{display:grid; gap:8px; margin-top:10px}
+  .answers input{min-height:44px; padding:10px 16px; border:1.5px solid #D8CDB2; border-radius:999px; background:#FFFDF7; color:var(--ink); font:inherit; font-size:14px}
+  .answers input:focus{outline:3px solid rgba(200,132,43,.35); border-color:var(--amber)}
   .kind-tag{display:inline-block; font-size:10px; font-weight:700; letter-spacing:.05em; color:#7A4E12; background:#fff; border:1px solid #E4C98F; border-radius:999px; padding:1px 7px; margin-left:4px; vertical-align:2px; white-space:nowrap}
   .yohaku-mark{color:#7A4E12; font-weight:700; letter-spacing:.2em; cursor:pointer}
   /* action buttons */
@@ -196,6 +199,13 @@
       <span class="conc-num"><span id="concNum">50</span><small>%</small></span>
     </div>
     <p class="hint">濃さ0%は原文のまま。100%に近づくほど、文のすき間に雑味が湧きます。</p>
+    <p class="sec-label" style="margin-top:16px">あなたの雑味の素（任意）</p>
+    <p class="hint">最近食べたもの・今いる場所・本音を一言。入れた答えだけが、生活感と脱線の雑味に使われます。空でも使えます。</p>
+    <div class="answers">
+      <input type="text" id="ansF1" placeholder="最近食べたもの（例：カレー）" aria-label="最近食べたもの" maxlength="20">
+      <input type="text" id="ansF2" placeholder="今いる場所（例：電車の中）" aria-label="今いる場所" maxlength="20">
+      <input type="text" id="ansF3" placeholder="本音を一言（例：もうひと頑張り）" aria-label="本音を一言" maxlength="20">
+    </div>
     <div class="actions">
       <button class="btn amber" id="demoBtn">おためしドリップ</button>
       <button class="btn ghost" id="reshuffleBtn">振り直す</button>
@@ -243,7 +253,7 @@
 
 <script>
 "use strict";
-/* ---------- dictionaries (15 each) ---------- */
+/* ---------- dictionaries ---------- */
 const DICT = {
   dassen: [
     "（余談ですが、さっきコンビニで新発売のおにぎりを見かけて、つい買ってしまいました）",
@@ -263,7 +273,10 @@ const DICT = {
     "（余談ですが、昨日、久しぶりに昔の友人から連絡が来ました）",
     "（『{frag}』と書いてみて、改めてそう思いました）",
     "（『{frag}』——この一文だけ、なぜか何度も読み返しました）",
-    "（余談ですが、『{frag}』の部分を書いているとき、隣の部屋から炊飯器の音がしていました）"
+    "（余談ですが、『{frag}』の部分を書いているとき、隣の部屋から炊飯器の音がしていました）",
+    "（『{frag}』と書いて、ふと我に返りました）",
+    "（『{frag}』——ここだけ、自分でも驚くほどすらすら書けました）",
+    "（余談ですが、『{frag}』を書いた直後、少しだけ息をつきました）"
   ],
   iiwake: [
     "正直に言うと、ここは少し自信がありませんが、",
@@ -280,7 +293,10 @@ const DICT = {
     "いまさらながら、",
     "じつは最初、ぜんぜん違うと思っていました。",
     "あまり大きな声では言えませんが、",
-    "失敗談から言うと、"
+    "失敗談から言うと、",
+    "『{frag}』——そう言い切るのは、少し気が引けますが、",
+    "『{frag}』と書いておきながら、正直まだ迷っています。",
+    "『{frag}』なんて、偉そうに聞こえたらすみません。"
   ],
   seikatsu: [
     "朝、目覚ましを二度止めてから起きました。",
@@ -300,7 +316,23 @@ const DICT = {
     "その夜は、布団に入ってすぐに眠れました。",
     "『{frag}』と書きながら、ふと朝の目覚ましの音を思い出しました。",
     "この一文を書いたあと、冷蔵庫の残りのカレーのことを考えました。",
-    "『{frag}』——そう打ちながら、ポケットの付箋のことを思い出しました。"
+    "『{frag}』——そう打ちながら、ポケットの付箋のことを思い出しました。",
+    "『{frag}』と書いたあと、しばらく画面を見つめていました。",
+    "『{frag}』——この一文を書く手が、少しだけ止まりました。",
+    "『{frag}』と打ちながら、昨日のことを思い出しました。"
+  ]
+};
+/* 「あなたの雑味の素」から作るテンプレート。reqの答えが全部あるときだけ使われる */
+const ANSWER_TEMPLATES = {
+  dassen: [
+    {text: "（余談ですが、最近食べた{f1}が妙においしかったんです）", req: ["f1"]},
+    {text: "（ちなみに、いま{f2}にいます）", req: ["f2"]},
+    {text: "（正直に言うと、{f3}と思っています）", req: ["f3"]}
+  ],
+  seikatsu: [
+    {text: "昨日食べた{f1}のことを、ふと思い出しました。", req: ["f1"]},
+    {text: "いま{f2}で、この文章を書いています。", req: ["f2"]},
+    {text: "{f3}——そう思いながら、キーボードを打っています。", req: ["f3"]}
   ]
 };
 const KIND_LABEL = { dassen:"脱線", iiwake:"言い訳", yohaku:"余白", seikatsu:"生活感" };
@@ -311,7 +343,7 @@ const SAMPLES = {
   mail: "お世話になっております。先日お送りした資料についてご連絡いたします。内容に一部修正がございますので、改めてお送りいたします。ご確認のほどよろしくお願いいたします。ご不明な点がございましたらお気軽にお問い合わせください。"
 };
 const PRESETS = {
-  es:    { kinds:["iiwake","seikatsu"], conc:40 },
+  es:    { kinds:["iiwake","yohaku"],   conc:40 },
   diary: { kinds:["dassen","seikatsu"], conc:60 },
   mail:  { kinds:["yohaku","iiwake"],   conc:30 },
   sns:   { kinds:["dassen","seikatsu"], conc:70 }
@@ -323,7 +355,8 @@ const state = {
   kinds: new Set(["dassen","iiwake","yohaku","seikatsu"]),
   conc: 50,
   seed: (Math.random() * 2147483647) | 0,
-  removed: new Set() // "段落:文" のキー。タップで取り消した雑味
+  removed: new Set(), // "段落:文" のキー。タップで取り消した雑味
+  answers: {f1: "", f2: "", f3: ""} // あなたの雑味の素（最近食べたもの／今いる場所／本音を一言）
 };
 let lastAfterPlain = "";
 let lastParts = null;
@@ -365,6 +398,7 @@ function shuffle(arr, rng){
 function generate(text, kindsArr, conc, seed){
   const paragraphs = text.split(/\n+/).map(p => p.trim()).filter(Boolean);
   const usedByKind = { dassen:new Set(), iiwake:new Set(), seikatsu:new Set() };
+  const usedAns = new Set(); // 使い済みの「雑味の素」テンプレート文
   const parts = []; // {t:'orig'|'ins', kind, text, para, si, key}
   const insertedKeys = new Set();
   paragraphs.forEach((para, pi) => {
@@ -380,7 +414,9 @@ function generate(text, kindsArr, conc, seed){
       }
       const kind = kindsArr[Math.floor(hash01(seed, pi, si, 1) * kindsArr.length)];
       insertedKeys.add(key);
-      const frag = s.replace(/[。！？]+$/, "").slice(0, 12);
+      const rawFrag = s.replace(/[。！？]+$/, "");
+      const commaIdx = rawFrag.indexOf("、");
+      const frag = (commaIdx >= 0 && commaIdx < 14) ? rawFrag.slice(0, commaIdx + 1) : rawFrag.slice(0, 10);
       if (kind === "yohaku"){
         const term = s.match(/[。！？]+$/) ? s.match(/[。！？]+$/)[0] : "";
         const body = term ? s.slice(0, -term.length) : s;
@@ -390,13 +426,26 @@ function generate(text, kindsArr, conc, seed){
         return;
       }
       const dict = DICT[kind];
-      let idx = Math.floor(hash01(seed, pi, si, 2) * dict.length);
-      if (usedByKind[kind].size < dict.length){
-        let guard = 0;
-        while (usedByKind[kind].has(idx) && guard++ < dict.length) idx = (idx + 1) % dict.length;
+      let phrase;
+      const ansPool = (ANSWER_TEMPLATES[kind] || [])
+        .filter(t => t.req.every(k => state.answers[k] && state.answers[k].trim() !== ""))
+        .filter(t => !usedAns.has(t.text));
+      if (ansPool.length > 0){
+        phrase = ansPool[Math.floor(hash01(seed, pi, si, 3) * ansPool.length)].text;
+        usedAns.add(phrase);
+      } else {
+        let idx = Math.floor(hash01(seed, pi, si, 2) * dict.length);
+        if (usedByKind[kind].size < dict.length){
+          let guard = 0;
+          while (usedByKind[kind].has(idx) && guard++ < dict.length) idx = (idx + 1) % dict.length;
+        }
+        usedByKind[kind].add(idx);
+        phrase = dict[idx];
       }
-      usedByKind[kind].add(idx);
-      const phrase = dict[idx].replace(/\{frag\}/g, frag);
+      phrase = phrase.replace(/\{frag\}/g, frag)
+        .replace(/\{f1\}/g, state.answers.f1.trim())
+        .replace(/\{f2\}/g, state.answers.f2.trim())
+        .replace(/\{f3\}/g, state.answers.f3.trim());
       if (kind === "iiwake"){
         parts.push({t:"ins", kind:"iiwake", text:phrase, para:pi, si, key});
         parts.push({t:"orig", kind:null, text:s, para:pi, si, key});
@@ -588,8 +637,16 @@ $("source").addEventListener("input", () => { state.removed.clear(); render(); }
 document.querySelectorAll(".sample-btn").forEach(b => {
   b.addEventListener("click", () => {
     $("source").value = SAMPLES[b.dataset.sample];
+    state.removed.clear();
     render();
     toast("サンプル文を入れました");
+  });
+});
+/* あなたの雑味の素 */
+["ansF1","ansF2","ansF3"].forEach((id, i) => {
+  $(id).addEventListener("input", e => {
+    state.answers["f" + (i + 1)] = e.target.value;
+    render();
   });
 });
 
@@ -608,6 +665,7 @@ $("demoBtn").addEventListener("click", () => {
   $("concNum").textContent = "0";
   render();
   toast("ドリップしています……");
+  document.querySelector(".compare").scrollIntoView({behavior: "smooth", block: "nearest"});
   const steps = [10, 25, 40, 55, 70];
   steps.forEach((v, i) => {
     demoTimers.push(setTimeout(() => {
@@ -657,7 +715,7 @@ $("copyBtn").addEventListener("click", async () => {
   }
 });
 function buildHash(){
-  const data = { t: $("source").value, k: KIND_ORDER.filter(k => state.kinds.has(k)), c: state.conc, s: state.seed, p: state.purpose };
+  const data = { t: $("source").value, k: KIND_ORDER.filter(k => state.kinds.has(k)), c: state.conc, s: state.seed, p: state.purpose, r: [...state.removed], a: state.answers };
   return btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 $("shareBtn").addEventListener("click", async () => {
@@ -680,7 +738,7 @@ $("pngBtn").addEventListener("click", () => {
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#F4EDE1"; ctx.fillRect(0, 0, 900, 1150);
   ctx.fillStyle = "#FFFDF7";
-  ctx.beginPath(); ctx.roundRect(36, 36, 828, 1078, 28); ctx.fill();
+  rr(ctx, 36, 36, 828, 1078, 28); ctx.fill();
   ctx.fillStyle = "#2B1D14";
   ctx.font = "700 22px 'Hiragino Mincho ProN','Yu Mincho',serif";
   ctx.fillText("雑味ドリッパー", 72, 108);
@@ -725,6 +783,17 @@ $("pngBtn").addEventListener("click", () => {
   a.click();
   toast("レシピカードをPNGで保存しました");
 });
+/* 角丸矩形（roundRect 未対応ブラウザ向けフォールバック付き） */
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function"){ ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 /* PNG用: partsを色付きセグメントに変換（insは琥珀色） */
 function pngSegments(){
   if (!lastParts) return [{text: lastAfterPlain || "", color: "#2B1D14"}];
@@ -785,6 +854,13 @@ function renderRecipes(){
       state.kinds = new Set(r.kinds);
       state.conc = r.conc;
       state.seed = r.seed;
+      state.removed = new Set(r.removed || []);
+      if (r.answers){
+        state.answers = {f1: r.answers.f1 || "", f2: r.answers.f2 || "", f3: r.answers.f3 || ""};
+        $("ansF1").value = state.answers.f1;
+        $("ansF2").value = state.answers.f2;
+        $("ansF3").value = state.answers.f3;
+      }
       $("conc").value = r.conc;
       $("concNum").textContent = r.conc;
       document.querySelectorAll("#kindChips .chip").forEach(c =>
@@ -823,7 +899,9 @@ $("saveBtn").addEventListener("click", () => {
     kinds: KIND_ORDER.filter(k => state.kinds.has(k)),
     conc: state.conc,
     seed: state.seed,
-    purpose: state.purpose
+    purpose: state.purpose,
+    removed: [...state.removed],
+    answers: {...state.answers}
   });
   saveRecipes(list.slice(0, 20));
   renderRecipes();
@@ -841,6 +919,13 @@ function restoreFromHash(){
     if (Array.isArray(data.k)) state.kinds = new Set(data.k.filter(k => KIND_ORDER.includes(k)));
     if (typeof data.c === "number") state.conc = Math.max(0, Math.min(100, data.c));
     if (typeof data.s === "number") state.seed = data.s;
+    if (Array.isArray(data.r)) state.removed = new Set(data.r.filter(x => typeof x === "string"));
+    if (data.a && typeof data.a === "object"){
+      state.answers = {f1: data.a.f1 || "", f2: data.a.f2 || "", f3: data.a.f3 || ""};
+      $("ansF1").value = state.answers.f1;
+      $("ansF2").value = state.answers.f2;
+      $("ansF3").value = state.answers.f3;
+    }
     $("conc").value = state.conc;
     $("concNum").textContent = state.conc;
     document.querySelectorAll("#kindChips .chip").forEach(c =>

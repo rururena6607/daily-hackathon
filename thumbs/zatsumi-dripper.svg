@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#F4EDE1"/>
+  <g stroke="rgba(43,29,20,0.06)" stroke-width="1">
+    <path d="M0 105 H1200 M0 210 H1200 M0 315 H1200 M0 420 H1200 M0 525 H1200"/>
+    <path d="M100 0 V630 M200 0 V630 M300 0 V630 M400 0 V630 M500 0 V630 M600 0 V630 M700 0 V630 M800 0 V630 M900 0 V630 M1000 0 V630 M1100 0 V630"/>
+  </g>
+  <!-- coffee dripper -->
+  <g transform="translate(600,300)">
+    <path d="M-150 -130 H150 L95 -20 H-95 Z" fill="#FFFDF7" stroke="#2B1D14" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M-118 -95 H118 M-102 -60 H102" stroke="#2B1D14" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-40 -95 q20 26 40 0 M-30 -60 q15 20 30 0" fill="none" stroke="#C8842B" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="0" cy="18" r="13" fill="#C8842B"/>
+    <circle cx="-26" cy="52" r="9" fill="#C8842B" opacity=".65"/>
+    <circle cx="24" cy="66" r="7" fill="#C8842B" opacity=".45"/>
+    <path d="M-72 96 h144 v14 a26 26 0 0 1 -26 26 h-92 a26 26 0 0 1 -26 -26 Z" fill="#FFFDF7" stroke="#2B1D14" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M72 108 h22 a16 16 0 0 1 0 32 h-26" fill="none" stroke="#2B1D14" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- added flavor chips -->
+  <g font-family="Hiragino Kaku Gothic ProN, sans-serif" font-weight="700">
+    <rect x="120" y="470" width="170" height="56" rx="28" fill="#C8842B"/>
+    <text x="205" y="507" text-anchor="middle" font-size="26" fill="#FFFFFF">脱線</text>
+    <rect x="310" y="470" width="170" height="56" rx="28" fill="#FFFDF7" stroke="#C8842B" stroke-width="3"/>
+    <text x="395" y="507" text-anchor="middle" font-size="26" fill="#7A4E12">言い訳</text>
+    <rect x="500" y="470" width="170" height="56" rx="28" fill="#C8842B"/>
+    <text x="585" y="507" text-anchor="middle" font-size="26" fill="#FFFFFF">余白</text>
+    <rect x="690" y="470" width="170" height="56" rx="28" fill="#FFFDF7" stroke="#C8842B" stroke-width="3"/>
+    <text x="775" y="507" text-anchor="middle" font-size="26" fill="#7A4E12">生活感</text>
+    <rect x="880" y="470" width="200" height="56" rx="28" fill="#2B1D14"/>
+    <text x="980" y="507" text-anchor="middle" font-size="26" fill="#F4EDE1">濃さ 70%</text>
+  </g>
+  <text x="600" y="72" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="32" letter-spacing="10" fill="#2B1D14" font-weight="700">雑味ドリッパー</text>
+  <text x="600" y="606" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="32" fill="#7A4E12" font-weight="800">雑味、足しますか。</text>
+</svg>
