@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ゆびたび — 指先の旅日記</title>
+<style>
+:root{
+  --paper:#F4EFE6; --paper2:#EDE7D8; --card:#FFFDF8;
+  --ink:#2E3A4B; --ink-soft:#5A6675; --ink-faint:#8A94A1;
+  --gold:#C8A46A; --gold-deep:#A9854B; --mist:#8FA9A3; --mist-soft:#DCE7E2;
+  --line:rgba(46,58,75,.14); --line-strong:rgba(46,58,75,.28);
+  --danger:#B4503C;
+  --r-card:20px; --r-pill:999px;
+  --sh:0 10px 30px rgba(46,58,75,.10), 0 2px 8px rgba(46,58,75,.07);
+  --sh-sm:0 4px 14px rgba(46,58,75,.09);
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+  font-size:15px; line-height:1.75; -webkit-text-size-adjust:100%;
+}
+.serif{font-family:"Hiragino Mincho ProN","Yu Mincho","Hiragino Mincho Pro","Noto Serif JP",serif}
+.wrap{max-width:720px; margin:0 auto; padding:20px 18px 64px}
+button{font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent}
+button:focus-visible, a:focus-visible, textarea:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+[hidden]{display:none !important}
+
+/* ---------- ヘッダー ---------- */
+header{padding:26px 4px 8px}
+.date-line{font-size:12px; font-weight:700; letter-spacing:.14em; color:var(--ink-faint)}
+.date-line b{color:var(--gold-deep)}
+h1.title{font-size:46px; line-height:1.15; letter-spacing:.06em; margin:10px 0 4px; white-space:nowrap}
+h1.title .gold{color:var(--gold-deep)}
+.lead{font-size:19px; font-weight:700; line-height:1.6; margin-top:14px}
+.lead .u{box-shadow:inset 0 -0.45em 0 var(--mist-soft)}
+.sub{font-size:13.5px; color:var(--ink-soft); margin-top:8px; max-width:520px}
+.rule{height:1px; background:var(--line-strong); margin:22px 0 0; position:relative}
+.rule::after{content:""; position:absolute; left:0; top:-3px; width:64px; height:7px; background:var(--gold); border-radius:99px}
+
+/* ---------- ヒーロー ---------- */
+.hero{
+  margin-top:20px; border-radius:var(--r-card); padding:26px 24px 22px;
+  background:linear-gradient(155deg,#FBF8F0 0%,#F4EFE6 55%,#E7EEE9 100%);
+  box-shadow:var(--sh); border:1px solid rgba(255,255,255,.7);
+}
+.hero .label{font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--ink-soft)}
+.hero .num-row{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.hero .num{font-size:64px; font-weight:800; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums}
+.hero .unit{font-size:20px; font-weight:800; color:var(--ink-soft)}
+.hero .steps{font-size:13px; color:var(--ink-soft); margin-top:2px}
+.hero .steps b{color:var(--ink); font-variant-numeric:tabular-nums}
+.progress{margin-top:18px}
+.progress .bar{height:8px; border-radius:99px; background:rgba(46,58,75,.12); overflow:hidden}
+.progress .bar i{display:block; height:100%; width:0%; background:var(--gold); border-radius:99px; transition:width .5s cubic-bezier(.22,1,.36,1)}
+.progress .cap{font-size:12px; color:var(--ink-soft); margin-top:8px; display:flex; justify-content:space-between; gap:8px}
+.progress .cap b{color:var(--gold-deep)}
+.hero-stats{display:flex; gap:10px; margin-top:18px}
+.hero-stats .stat{flex:1; background:rgba(255,255,255,.72); border:1px solid var(--line); border-radius:14px; padding:10px 12px; text-align:center}
+.hero-stats .stat .v{font-size:22px; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums}
+.hero-stats .stat .k{font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--ink-soft); margin-top:2px}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px}
+.chip{font-size:12px; font-weight:700; color:var(--ink-soft); background:rgba(46,58,75,.06); border:1px solid var(--line); border-radius:var(--r-pill); padding:6px 12px}
+.chip b{color:var(--ink)}
+
+/* ---------- セクション共通 ---------- */
+section{margin-top:34px}
+.sec-head{display:flex; align-items:baseline; gap:10px; margin-bottom:4px}
+.sec-head h2{font-size:21px; letter-spacing:.04em}
+.sec-head .no{font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--gold-deep)}
+.sec-desc{font-size:13px; color:var(--ink-soft); margin-bottom:14px}
+.sec-desc b{color:var(--ink)}
+
+/* ---------- 道 ---------- */
+.road-card{background:var(--card); border:1px solid var(--line); border-radius:var(--r-card); box-shadow:var(--sh-sm); padding:22px 20px; display:flex; gap:18px}
+.road-visual{flex:0 0 92px; position:relative}
+.road-svg{display:block; width:92px; height:340px}
+.road-side{flex:1; min-width:0}
+.road-side .hint{font-size:13.5px; color:var(--ink-soft)}
+.road-side .hint b{color:var(--ink)}
+.mile-list{list-style:none; margin-top:14px}
+.mile-list li{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-top:1px dashed var(--line); font-size:13.5px}
+.mile-list li:first-child{border-top:none}
+.mile-list .dot{flex:0 0 22px; width:22px; height:22px; border-radius:50%; border:2px solid var(--ink-faint); margin-top:2px; background:var(--card); position:relative}
+.mile-list li.done .dot{border-color:var(--gold); background:var(--gold)}
+.mile-list li.done .dot::after{content:""; position:absolute; inset:5px; background:#fff; border-radius:50%}
+.mile-list li.now .dot{border-color:var(--gold-deep); box-shadow:0 0 0 4px rgba(200,164,106,.28)}
+.mile-list li.now{font-weight:700}
+.mile-list .m{color:var(--ink-faint); font-size:12px; margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums}
+.road-actions{margin-top:16px; display:flex; gap:10px; flex-wrap:wrap}
+.btn{
+  min-height:48px; border-radius:var(--r-pill); border:none; padding:12px 22px;
+  font-weight:800; font-size:15px; transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.btn:active{transform:scale(.97)}
+.btn-gold{background:var(--gold); color:#fff; box-shadow:0 8px 20px rgba(200,164,106,.35)}
+.btn-gold:hover{background:var(--gold-deep)}
+.btn-ghost{background:transparent; color:var(--ink); border:1.5px solid var(--line-strong)}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn-mist{background:var(--mist); color:#fff; box-shadow:0 8px 20px rgba(143,169,163,.35)}
+.btn-mist:hover{background:#7a9a93}
+.btn[disabled]{opacity:.45; cursor:default; box-shadow:none}
+.note{font-size:12px; color:var(--ink-faint); margin-top:10px}
+
+/* ---------- 断片 ---------- */
+.frag-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.frag{perspective:900px; min-height:158px}
+.frag-inner{position:relative; width:100%; height:100%; min-height:158px; transition:transform .55s cubic-bezier(.22,1,.36,1); transform-style:preserve-3d}
+.frag.flipped .frag-inner{transform:rotateY(180deg)}
+.frag-face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:18px; padding:16px; display:flex; flex-direction:column; justify-content:space-between}
+.frag-back{background:var(--card); border:1.5px dashed var(--line-strong); box-shadow:var(--sh-sm)}
+.frag-back .q{font-size:30px; color:var(--ink-faint); line-height:1}
+.frag-back .t{font-size:12.5px; color:var(--ink-soft); font-weight:700}
+.frag-back .t b{color:var(--gold-deep)}
+.frag-front{background:var(--ink); color:#F4EFE6; transform:rotateY(180deg); box-shadow:var(--sh-sm)}
+.frag-front .motif{height:44px}
+.frag-front .motif svg{height:44px; width:auto}
+.frag-front .name{font-size:19px; line-height:1.4; margin-top:6px}
+.frag-front .from{font-size:11.5px; color:rgba(244,239,230,.75); margin-top:4px}
+.frag-front .place-tag{font-size:11px; font-weight:700; color:var(--gold); letter-spacing:.06em}
+.frag.locked .frag-inner{transform:none}
+.frag.locked .frag-face{position:relative; background:rgba(46,58,75,.05); border:1.5px dashed var(--line); box-shadow:none}
+.frag.locked .lock-t{font-size:13px; color:var(--ink-faint); font-weight:700}
+.frag.locked .lock-d{font-size:12px; color:var(--ink-faint)}
+.frag-empty{grid-column:1 / -1; text-align:center; color:var(--ink-faint); font-size:13.5px; padding:22px 12px; border:1.5px dashed var(--line); border-radius:18px; background:rgba(255,255,255,.45)}
+
+/* ---------- 拾いもの ---------- */
+.letter-list{display:flex; flex-direction:column; gap:10px}
+.letter{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--sh-sm); padding:14px 16px; text-align:left; width:100%; display:flex; gap:12px; align-items:flex-start; transition:transform .15s ease}
+.letter:active{transform:scale(.985)}
+.letter .ic{flex:0 0 40px; width:40px; height:40px; border-radius:50%; background:var(--mist-soft); display:flex; align-items:center; justify-content:center; font-size:19px}
+.letter .lt{font-size:14.5px; font-weight:700}
+.letter .ls{font-size:12.5px; color:var(--ink-soft); margin-top:2px}
+.letter.read .lt{color:var(--ink-faint)}
+.letter .body{font-size:14px; color:var(--ink); margin-top:8px; border-top:1px dashed var(--line); padding-top:8px}
+.letter-empty{text-align:center; color:var(--ink-faint); font-size:13.5px; padding:18px 12px; border:1.5px dashed var(--line); border-radius:16px; background:rgba(255,255,255,.45)}
+
+/* ---------- 場所 ---------- */
+.place-list{display:flex; flex-direction:column; gap:12px}
+.place{background:var(--card); border:1px solid var(--line); border-radius:var(--r-card); box-shadow:var(--sh-sm); padding:18px 20px; position:relative; overflow:hidden}
+.place.revealed{border-color:rgba(200,164,106,.55)}
+.place.revealed::before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--gold)}
+.place .pname{font-size:24px; line-height:1.3}
+.place .pdiary{font-size:13.5px; color:var(--ink-soft); margin-top:6px}
+.place .pmeta{font-size:11.5px; color:var(--ink-faint); margin-top:8px; letter-spacing:.06em; font-weight:700}
+.place.foggy{color:var(--ink-faint)}
+.place.foggy .pname{filter:blur(5px); user-select:none}
+.place.foggy .pdiary{filter:blur(3px); user-select:none}
+
+/* ---------- 地図 ---------- */
+.map-card{background:var(--card); border:1px solid var(--line); border-radius:var(--r-card); box-shadow:var(--sh-sm); padding:18px}
+.map-card canvas{display:block; width:100%; height:auto; border-radius:12px; background:#EFE9DB}
+.map-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+.map-actions .btn{flex:1; min-width:160px}
+
+/* ---------- 日記 ---------- */
+.diary-card{background:var(--card); border:1px solid var(--line); border-radius:var(--r-card); box-shadow:var(--sh-sm); padding:20px}
+.diary-card textarea{
+  width:100%; min-height:120px; resize:vertical; border:1.5px solid var(--line-strong); border-radius:14px;
+  padding:14px 16px; font:inherit; font-size:14.5px; line-height:1.8; background:#FFFEFA; color:var(--ink);
+}
+.diary-card textarea::placeholder{color:var(--ink-faint)}
+.diary-meta{display:flex; justify-content:space-between; gap:8px; margin-top:8px; font-size:12px; color:var(--ink-faint)}
+.diary-meta span:last-child{white-space:nowrap}
+.diary-meta b{color:var(--gold-deep)}
+
+/* ---------- フッター ---------- */
+footer{margin-top:40px; border-top:1px solid var(--line-strong); padding-top:18px}
+footer h3{font-size:13px; letter-spacing:.08em; margin-bottom:8px}
+.conv{width:100%; border-collapse:collapse; font-size:13px}
+.conv td{padding:7px 4px; border-bottom:1px dashed var(--line)}
+.conv td:last-child{text-align:right; font-weight:800; font-variant-numeric:tabular-nums}
+.conv td:first-child{color:var(--ink-soft)}
+.fine{font-size:12px; color:var(--ink-faint); margin-top:14px; line-height:1.8}
+.reset-row{margin-top:16px; text-align:center}
+.link-btn{background:none; border:none; color:var(--danger); font-size:13px; font-weight:700; text-decoration:underline; text-underline-offset:3px; min-height:44px; padding:10px}
+
+/* ---------- トースト ---------- */
+#toast{
+  position:fixed; left:50%; bottom:24px; transform:translate(-50%, 80px); z-index:60;
+  background:var(--ink); color:#F4EFE6; font-weight:700; font-size:14px;
+  padding:13px 20px; border-radius:var(--r-pill); box-shadow:0 12px 30px rgba(20,26,36,.35);
+  opacity:0; transition:transform .35s cubic-bezier(.22,1,.36,1), opacity .3s ease; pointer-events:none;
+  max-width:calc(100vw - 32px); text-align:center;
+}
+#toast.show{transform:translate(-50%, 0); opacity:1}
+
+/* ---------- 到着オーバーレイ ---------- */
+#arrival{position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(46,58,75,.55); backdrop-filter:blur(3px)}
+#arrival .panel{position:relative; width:100%; max-width:520px; background:var(--paper); border-radius:24px; box-shadow:0 30px 70px rgba(20,26,36,.4); padding:34px 28px 28px; text-align:center; overflow:hidden}
+#arrival .fog{position:absolute; inset:0; background:radial-gradient(ellipse at center, rgba(244,239,230,.2) 0%, rgba(244,239,230,.92) 70%, #F4EFE6 100%); animation:fogclear 1.6s ease .2s forwards; pointer-events:none}
+@keyframes fogclear{to{opacity:0}}
+#arrival .kick{font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--gold-deep)}
+#arrival .pname-big{font-size:36px; line-height:1.3; margin-top:12px; animation:rise .8s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes rise{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+#arrival .pdiary-big{font-size:14.5px; color:var(--ink-soft); margin-top:12px; animation:rise .8s ease .9s both}
+#arrival .stamp{margin:20px auto 0; width:74px; height:74px; border-radius:50%; border:2.5px solid var(--gold); color:var(--gold-deep); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; letter-spacing:.1em; transform:rotate(-8deg); animation:stampin .45s cubic-bezier(.2,1.6,.4,1) 1.1s both}
+@keyframes stampin{from{opacity:0; transform:rotate(-8deg) scale(1.6)} to{opacity:1; transform:rotate(-8deg) scale(1)}}
+#arrival .btn{margin-top:22px; width:100%}
+
+/* ---------- デモオーバーレイ ---------- */
+#demo{position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(46,58,75,.55); backdrop-filter:blur(3px)}
+#demo .panel{width:100%; max-width:520px; background:var(--paper); border-radius:24px; box-shadow:0 30px 70px rgba(20,26,36,.4); padding:28px 24px; text-align:center}
+#demo .d-label{font-size:12px; font-weight:800; letter-spacing:.14em; color:var(--gold-deep)}
+#demo .d-title{font-size:22px; margin-top:8px}
+#demo .d-frags{display:flex; justify-content:center; gap:8px; margin-top:18px; min-height:64px}
+#demo .d-frag{flex:1; max-width:104px; border-radius:12px; padding:10px 6px; font-size:12.5px; font-weight:700; background:var(--card); border:1.5px dashed var(--line-strong); color:var(--ink-faint); transition:all .4s ease}
+#demo .d-frag.on{background:var(--ink); color:#F4EFE6; border-style:solid; border-color:var(--ink)}
+#demo .d-place{font-size:28px; margin-top:16px; min-height:40px}
+#demo .d-msg{font-size:13.5px; color:var(--ink-soft); margin-top:6px; min-height:42px}
+#demo .d-bar{height:8px; border-radius:99px; background:rgba(46,58,75,.12); margin-top:16px; overflow:hidden}
+#demo .d-bar i{display:block; height:100%; width:0%; background:var(--gold); transition:width .3s linear}
+#demo .btn{margin-top:18px}
+
+@media (max-width:480px){
+  h1.title{font-size:34px}
+  .hero .num{font-size:54px}
+  .road-card{flex-direction:column}
+  .road-visual{flex:none; margin:0 auto}
+  .frag-grid{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important; animation:none !important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="date-line"><b>ゆびたび</b>　<span id="dateLine"></span></p>
+    <h1 class="title serif">指先の<span class="gold">旅</span>日記</h1>
+    <p class="lead serif">今日、指はどこまで歩いたか。<br><span class="u">目的地はない。</span>集まるのは、まだ名前のない風景だけ。</p>
+    <p class="sub">スクロール、タップ、打鍵。画面の中で動かした指の距離が、そのまま架空の国での歩行距離になる。断片を4つ集めると、霧の向こうの地名がわかる。</p>
+    <div class="rule"></div>
+  </header>
+
+  <!-- ヒーロー -->
+  <div class="hero" aria-live="polite">
+    <p class="label">きょうの旅の距離</p>
+    <div class="num-row"><span class="num" id="distNum">0.00</span><span class="unit">km</span></div>
+    <p class="steps">約 <b id="stepsNum">0</b> 歩分・<span id="distM">0</span> m</p>
+    <div class="progress">
+      <div class="bar"><i id="progBar"></i></div>
+      <div class="cap"><span id="progText">次の断片まで あと 50 m</span><span>断片 <b id="fragCount">0</b> 枚</span></div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="v" id="statPlaces">0</div><div class="k">訪れた場所</div></div>
+      <div class="stat"><div class="v" id="statFrags">0</div><div class="k">集めた断片</div></div>
+      <div class="stat"><div class="v" id="statLetters">0</div><div class="k">拾いもの</div></div>
+    </div>
+    <div class="chips">
+      <span class="chip">スクロール <b>100px ＝ 50m</b></span>
+      <span class="chip">タップ <b>1回 ＝ 30m</b></span>
+      <span class="chip">打鍵 <b>1回 ＝ 10m</b></span>
+    </div>
+  </div>
+
+  <!-- 道 -->
+  <section aria-label="道">
+    <div class="sec-head"><span class="no">01</span><h2 class="serif">道</h2></div>
+    <p class="sec-desc">このページをスクロールするたび、旅人は先へ進む。<b>道をタップ</b>しても歩ける。旅日記に文字を打つと、指がさらに歩く。</p>
+    <div class="road-card">
+      <div class="road-visual" id="roadVisual" role="button" tabindex="0" aria-label="道をタップして歩く">
+        <svg class="road-svg" viewBox="0 0 92 340" aria-hidden="true">
+          <path id="roadPath" d="M46 8 C 70 60, 22 100, 46 150 C 70 200, 22 240, 46 292 L46 332" fill="none" stroke="#C8A46A" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/>
+          <g id="mileDots"></g>
+          <g id="traveler" transform="translate(46,8)">
+            <circle r="11" fill="#C8A46A"/>
+            <circle r="11" fill="none" stroke="#FFFDF8" stroke-width="2.5"/>
+            <circle r="4" fill="#FFFDF8"/>
+          </g>
+        </svg>
+      </div>
+      <div class="road-side">
+        <p class="hint" id="roadHint">スクロールして、歩きはじめよう。最初の断片は、<b>あと50m</b>で届く。</p>
+        <ul class="mile-list" id="mileList"></ul>
+        <div class="road-actions">
+          <button class="btn btn-gold" id="demoBtn" type="button">おためし散歩（見本）</button>
+          <button class="btn btn-ghost" id="walkBtn" type="button">道を歩く ＋30m</button>
+        </div>
+        <p class="note">おためし散歩は見本の演出です。あなたの記録には加算されません。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 断片 -->
+  <section aria-label="風景の断片">
+    <div class="sec-head"><span class="no">02</span><h2 class="serif">風景の断片</h2></div>
+    <p class="sec-desc">0.5km進むごとに、風景の断片が1枚届く。タップで裏返して拾う。<b>同じ場所の断片が4枚揃うと、地名がわかる。</b></p>
+    <div class="frag-grid" id="fragGrid"></div>
+  </section>
+
+  <!-- 拾いもの -->
+  <section aria-label="拾いもの">
+    <div class="sec-head"><span class="no">03</span><h2 class="serif">拾いもの</h2></div>
+    <p class="sec-desc">道ばたに落ちている手紙や看板。触れた指にだけ、旅人の一文が読める。</p>
+    <div class="letter-list" id="letterList"></div>
+  </section>
+
+  <!-- 場所 -->
+  <section aria-label="訪れた場所">
+    <div class="sec-head"><span class="no">04</span><h2 class="serif">訪れた場所</h2></div>
+    <p class="sec-desc">断片が揃った場所だけ、霧が晴れて名前がわかる。まだ見ぬ場所は、霧の向こう。</p>
+    <div class="place-list" id="placeList"></div>
+  </section>
+
+  <!-- 地図 -->
+  <section aria-label="今日の地図">
+    <div class="sec-head"><span class="no">05</span><h2 class="serif">今日の地図</h2></div>
+    <p class="sec-desc">あなたの指が歩いた軌跡。訪れた場所には金のピンが立つ。地図は画像で保存できる。</p>
+    <div class="map-card">
+      <canvas id="mapCanvas" width="680" height="420"></canvas>
+      <div class="map-actions">
+        <button class="btn btn-mist" id="saveMapBtn" type="button">地図をPNGで保存</button>
+        <button class="btn btn-ghost" id="scrollTopBtn" type="button">地図の先頭へもどる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 旅日記 -->
+  <section aria-label="旅日記">
+    <div class="sec-head"><span class="no">06</span><h2 class="serif">旅日記</h2></div>
+    <p class="sec-desc">見た風景、思ったことを一行でも。打った文字の分だけ、旅は先へ進む。</p>
+    <div class="diary-card">
+      <textarea id="diary" placeholder="例：濡れた石段の先に、霧の匂いがした。今日の指はよく歩いた。" aria-label="旅日記"></textarea>
+      <div class="diary-meta"><span>打鍵1回 ＝ 10m。日記はこの端末にだけ保存されます。</span><span><b id="diaryCount">0</b> 文字</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <h3>歩幅の換算表</h3>
+    <table class="conv">
+      <tr><td>ページのスクロール</td><td>100px ＝ 50m</td></tr>
+      <tr><td>画面のタップ（ボタン以外）</td><td>1回 ＝ 30m</td></tr>
+      <tr><td>旅日記の打鍵</td><td>1回 ＝ 10m</td></tr>
+      <tr><td>道を歩くボタン</td><td>1回 ＝ 30m</td></tr>
+    </table>
+    <p class="fine">数えているのは、このページの中での操作だけです。他のタブやアプリの操作は数えません。記録はこの端末のブラウザにだけ保存され、外部には送られません。断片と地名は、その日の日付から決まる組み合わせで生成されます。同じ日に開けば、同じ国を歩けます。</p>
+    <div class="reset-row"><button class="link-btn" id="resetBtn" type="button">今日の旅を最初からやり直す</button></div>
+  </footer>
+</div>
+
+<div id="toast" role="status"></div>
+
+<!-- 到着オーバーレイ -->
+<div id="arrival" hidden>
+  <div class="panel">
+    <div class="fog"></div>
+    <p class="kick">到着 — 霧が晴れた</p>
+    <p class="pname-big serif" id="arrivalName"></p>
+    <p class="pdiary-big" id="arrivalDiary"></p>
+    <div class="stamp">到着</div>
+    <button class="btn btn-gold" id="arrivalClose" type="button">旅をつづける</button>
+  </div>
+</div>
+
+<!-- デモオーバーレイ -->
+<div id="demo" hidden>
+  <div class="panel">
+    <p class="d-label">おためし散歩 — 見本の演出</p>
+    <p class="d-title serif">こんなふうに、断片が届く</p>
+    <div class="d-frags" id="demoFrags"></div>
+    <div class="d-place serif" id="demoPlace"></div>
+    <p class="d-msg" id="demoMsg">見本の旅人が、あなたの代わりに2km歩いています。</p>
+    <div class="d-bar"><i id="demoBar"></i></div>
+    <button class="btn btn-gold" id="demoClose" type="button" hidden>はじめる — 自分の指で歩く</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ゆびたび — 指先の旅日記
+   距離換算: スクロール100px=50m / タップ1回=30m / 打鍵1回=10m
+   断片は 0.05km, 0.55km, 1.05km, 1.55km, … (0.5kmごと) に届く。
+   同じ場所の断片4枚を裏返すと地名がわかる。 */
+const $ = s => document.querySelector(s);
+const DAY = (() => { const d = new Date(); const p = n => String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); })();
+const STORE_KEY = "yubitabi-v1-" + DAY;
+
+/* ---------- 決定的な乱数 ---------- */
+function hashStr(s){ let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function rngFor(...parts){ return mulberry32(hashStr(DAY + "|" + parts.join("|"))); }
+function pick(rng, arr){ return arr[Math.floor(rng() * arr.length)]; }
+
+/* ---------- 素材 ---------- */
+const SENSE = ["濡れた","錆びた","温かい","冷たい","甘い","静かな","ざらついた","光る","欠けた","重い","軽い","遠い","古い","新しい","柔らかい","澄んだ","霞んだ","眠たい","急ぐ","丸い"];
+const NOUNS = {
+  水辺:["井戸","泉","水路","雨","霧","川","池","舟"],
+  石:["石段","橋","灯台","塔","扉","石碑","階段","壁"],
+  緑:["森","丘","草原","木","花畑","苔","林","庭"],
+  光:["灯台","星","提灯","窓","鏡","燭台","月","朝日"],
+  風:["風鈴","旗","凧","帆","風車","煙","雲","鳥"],
+  音:["鐘","風鈴","太鼓","笛","鈴","歌声","足音","呼び声"]
+};
+const THEMES = ["水辺","石","緑","光","風","音"];
+const NAME_A = ["ミルカ","カナラ","ソルナ","テルミ","ルカ","アイノ","エルマ","ノルン","ユキハ","ハルカ","セリナ","モルカ"];
+const NAME_B = ["の丘","の水辺","の街","の森","の岬","の宿場","の灯台","の泉"];
+const DIARY_TPL = [
+  "{name}では、誰も急いでいなかった。指だけが、ゆっくりと歩いていた。",
+  "{name}の空気は、まだ誰のものでもなかった。最初に吸ったのは、わたしの指だ。",
+  "{name}で拾った断片を並べると、行ったことのないはずの景色が、懐かしく見えた。",
+  "{name}に着いたとき、旅人はもういなかった。残っていたのは、指の跡だけだった。",
+  "{name}の名前を口にすると、地図の上で金のピンがひとつ光った。",
+  "{name}では、風景が先にこちらを見ていた。こちらが見るより、少しだけ早く。",
+  "{name}の一日は短かった。けれど、指の記憶にはちゃんと残っている。",
+  "{name}を発つとき、振り返らなかった。断片が、もう全部ここにあるから。"
+];
+const LETTER_KIND = ["手紙","看板","落とし物"];
+const LETTER_TEXT = [
+  "「ここまで来たなら、もう少しだけ先へ。景色は、歩いた分だけ増える。— 旅人より」",
+  "「この先、霧。ただし、霧の向こうには名前がある。— 道しるべ」",
+  "「急がなくていい。指の旅に、遅刻はない。— 宿場の主人」",
+  "「落とし物は、拾った人のもの。あなたの旅に、どうぞ。— 拾い主」",
+  "「景色は待ってくれない。けれど、断片は待ってくれる。— 旅の先輩」",
+  "「ここから先は、地図にない。だから、ここから先が旅だ。— 古い看板」",
+  "「一歩も歩かずに、ここまで来たあなたへ。指は、思ったより遠くへ行ける。— 旅人より」",
+  "「この手紙を読んだら、もう一度だけ歩いてみて。次の断片が、すぐそこに。— 差出人不明」"
+];
+const MOTIF = {
+  "石段":"steps","橋":"bridge","灯台":"lantern","塔":"lantern","扉":"steps","石碑":"steps","階段":"steps","壁":"steps",
+  "井戸":"well","泉":"well","水路":"well","雨":"well","霧":"well","川":"well","池":"well","舟":"well",
+  "森":"flower","丘":"flower","草原":"flower","木":"flower","花畑":"flower","苔":"flower","林":"flower","庭":"flower",
+  "星":"star","提灯":"lantern","窓":"lantern","鏡":"lantern","燭台":"lantern","月":"star","朝日":"star",
+  "風鈴":"bell","旗":"bell","凧":"bell","帆":"bell","風車":"bell","煙":"bell","雲":"bell","鳥":"bell",
+  "鐘":"bell","太鼓":"bell","笛":"bell","鈴":"bell","歌声":"bell","足音":"bell","呼び声":"bell"
+};
+function motifSvg(noun){
+  const m = MOTIF[noun] || "star";
+  const C = "#C8A46A";
+  if (m === "steps") return `<svg viewBox="0 0 48 44" fill="none" stroke="${C}" stroke-width="2.5" stroke-linecap="round"><path d="M6 38h10v-8h10v-8h10V14h8"/><path d="M6 38h36" opacity=".45"/></svg>`;
+  if (m === "bridge") return `<svg viewBox="0 0 48 44" fill="none" stroke="${C}" stroke-width="2.5" stroke-linecap="round"><path d="M4 34 Q24 10 44 34"/><path d="M10 30v6M18 24v12M24 22v14M30 24v12M38 30v6"/></svg>`;
+  if (m === "well") return `<svg viewBox="0 0 48 44" fill="none" stroke="${C}" stroke-width="2.5" stroke-linecap="round"><circle cx="24" cy="26" r="12"/><path d="M24 14V6M14 8h20"/><path d="M16 26q8 5 16 0" opacity=".7"/></svg>`;
+  if (m === "flower") return `<svg viewBox="0 0 48 44" fill="none" stroke="${C}" stroke-width="2.5" stroke-linecap="round"><circle cx="24" cy="16" r="7"/><path d="M24 23v14M24 30c-6 0-9-3-10-7M24 33c6 0 9-3 10-7"/></svg>`;
+  if (m === "bell") return `<svg viewBox="0 0 48 44" fill="none" stroke="${C}" stroke-width="2.5" stroke-linecap="round"><path d="M24 6v4"/><path d="M16 14h16l2 14a8 8 0 0 1-20 0z"/><circle cx="24" cy="34" r="2.5" fill="${C}"/></svg>`;
+  if (m === "lantern") return `<svg viewBox="0 0 48 44" fill="none" stroke="${C}" stroke-width="2.5" stroke-linecap="round"><path d="M18 6h12M24 6v6"/><rect x="15" y="12" width="18" height="22" rx="4"/><path d="M24 18v10" opacity=".7"/></svg>`;
+  return `<svg viewBox="0 0 48 44" fill="none" stroke="${C}" stroke-width="2.5" stroke-linejoin="round"><path d="M24 6l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z"/></svg>`;
+}
+
+/* ---------- 場所・断片の生成（日付シードで決定的） ---------- */
+function placeData(idx){
+  const rng = rngFor("place", idx);
+  const theme = THEMES[Math.floor(rng() * THEMES.length)];
+  const name = pick(rng, NAME_A) + pick(rng, NAME_B);
+  const diary = pick(rng, DIARY_TPL).replace("{name}", name);
+  const nouns = [...NOUNS[theme]];
+  const frags = [];
+  for (let s = 0; s < 4; s++){
+    const ni = Math.floor(rng() * nouns.length);
+    const noun = nouns.splice(ni, 1)[0];
+    frags.push({ sense: pick(rng, SENSE), noun });
+  }
+  return { idx, theme, name, diary, frags };
+}
+function letterData(idx){
+  const rng = rngFor("letter", idx);
+  return { idx, kind: LETTER_KIND[idx % LETTER_KIND.length], text: LETTER_TEXT[Math.floor(rng() * LETTER_TEXT.length)] };
+}
+const fragName = f => f.sense + " " + f.noun;
+
+/* ---------- 状態 ---------- */
+const FRAG_GAP = 0.5, FRAG_FIRST = 0.05, CYCLE = 2.0;
+let state = load();
+function load(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw){ const s = JSON.parse(raw); if (s && typeof s.dist === "number") return s; }
+  } catch(e){}
+  return { dist: 0, arrived: 0, flipped: [], lettersArrived: 0, lettersRead: [], revealed: [], pins: {}, diary: "", trail: [{x:70,y:350}] };
+}
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+const nextThreshold = () => state.arrived * FRAG_GAP + FRAG_FIRST;
+const fragPlace = n => Math.floor(n / 4);
+const fragSlot = n => n % 4;
+
+/* ---------- 距離 ---------- */
+let toastTimer = null;
+function showToast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function addDist(km){
+  if (km <= 0) return;
+  state.dist += km;
+  const steps = Math.floor(state.dist / 0.05) - (state._trailSteps || 0);
+  if (steps > 0){
+    state._trailSteps = (state._trailSteps || 0) + steps;
+    for (let i = 0; i < steps; i++) appendTrailPoint();
+  }
+  checkArrivals();
+  render(); save();
+}
+function appendTrailPoint(){
+  const last = state.trail[state.trail.length - 1];
+  const a = (state._trailAngle ?? -Math.PI / 2) + (Math.random() - 0.5) * 1.3;
+  state._trailAngle = a;
+  let x = last.x + Math.cos(a) * 16, y = last.y + Math.sin(a) * 16;
+  if (x < 46){ x = 46; state._trailAngle = -a; }
+  if (x > 634){ x = 634; state._trailAngle = Math.PI - a; }
+  if (y < 40){ y = 40; state._trailAngle = -a; }
+  if (y > 380){ y = 380; state._trailAngle = -a; }
+  state.trail.push({x: Math.round(x), y: Math.round(y)});
+  if (state.trail.length > 500) state.trail.splice(0, state.trail.length - 500);
+}
+function checkArrivals(){
+  while (state.dist >= nextThreshold()){
+    const n = state.arrived;
+    state.arrived++;
+    const p = fragPlace(n);
+    showToast("風景の断片が届いた — 場所その" + (p + 1) + "の断片 " + (fragSlot(n) + 1) + "/4");
+    if (state.arrived % 4 === 3){
+      state.lettersArrived++;
+      const l = letterData(state.lettersArrived - 1);
+      setTimeout(() => showToast("道ばたで" + l.kind + "を拾った"), 700);
+    }
+  }
+}
+
+/* ---------- 描画 ---------- */
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+  $("#distNum").textContent = state.dist.toFixed(2);
+  $("#distM").textContent = Math.round(state.dist * 1000).toLocaleString();
+  $("#stepsNum").textContent = Math.round(state.dist * 1400).toLocaleString();
+  const nt = nextThreshold();
+  const prev = state.arrived === 0 ? 0 : (state.arrived - 1) * FRAG_GAP + FRAG_FIRST;
+  const prog = Math.max(0, Math.min(1, (state.dist - prev) / (nt - prev)));
+  $("#progBar").style.width = (prog * 100).toFixed(1) + "%";
+  const remain = Math.max(0, Math.round((nt - state.dist) * 1000));
+  $("#progText").textContent = remain > 0 ? "次の断片まで あと " + remain + " m" : "断片が届いています";
+  $("#fragCount").textContent = state.arrived;
+  $("#statPlaces").textContent = state.revealed.length;
+  $("#statFrags").textContent = state.flipped.length;
+  $("#statLetters").textContent = state.lettersRead.length;
+  renderRoad(); renderFrags(); renderLetters(); renderPlaces(); drawMap();
+}
+function renderRoad(){
+  const path = $("#roadPath");
+  try {
+    const len = path.getTotalLength();
+    const prog = (state.dist % CYCLE) / CYCLE;
+    const pt = path.getPointAtLength(len * prog);
+    $("#traveler").setAttribute("transform", `translate(${pt.x},${pt.y})`);
+    const dots = $("#mileDots");
+    if (!dots.childElementCount){
+      [0.025, 0.275, 0.525, 0.775, 1.0].forEach((f, i) => {
+        const p = path.getPointAtLength(len * f);
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", p.x); c.setAttribute("cy", p.y);
+        c.setAttribute("r", i === 4 ? 7 : 5);
+        c.setAttribute("fill", i === 4 ? "#C8A46A" : "#FFFDF8");
+        c.setAttribute("stroke", "#C8A46A"); c.setAttribute("stroke-width", "2.5");
+        dots.appendChild(c);
+      });
+    }
+  } catch(e){}
+  const base = Math.floor(state.dist / CYCLE) * CYCLE;
+  const offs = [0.05, 0.55, 1.05, 1.55];
+  const labels = ["断片 1枚目", "断片 2枚目", "断片 3枚目 ＋拾いもの", "断片 4枚目"];
+  let html = "";
+  offs.forEach((o, i) => {
+    const at = base + o;
+    const done = state.dist >= at;
+    const isNow = !done && (i === 0 || state.dist >= base + offs[i - 1]);
+    html += `<li class="${done ? "done" : isNow ? "now" : ""}"><span class="dot"></span><span>${labels[i]}${isNow ? " — つぎはここ" : ""}</span><span class="m">${at.toFixed(2)} km</span></li>`;
+  });
+  const gateAt = base + CYCLE;
+  html += `<li class="${state.dist >= gateAt ? "done" : ""}"><span class="dot"></span><span>次の場所へ — 霧の向こう</span><span class="m">${gateAt.toFixed(2)} km</span></li>`;
+  $("#mileList").innerHTML = html;
+  const nt = nextThreshold();
+  const rem = Math.max(0, Math.round((nt - state.dist) * 1000));
+  $("#roadHint").innerHTML = state.dist < 0.05
+    ? `スクロールして、歩きはじめよう。最初の断片は、<b>あと${rem}m</b>で届く。`
+    : state.revealed.length === 0
+      ? `断片を集めています。次の断片まで<b>あと${rem}m</b>。`
+      : `訪れた場所 <b>${state.revealed.length}か所</b>。次の断片まで<b>あと${rem}m</b>。`;
+}
+function renderFrags(){
+  const g = $("#fragGrid");
+  if (state.arrived === 0){
+    g.innerHTML = `<div class="frag-empty">まだ断片は届いていません。ページをスクロールして、最初の50mを歩こう。</div>`;
+    return;
+  }
+  let html = "";
+  for (let n = 0; n < state.arrived; n++){
+    const p = fragPlace(n), s = fragSlot(n);
+    const f = placeData(p).frags[s];
+    const flipped = state.flipped.includes(n);
+    const revealed = state.revealed.includes(p);
+    html += `<div class="frag${flipped ? " flipped" : ""}" data-frag="${n}" role="button" tabindex="0" aria-label="断片${n + 1}を裏返す">
+      <div class="frag-inner">
+        <div class="frag-face frag-back"><span class="q serif">？</span><span class="t">場所その${p + 1}の断片 <b>${s + 1} / 4</b><br>タップで裏返す</span></div>
+        <div class="frag-face frag-front"><span class="place-tag">場所その${p + 1} ${revealed ? "・" + esc(placeData(p).name) : ""}</span><span class="motif">${motifSvg(f.noun)}</span><span class="name serif">${esc(fragName(f))}</span><span class="from">${revealed ? "この断片は「" + esc(placeData(p).name) + "」の一部だった" : "どこの風景だろう"}</span></div>
+      </div>
+    </div>`;
+  }
+  const nt = nextThreshold();
+  const remain = Math.max(0, Math.round((nt - state.dist) * 1000));
+  html += `<div class="frag locked"><div class="frag-face"><span class="lock-t">つぎの断片</span><span class="lock-d">あと ${remain} m 歩くと届く</span></div></div>`;
+  g.innerHTML = html;
+}
+function renderLetters(){
+  const list = $("#letterList");
+  if (state.lettersArrived === 0){
+    list.innerHTML = `<div class="letter-empty">まだ何も落ちていません。断片3枚目のあたりで、道ばたに何か落ちているはず。</div>`;
+    return;
+  }
+  let html = "";
+  for (let i = 0; i < state.lettersArrived; i++){
+    const l = letterData(i);
+    const read = state.lettersRead.includes(i);
+    html += `<button class="letter${read ? " read" : ""}" data-letter="${i}" type="button">
+      <span class="ic">${l.kind === "手紙" ? "✉" : l.kind === "看板" ? "🪧" : "🎒"}</span>
+      <span style="flex:1; text-align:left"><span class="lt">${l.kind}を拾った</span>
+      <span class="ls" style="display:block">${read ? "読んだ" : "タップして読む"}</span>
+      ${read ? `<span class="body" style="display:block">${esc(l.text)}</span>` : ""}</span>
+    </button>`;
+  }
+  list.innerHTML = html;
+}
+function renderPlaces(){
+  const list = $("#placeList");
+  let html = "";
+  const maxPlace = Math.max(1, Math.floor(state.arrived / 4) + 1);
+  const total = Math.max(state.revealed.length + 2, Math.min(maxPlace + 1, 6));
+  for (let p = 0; p < total; p++){
+    if (state.revealed.includes(p)){
+      const d = placeData(p);
+      html += `<div class="place revealed"><p class="pname serif">${esc(d.name)}</p><p class="pdiary">${esc(d.diary)}</p><p class="pmeta">断片 4/4 ・ ${esc(d.theme)}の場所</p></div>`;
+    } else {
+      const got = [0,1,2,3].filter(s => state.flipped.includes(p * 4 + s)).length;
+      html += `<div class="place foggy"><p class="pname serif">？？？？？？</p><p class="pdiary">霧の向こうに、まだ名前のない場所がある。断片 ${got}/4</p><p class="pmeta">場所その${p + 1} ・ 断片を集めると名前がわかる</p></div>`;
+    }
+  }
+  list.innerHTML = html;
+}
+function drawMap(){
+  const cv = $("#mapCanvas");
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#EFE9DB"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(46,58,75,.07)"; ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 34){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 34){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.fillStyle = "#8A94A1"; ctx.font = "700 13px sans-serif"; ctx.textAlign = "right";
+  ctx.fillText("N ↑", W - 14, 24);
+  ctx.font = "12px sans-serif"; ctx.fillStyle = "#8A94A1"; ctx.textAlign = "left";
+  ctx.fillText("ゆびたび — 今日の地図 " + DAY, 14, H - 12);
+  ctx.fillText(state.dist.toFixed(2) + " km", 14, 24);
+  if (state.trail.length > 1){
+    ctx.strokeStyle = "#2E3A4B"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    state.trail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+    const s = state.trail[0];
+    ctx.fillStyle = "#2E3A4B"; ctx.beginPath(); ctx.arc(s.x, s.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#FFFDF8"; ctx.font = "700 10px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("出発", s.x, s.y - 12);
+  }
+  state.revealed.forEach(p => {
+    const pin = state.pins[p];
+    if (!pin) return;
+    const d = placeData(p);
+    ctx.fillStyle = "#C8A46A";
+    ctx.beginPath(); ctx.arc(pin.x, pin.y, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#FFFDF8"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = "#2E3A4B"; ctx.font = "700 13px serif"; ctx.textAlign = "left";
+    ctx.fillText(d.name, Math.min(pin.x + 12, W - 90), pin.y + 4);
+  });
+}
+
+/* ---------- 到着 ---------- */
+function maybeArrive(fragIdx){
+  const p = fragPlace(fragIdx);
+  if (state.revealed.includes(p)) return;
+  const all = [0,1,2,3].every(s => state.flipped.includes(p * 4 + s));
+  if (!all) return;
+  state.revealed.push(p);
+  const last = state.trail[state.trail.length - 1];
+  state.pins[p] = { x: last.x, y: last.y };
+  save();
+  const d = placeData(p);
+  $("#arrivalName").textContent = d.name;
+  $("#arrivalDiary").textContent = d.diary;
+  const ov = $("#arrival");
+  ov.hidden = false;
+  const fog = ov.querySelector(".fog");
+  fog.style.animation = "none"; void fog.offsetWidth; fog.style.animation = "";
+  render(); save();
+}
+
+/* ---------- 入力: スクロール / タップ / 打鍵 ---------- */
+let lastY = window.scrollY;
+let ignoreScrollUntil = 0;
+window.addEventListener("scroll", () => {
+  if (Date.now() < ignoreScrollUntil) { lastY = window.scrollY; return; }
+  const y = window.scrollY;
+  const dy = Math.abs(y - lastY);
+  lastY = y;
+  if (dy > 0) addDist(dy * 0.0005);
+}, { passive: true });
+
+document.addEventListener("click", e => {
+  if (!$("#arrival").hidden || !$("#demo").hidden) return;
+  if (e.target.closest("button, a, input, textarea, select, [data-no-count]")) return;
+  addDist(0.03);
+});
+$("#walkBtn").addEventListener("click", () => addDist(0.03));
+$("#roadVisual").addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " "){ e.preventDefault(); addDist(0.03); }
+});
+
+$("#fragGrid").addEventListener("click", e => {
+  const card = e.target.closest(".frag[data-frag]");
+  if (!card || card.classList.contains("locked")) return;
+  flipFrag(+card.dataset.frag);
+});
+$("#fragGrid").addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const card = e.target.closest(".frag[data-frag]");
+  if (!card) return;
+  e.preventDefault(); flipFrag(+card.dataset.frag);
+});
+function flipFrag(n){
+  if (!state.flipped.includes(n)){
+    state.flipped.push(n);
+    save(); render();
+    maybeArrive(n);
+  } else {
+    render();
+  }
+}
+
+$("#letterList").addEventListener("click", e => {
+  const b = e.target.closest(".letter[data-letter]");
+  if (!b) return;
+  const i = +b.dataset.letter;
+  if (!state.lettersRead.includes(i)){
+    state.lettersRead.push(i);
+    save(); render();
+    showToast("旅人の一文を読んだ");
+  }
+});
+
+const diaryEl = $("#diary");
+let diaryPrevLen = 0;
+function initDiary(){
+  diaryEl.value = state.diary || "";
+  diaryPrevLen = diaryEl.value.length;
+  $("#diaryCount").textContent = diaryPrevLen;
+}
+diaryEl.addEventListener("input", () => {
+  const len = diaryEl.value.length;
+  const delta = len - diaryPrevLen;
+  diaryPrevLen = len;
+  state.diary = diaryEl.value;
+  $("#diaryCount").textContent = len;
+  if (delta > 0) addDist(delta * 0.01); else save();
+});
+
+/* ---------- 地図の保存 / 先頭へ / リセット ---------- */
+$("#saveMapBtn").addEventListener("click", () => {
+  drawMap();
+  const cv = $("#mapCanvas");
+  cv.toBlob(blob => {
+    if (!blob){ showToast("保存できませんでした"); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "yubitabi-" + DAY + ".png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    showToast("今日の地図を保存しました");
+  }, "image/png");
+});
+$("#scrollTopBtn").addEventListener("click", () => {
+  ignoreScrollUntil = Date.now() + 900;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  setTimeout(() => { lastY = window.scrollY; }, 950);
+});
+let resetArmed = false, resetTimer = null;
+$("#resetBtn").addEventListener("click", () => {
+  if (!resetArmed){
+    resetArmed = true;
+    $("#resetBtn").textContent = "本当に最初からにしますか？ もう一度押すと、今日の記録が消えます";
+    resetTimer = setTimeout(() => { resetArmed = false; $("#resetBtn").textContent = "今日の旅を最初からやり直す"; }, 5000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  try { localStorage.removeItem(STORE_KEY); } catch(e){}
+  location.reload();
+});
+
+$("#arrivalClose").addEventListener("click", () => { $("#arrival").hidden = true; });
+
+/* ---------- おためし散歩（デモ: 統計を汚さない） ---------- */
+let demoTimers = [];
+function demoClear(){ demoTimers.forEach(t => clearTimeout(t)); demoTimers = []; }
+$("#demoBtn").addEventListener("click", () => {
+  const ov = $("#demo");
+  ov.hidden = false;
+  const closeBtn = $("#demoClose");
+  closeBtn.hidden = false;
+  closeBtn.textContent = "やめる";
+  $("#demoPlace").textContent = "";
+  $("#demoMsg").textContent = "見本の旅人が、あなたの代わりに2km歩いています。";
+  $("#demoBar").style.width = "0%";
+  const d = placeData(0);
+  const fragsEl = $("#demoFrags");
+  fragsEl.innerHTML = d.frags.map(() => `<div class="d-frag">？</div>`).join("");
+  const cells = [...fragsEl.children];
+  demoClear();
+  const seq = [
+    [600, 8, 0, "断片が届いた。タップすると、裏返る。"],
+    [1800, 30, 1, "2枚目。同じ場所の断片が、少しずつ集まる。"],
+    [3000, 55, 2, "3枚目。道ばたでは、手紙も拾える。"],
+    [4200, 80, 3, "4枚目。霧が晴れて、地名が浮かぶ。"],
+    [5400, 100, -1, ""]
+  ];
+  seq.forEach(([t, bar, fi, msg]) => {
+    demoTimers.push(setTimeout(() => {
+      $("#demoBar").style.width = bar + "%";
+      if (fi >= 0){
+        cells[fi].classList.add("on");
+        cells[fi].textContent = fragName(d.frags[fi]);
+        $("#demoMsg").textContent = msg;
+      } else {
+        $("#demoPlace").textContent = d.name;
+        $("#demoMsg").textContent = "本番では、あなたの指が歩いた分だけ、こんな場所が現れます。";
+        closeBtn.textContent = "はじめる — 自分の指で歩く";
+      }
+    }, t));
+  });
+});
+$("#demoClose").addEventListener("click", () => {
+  demoClear();
+  $("#demo").hidden = true;
+});
+
+/* ---------- 初期化 ---------- */
+(function init(){
+  const d = new Date();
+  const wd = ["日","月","火","水","木","金","土"][d.getDay()];
+  $("#dateLine").textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${wd}）`;
+  initDiary();
+  render();
+})();
+</script>
+</body>
+</html>
