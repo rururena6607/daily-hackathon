@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#F4EFE6"/>
+  <g stroke="rgba(46,58,75,0.07)" stroke-width="1">
+    <path d="M0 105 H1200 M0 210 H1200 M0 315 H1200 M0 420 H1200 M0 525 H1200"/>
+    <path d="M100 0 V630 M200 0 V630 M300 0 V630 M400 0 V630 M500 0 V630 M600 0 V630 M700 0 V630 M800 0 V630 M900 0 V630 M1000 0 V630 M1100 0 V630"/>
+  </g>
+  <!-- winding road -->
+  <path d="M60 400 C 240 360, 300 230, 480 240 C 660 250, 700 380, 880 360 C 1020 345, 1080 290, 1150 260" fill="none" stroke="#C8A46A" stroke-width="6" stroke-dasharray="1 16" stroke-linecap="round"/>
+  <g fill="#FFFDF8" stroke="#C8A46A" stroke-width="3">
+    <circle cx="150" cy="385" r="9"/>
+    <circle cx="330" cy="268" r="9"/>
+    <circle cx="560" cy="252" r="9"/>
+    <circle cx="760" cy="360" r="9"/>
+    <circle cx="960" cy="338" r="9"/>
+  </g>
+  <circle cx="1120" cy="268" r="13" fill="#C8A46A"/>
+  <!-- traveler -->
+  <g transform="translate(560,252)">
+    <circle r="20" fill="#C8A46A"/>
+    <circle r="20" fill="none" stroke="#FFFDF8" stroke-width="4"/>
+    <circle r="7" fill="#FFFDF8"/>
+  </g>
+  <!-- fragment cards -->
+  <g font-family="Hiragino Kaku Gothic ProN, sans-serif">
+    <rect x="180" y="440" width="220" height="110" rx="16" fill="#2E3A4B"/>
+    <text x="290" y="490" text-anchor="middle" font-size="34" fill="#F4EFE6" font-weight="700">？</text>
+    <text x="290" y="528" text-anchor="middle" font-size="15" fill="#C8A46A" font-weight="700">● 緑の気配</text>
+    <rect x="490" y="440" width="220" height="110" rx="16" fill="#2E3A4B"/>
+    <text x="600" y="490" text-anchor="middle" font-size="34" fill="#F4EFE6" font-weight="700">？</text>
+    <text x="600" y="528" text-anchor="middle" font-size="15" fill="#C8A46A" font-weight="700">● 水辺の気配</text>
+    <rect x="800" y="440" width="220" height="110" rx="16" fill="#FFFDF8" stroke="#C8A46A" stroke-width="3"/>
+    <text x="910" y="492" text-anchor="middle" font-size="26" fill="#2E3A4B" font-weight="700">静かな 林</text>
+    <text x="910" y="528" text-anchor="middle" font-size="15" fill="#A9854B" font-weight="700">ノルンの丘 ・ 断片 4/4</text>
+  </g>
+  <text x="600" y="72" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="32" letter-spacing="10" fill="#2E3A4B" font-weight="700">ゆびたび</text>
+  <text x="600" y="606" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="32" fill="#A9854B" font-weight="800">今日、指はどこまで歩いたか。</text>
+</svg>
