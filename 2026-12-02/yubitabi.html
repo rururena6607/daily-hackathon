@@ -114,6 +114,8 @@ section{margin-top:34px}
 .frag-back .q{font-size:30px; color:var(--ink-faint); line-height:1}
 .frag-back .t{font-size:12.5px; color:var(--ink-soft); font-weight:700}
 .frag-back .t b{color:var(--gold-deep)}
+.frag-back .clue{display:inline-block; margin-top:6px; font-size:11.5px; color:var(--ink-soft); font-weight:700}
+.frag-back .clue i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px}
 .frag-front{background:var(--ink); color:#F4EFE6; transform:rotateY(180deg); box-shadow:var(--sh-sm)}
 .frag-front .motif{height:44px}
 .frag-front .motif svg{height:44px; width:auto}
@@ -174,6 +176,7 @@ footer h3{font-size:13px; letter-spacing:.08em; margin-bottom:8px}
 .conv td:last-child{text-align:right; font-weight:800; font-variant-numeric:tabular-nums}
 .conv td:first-child{color:var(--ink-soft)}
 .fine{font-size:12px; color:var(--ink-faint); margin-top:14px; line-height:1.8}
+.y-card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; font-size:13.5px; box-shadow:var(--sh-sm); margin-bottom:18px}
 .reset-row{margin-top:16px; text-align:center}
 .link-btn{background:none; border:none; color:var(--danger); font-size:13px; font-weight:700; text-decoration:underline; text-underline-offset:3px; min-height:44px; padding:10px}
 
@@ -245,7 +248,7 @@ footer h3{font-size:13px; letter-spacing:.08em; margin-bottom:8px}
     <p class="steps">約 <b id="stepsNum">0</b> 歩分・<span id="distM">0</span> m</p>
     <div class="progress">
       <div class="bar"><i id="progBar"></i></div>
-      <div class="cap"><span id="progText">次の断片まで あと 50 m</span><span>断片 <b id="fragCount">0</b> 枚</span></div>
+      <div class="cap"><span id="progText">次の断片まで あと 50 m</span><span>届いた断片 <b id="fragCount">0</b> 枚</span></div>
     </div>
     <div class="hero-stats">
       <div class="stat"><div class="v" id="statPlaces">0</div><div class="k">訪れた場所</div></div>
@@ -316,7 +319,7 @@ footer h3{font-size:13px; letter-spacing:.08em; margin-bottom:8px}
       <canvas id="mapCanvas" width="680" height="420"></canvas>
       <div class="map-actions">
         <button class="btn btn-mist" id="saveMapBtn" type="button">地図をPNGで保存</button>
-        <button class="btn btn-ghost" id="scrollTopBtn" type="button">地図の先頭へもどる</button>
+        <button class="btn btn-ghost" id="scrollTopBtn" type="button">ページの先頭へもどる</button>
       </div>
     </div>
   </section>
@@ -332,6 +335,11 @@ footer h3{font-size:13px; letter-spacing:.08em; margin-bottom:8px}
   </section>
 
   <footer>
+    <div id="yesterdayWrap" hidden>
+      <h3>きのうの旅</h3>
+      <div class="y-card" id="yesterdayCard"></div>
+    </div>
+    <p class="serif" style="font-size:17px; font-weight:700; margin-bottom:14px">歩かなくても、指先には旅ができる。</p>
     <h3>歩幅の換算表</h3>
     <table class="conv">
       <tr><td>ページのスクロール</td><td>100px ＝ 50m</td></tr>
@@ -339,7 +347,7 @@ footer h3{font-size:13px; letter-spacing:.08em; margin-bottom:8px}
       <tr><td>旅日記の打鍵</td><td>1回 ＝ 10m</td></tr>
       <tr><td>道を歩くボタン</td><td>1回 ＝ 30m</td></tr>
     </table>
-    <p class="fine">数えているのは、このページの中での操作だけです。他のタブやアプリの操作は数えません。記録はこの端末のブラウザにだけ保存され、外部には送られません。断片と地名は、その日の日付から決まる組み合わせで生成されます。同じ日に開けば、同じ国を歩けます。</p>
+    <p class="fine">数えているのは、このページの中での操作だけです。断片を裏返す・拾いものを読む・場所を眺める操作は、移動には数えません。旅日記に貼り付けた文字は、距離にはなりません。他のタブやアプリの操作は数えません。記録はこの端末のブラウザにだけ保存され、外部には送られません。断片と地名は、その日の日付から決まる組み合わせで生成されます。同じ日に開けば、同じ国を歩けます。</p>
     <div class="reset-row"><button class="link-btn" id="resetBtn" type="button">今日の旅を最初からやり直す</button></div>
   </footer>
 </div>
@@ -398,6 +406,7 @@ const NOUNS = {
   音:["鐘","風鈴","太鼓","笛","鈴","歌声","足音","呼び声"]
 };
 const THEMES = ["水辺","石","緑","光","風","音"];
+const THEME_COLORS = {"水辺":"#5E8CA3","石":"#7A8694","緑":"#7FA37A","光":"#C8A46A","風":"#8FA9A3","音":"#A87F8F"};
 const NAME_A = ["ミルカ","カナラ","ソルナ","テルミ","ルカ","アイノ","エルマ","ノルン","ユキハ","ハルカ","セリナ","モルカ"];
 const NAME_B = ["の丘","の水辺","の街","の森","の岬","の宿場","の灯台","の泉"];
 const DIARY_TPL = [
@@ -483,23 +492,34 @@ function showToast(msg){
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
 }
-function addDist(km){
+function addDist(km, dir){
   if (km <= 0) return;
   state.dist += km;
   const steps = Math.floor(state.dist / 0.05) - (state._trailSteps || 0);
   if (steps > 0){
     state._trailSteps = (state._trailSteps || 0) + steps;
-    for (let i = 0; i < steps; i++) appendTrailPoint();
+    for (let i = 0; i < steps; i++) appendTrailPoint(dir);
   }
+  const a0 = state.arrived, l0 = state.lettersArrived;
   checkArrivals();
-  render(); save();
+  if (state.arrived !== a0 || state.lettersArrived !== l0) render(); else scheduleHero();
+  save();
 }
-function appendTrailPoint(){
+let heroQueued = false;
+function scheduleHero(){
+  if (heroQueued) return;
+  heroQueued = true;
+  requestAnimationFrame(() => { heroQueued = false; renderHero(); });
+}
+function appendTrailPoint(dir){
   const last = state.trail[state.trail.length - 1];
-  const a = (state._trailAngle ?? -Math.PI / 2) + (Math.random() - 0.5) * 1.3;
+  let a = state._trailAngle ?? -Math.PI / 2;
+  if (dir === "down") a = Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+  else if (dir === "up") a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+  else a = a + (Math.random() - 0.5) * 1.1;
   state._trailAngle = a;
   let x = last.x + Math.cos(a) * 16, y = last.y + Math.sin(a) * 16;
-  if (x < 46){ x = 46; state._trailAngle = -a; }
+  if (x < 46){ x = 46; state._trailAngle = Math.PI - a; }
   if (x > 634){ x = 634; state._trailAngle = Math.PI - a; }
   if (y < 40){ y = 40; state._trailAngle = -a; }
   if (y > 380){ y = 380; state._trailAngle = -a; }
@@ -522,7 +542,7 @@ function checkArrivals(){
 
 /* ---------- 描画 ---------- */
 const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function render(){
+function renderHero(){
   $("#distNum").textContent = state.dist.toFixed(2);
   $("#distM").textContent = Math.round(state.dist * 1000).toLocaleString();
   $("#stepsNum").textContent = Math.round(state.dist * 1400).toLocaleString();
@@ -536,7 +556,10 @@ function render(){
   $("#statPlaces").textContent = state.revealed.length;
   $("#statFrags").textContent = state.flipped.length;
   $("#statLetters").textContent = state.lettersRead.length;
-  renderRoad(); renderFrags(); renderLetters(); renderPlaces(); drawMap();
+  renderRoad(); drawMap();
+}
+function render(){
+  renderHero(); renderFrags(); renderLetters(); renderPlaces();
 }
 function renderRoad(){
   const path = $("#roadPath");
@@ -591,9 +614,10 @@ function renderFrags(){
     const f = placeData(p).frags[s];
     const flipped = state.flipped.includes(n);
     const revealed = state.revealed.includes(p);
+    const theme = placeData(p).theme;
     html += `<div class="frag${flipped ? " flipped" : ""}" data-frag="${n}" role="button" tabindex="0" aria-label="断片${n + 1}を裏返す">
       <div class="frag-inner">
-        <div class="frag-face frag-back"><span class="q serif">？</span><span class="t">場所その${p + 1}の断片 <b>${s + 1} / 4</b><br>タップで裏返す</span></div>
+        <div class="frag-face frag-back"><span class="q serif">？</span><span class="t">場所その${p + 1}の断片 <b>${s + 1} / 4</b><br>タップで裏返す<br><span class="clue"><i style="background:${THEME_COLORS[theme]}"></i>${esc(theme)}の気配</span></span></div>
         <div class="frag-face frag-front"><span class="place-tag">場所その${p + 1} ${revealed ? "・" + esc(placeData(p).name) : ""}</span><span class="motif">${motifSvg(f.noun)}</span><span class="name serif">${esc(fragName(f))}</span><span class="from">${revealed ? "この断片は「" + esc(placeData(p).name) + "」の一部だった" : "どこの風景だろう"}</span></div>
       </div>
     </div>`;
@@ -626,7 +650,7 @@ function renderPlaces(){
   const list = $("#placeList");
   let html = "";
   const maxPlace = Math.max(1, Math.floor(state.arrived / 4) + 1);
-  const total = Math.max(state.revealed.length + 2, Math.min(maxPlace + 1, 6));
+  const total = Math.max(state.revealed.length + 2, maxPlace + 1);
   for (let p = 0; p < total; p++){
     if (state.revealed.includes(p)){
       const d = placeData(p);
@@ -689,30 +713,33 @@ function maybeArrive(fragIdx){
   $("#arrivalDiary").textContent = d.diary;
   const ov = $("#arrival");
   ov.hidden = false;
+  lockScroll(true);
   const fog = ov.querySelector(".fog");
   fog.style.animation = "none"; void fog.offsetWidth; fog.style.animation = "";
   render(); save();
 }
 
 /* ---------- 入力: スクロール / タップ / 打鍵 ---------- */
+function lockScroll(on){ document.body.style.overflow = on ? "hidden" : ""; }
 let lastY = window.scrollY;
 let ignoreScrollUntil = 0;
 window.addEventListener("scroll", () => {
+  if (!$("#arrival").hidden || !$("#demo").hidden) { lastY = window.scrollY; return; }
   if (Date.now() < ignoreScrollUntil) { lastY = window.scrollY; return; }
   const y = window.scrollY;
-  const dy = Math.abs(y - lastY);
+  const dy = y - lastY;
   lastY = y;
-  if (dy > 0) addDist(dy * 0.0005);
+  if (dy !== 0) addDist(Math.abs(dy) * 0.0005, dy > 0 ? "down" : "up");
 }, { passive: true });
 
 document.addEventListener("click", e => {
   if (!$("#arrival").hidden || !$("#demo").hidden) return;
-  if (e.target.closest("button, a, input, textarea, select, [data-no-count]")) return;
-  addDist(0.03);
+  if (e.target.closest("button, a, input, textarea, select, .frag, .letter, .place, .map-card, .diary-card")) return;
+  addDist(0.03, "tap");
 });
-$("#walkBtn").addEventListener("click", () => addDist(0.03));
+$("#walkBtn").addEventListener("click", () => addDist(0.03, "tap"));
 $("#roadVisual").addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.key === " "){ e.preventDefault(); addDist(0.03); }
+  if (e.key === "Enter" || e.key === " "){ e.preventDefault(); addDist(0.03, "tap"); }
 });
 
 $("#fragGrid").addEventListener("click", e => {
@@ -729,10 +756,13 @@ $("#fragGrid").addEventListener("keydown", e => {
 function flipFrag(n){
   if (!state.flipped.includes(n)){
     state.flipped.push(n);
-    save(); render();
+    const card = document.querySelector(`.frag[data-frag="${n}"]`);
+    if (card) card.classList.add("flipped");
+    save(); renderHero(); renderPlaces();
     maybeArrive(n);
   } else {
-    render();
+    const card = document.querySelector(`.frag[data-frag="${n}"]`);
+    if (card) card.classList.toggle("flipped");
   }
 }
 
@@ -754,13 +784,16 @@ function initDiary(){
   diaryPrevLen = diaryEl.value.length;
   $("#diaryCount").textContent = diaryPrevLen;
 }
-diaryEl.addEventListener("input", () => {
+diaryEl.addEventListener("input", (e) => {
   const len = diaryEl.value.length;
   const delta = len - diaryPrevLen;
   diaryPrevLen = len;
   state.diary = diaryEl.value;
   $("#diaryCount").textContent = len;
-  if (delta > 0) addDist(delta * 0.01); else save();
+  const it = e.inputType || "";
+  if (delta > 0 && (it === "insertText" || it === "")){
+    addDist(Math.min(delta, 20) * 0.01, "type");
+  } else save();
 });
 
 /* ---------- 地図の保存 / 先頭へ / リセット ---------- */
@@ -795,7 +828,7 @@ $("#resetBtn").addEventListener("click", () => {
   location.reload();
 });
 
-$("#arrivalClose").addEventListener("click", () => { $("#arrival").hidden = true; });
+$("#arrivalClose").addEventListener("click", () => { $("#arrival").hidden = true; lockScroll(false); });
 
 /* ---------- おためし散歩（デモ: 統計を汚さない） ---------- */
 let demoTimers = [];
@@ -803,6 +836,7 @@ function demoClear(){ demoTimers.forEach(t => clearTimeout(t)); demoTimers = [];
 $("#demoBtn").addEventListener("click", () => {
   const ov = $("#demo");
   ov.hidden = false;
+  lockScroll(true);
   const closeBtn = $("#demoClose");
   closeBtn.hidden = false;
   closeBtn.textContent = "やめる";
@@ -839,7 +873,24 @@ $("#demoBtn").addEventListener("click", () => {
 $("#demoClose").addEventListener("click", () => {
   demoClear();
   $("#demo").hidden = true;
+  lockScroll(false);
 });
+
+/* ---------- きのうの旅 ---------- */
+function renderYesterday(){
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const p = n => String(n).padStart(2,"0");
+  const yday = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  let s = null;
+  try { const raw = localStorage.getItem("yubitabi-v1-" + yday); if (raw) s = JSON.parse(raw); } catch(e){}
+  const w = $("#yesterdayWrap");
+  if (!s || typeof s.dist !== "number"){ w.hidden = true; return; }
+  w.hidden = false;
+  const diary = (s.diary || "").trim();
+  $("#yesterdayCard").innerHTML = `<b>${yday} の旅</b> — ${s.dist.toFixed(2)} km ・ 訪れた場所 ${(s.revealed || []).length} か所` +
+    (diary ? `<br><span style="color:var(--ink-soft)">「${esc(diary.slice(0, 40))}${diary.length > 40 ? "…" : ""}」</span>`
+           : `<br><span style="color:var(--ink-faint)">日記は書かれていませんでした</span>`);
+}
 
 /* ---------- 初期化 ---------- */
 (function init(){
@@ -847,6 +898,7 @@ $("#demoClose").addEventListener("click", () => {
   const wd = ["日","月","火","水","木","金","土"][d.getDay()];
   $("#dateLine").textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${wd}）`;
   initDiary();
+  renderYesterday();
   render();
 })();
 </script>
