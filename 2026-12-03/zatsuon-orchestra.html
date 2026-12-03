@@ -166,7 +166,7 @@ footer b{color:#cfcfc9}
       <span><i style="background:#f2f2f2"></i>メロディ</span>
       <span><i style="background:#3a3a38"></i>無音</span>
     </div>
-    <p class="seqtip">ステップをタップすると楽器が変わります。ダブルタップで音程が上がります。</p>
+    <p class="seqtip">低い音はドラム、中くらいの音はベース、高い音はメロディになります。ドラムとメロディには拾った音そのものが混ざっています。ステップをタップすると楽器が変わります。長押しで音程が上がります。</p>
   </div>
   <div class="controls" style="margin-top:16px">
     <button class="btn primary" id="playBtn" disabled>曲を演奏する</button>
@@ -233,7 +233,8 @@ const S = {
   timer: null, nextStep: 0, nextTime: 0, loopStart: 0,
   fluxHist: [], lastOnset: 0, capStart: 0, capTimer: null, raf: 0,
   demoNodes: [], counted: false, ghost: new Set(), saveTimer: null, saveActive: false,
-  compareRun: null,
+  compareRun: null, rmsHist: [], songDest: null, recBus: null,
+  origSlice: null, origAudioBuf: null, suppressClickUntil: 0,
 };
 
 /* ---------- audio ---------- */
@@ -406,6 +407,27 @@ function setSourceChipsDisabled(dis){
   const d = document.querySelector(".cta.ghost");
   if (d) d.disabled = dis;
 }
+/* The loudest 0.15s slice of the captured noise, played as a layer on drum
+   steps so the original sound literally survives inside the song. */
+async function decodeOrigSlice(blob){
+  try {
+    ensureCtx();
+    const ab = await blob.arrayBuffer();
+    const buf = await S.ctx.decodeAudioData(ab);
+    const d = buf.getChannelData(0);
+    const win = Math.floor(buf.sampleRate * 0.15);
+    const hop = Math.floor(buf.sampleRate * 0.05);
+    let best = 0, bestRms = -1;
+    for (let s = 0; s + win <= d.length; s += hop){
+      let sum = 0;
+      for (let i = s; i < s + win; i += 4){ const v = d[i]; sum += v * v; }
+      const rms = sum / (win / 4);
+      if (rms > bestRms){ bestRms = rms; best = s; }
+    }
+    S.origAudioBuf = buf;
+    S.origSlice = { start: best / buf.sampleRate, duration: 0.15 };
+  } catch(e){ S.origSlice = null; }
+}
 function localToday(){
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -476,6 +498,8 @@ async function startCapture(){
         if (S.recChunks.length){
           const blob = new Blob(S.recChunks, { type: S.rec.mimeType || "audio/webm" });
           S.origBlobUrl = URL.createObjectURL(blob);
+          // decode the original noise so a slice of it can play inside the song
+          decodeOrigSlice(blob);
         }
         // onstop fires asynchronously after rec.stop(); update the UI here,
         // not in finishCapture (which runs before this callback).
@@ -510,7 +534,9 @@ async function startCapture(){
       const now = performance.now();
       const fluxHit = a.flux > med * 1.5 && a.flux > 60;
       const rmsHit = a.rms > rmsMed * 1.5 && a.rms > 0.05;
-      if ((fluxHit || rmsHit) && a.rms > 0.03 && now - S.lastOnset > 90){
+      // the silence gate is relative to the room's own median level, not an
+      // absolute 0.03, so a quiet venue still works
+      if ((fluxHit || rmsHit) && a.rms > Math.max(0.015, rmsMed * 0.9) && now - S.lastOnset > 90){
         S.lastOnset = now;
         addEvent((now - S.capStart) / 1000, Math.min(1, a.rms * 2.2 + 0.25), a.centroidHz, a.band);
       }
@@ -579,7 +605,9 @@ function quantize(evs, bpm){
     const part = ev.band === "low" ? "drum" : ev.band === "mid" ? "bass" : "melody";
     const cur = pat[step];
     if (cur.part === "off" || ev.vel > cur.vel){
-      pat[step] = { part, note: centroidToNote(ev.centroidHz), vel: ev.vel };
+      // srcT remembers which onset made this step, so the melody can play
+      // a grain of the original noise from that exact moment
+      pat[step] = { part, note: centroidToNote(ev.centroidHz), vel: ev.vel, srcT: ev.t };
     }
   });
   return pat;
@@ -629,7 +657,10 @@ function applyBpm(bpm){
   S.bpm = bpm;
   S.pattern = quantize(S.events, bpm);
   const filled = S.pattern.filter(p => p.part !== "off").length;
-  if (filled < 2){ S.quietFallback = true; buildPattern(); return; }
+  if (filled < 2){
+    toast(bpm + " BPM では音が2つしか残らないため、元のテンポに戻します。");
+    S.quietFallback = false; buildPattern(); return;
+  }
   S.quietFallback = false;
   $("bpmNum").textContent = bpm;
   renderRing();
@@ -731,9 +762,20 @@ function renderRing(){
   }
   svg.innerHTML = html;
   svg.querySelectorAll(".step").forEach(g => {
-    g.addEventListener("click", () => cyclePart(+g.dataset.step, false));
+    // long-press (450ms) raises the pitch; a normal tap cycles the part.
+    // A dblclick would fire two clicks first, so it is deliberately not used.
+    // The click after a long-press lands on a rebuilt element, so suppression
+    // uses a shared timestamp, not a per-element flag.
+    let lpTimer = null;
+    g.addEventListener("pointerdown", () => {
+      lpTimer = setTimeout(() => raiseNote(+g.dataset.step), 450);
+    });
+    const clearLp = () => { if (lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
+    g.addEventListener("pointerup", clearLp);
+    g.addEventListener("pointerleave", clearLp);
+    g.addEventListener("pointercancel", clearLp);
+    g.addEventListener("click", () => { if (Date.now() < S.suppressClickUntil) return; cyclePart(+g.dataset.step, false); });
     g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); cyclePart(+g.dataset.step, true); } });
-    g.addEventListener("dblclick", () => raiseNote(+g.dataset.step));
   });
 }
 function raiseNote(step){
@@ -741,6 +783,8 @@ function raiseNote(step){
   if (p.part !== "melody" && p.part !== "bass") return;
   const idx = PENTA.indexOf(p.note);
   p.note = PENTA[Math.min(PENTA.length - 1, (idx < 0 ? 4 : idx) + 1)];
+  // suppress the click that follows the long-press (it lands on the rebuilt ring)
+  S.suppressClickUntil = Date.now() + 700;
   renderRing();
   highlightStep(S.phase === "playing" ? S.nextStep : -1);
   ensureCtx();
@@ -791,6 +835,15 @@ function playNote(p, t){
     ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.25 * v, t + 0.005); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     nz.connect(hp); hp.connect(ng); out(ng);
     nz.start(t); nz.stop(t + 0.08);
+    // the original noise itself, sliced from its loudest moment, rides on the drum
+    if (S.origAudioBuf && S.origSlice){
+      const sl = S.ctx.createBufferSource();
+      sl.buffer = S.origAudioBuf;
+      const sg = S.ctx.createGain();
+      sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(0.32 * v, t + 0.01); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      sl.connect(sg); out(sg);
+      sl.start(t, S.origSlice.start, S.origSlice.duration);
+    }
   } else if (p.part === "bass"){
     const o = ctx.createOscillator(); o.type = "triangle";
     o.frequency.value = (p.note || 220) / 2;
@@ -806,9 +859,22 @@ function playNote(p, t){
     o.frequency.value = p.note || 440;
     const g = ctx.createGain();
     const dur = 0.22 + ((p.note || 440) / 784) * 0.28; // higher notes decay a touch longer
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); out(g); g.connect(S.delay);
     o.start(t); o.stop(t + dur + 0.05);
+    // the melody's lead voice is a grain of the original noise itself, taken
+    // from the onset that made this step and pitched to the pentatonic note
+    if (S.origAudioBuf && typeof p.srcT === "number"){
+      const gr = ctx.createBufferSource();
+      gr.buffer = S.origAudioBuf;
+      gr.playbackRate.value = Math.max(0.5, Math.min(2, (p.note || 440) / 440));
+      const gg = ctx.createGain();
+      const gdur = 0.25;
+      gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(0.45 * v, t + 0.01); gg.gain.exponentialRampToValueAtTime(0.0001, t + gdur);
+      gr.connect(gg); out(gg);
+      const off = Math.max(0, Math.min(p.srcT, S.origAudioBuf.duration - gdur - 0.01));
+      gr.start(t, off, gdur);
+    }
   }
 }
 function startPlayback(){
@@ -922,15 +988,18 @@ function saveSong(){
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       toast("演奏を保存しました。");
+      // stop the loop only after the download, not before: onstop is async,
+      // and stopping here first would flip saveActive off and swallow the file
+      stopPlayback();
     };
     S.saveActive = true;
     startPlayback();
     S.songRec.start();
     const barMs = 60000 / S.bpm * 4;
     S.saveTimer = setTimeout(() => {
-      // stop on a bar line, after the delay tail has rung out
+      // stop the recorder on a bar line, after the delay tail has rung out.
+      // Do NOT stopPlayback here: onstop (async) still needs saveActive true.
       if (S.songRec && S.songRec.state === "recording") S.songRec.stop();
-      stopPlayback();
     }, barMs * 2 + 600);
     toast("2小節を録音しています…");
   } catch(e){
@@ -965,6 +1034,8 @@ function saveSongCard(){
   x.fillText(String(S.bpm || "—"), cx, cy + 44);
   x.font = "700 32px sans-serif"; x.fillStyle = "#f2f2f2";
   x.fillText("雑音オーケストラ", cx, 72);
+  x.font = "700 24px sans-serif"; x.fillStyle = "#8a8a85";
+  x.fillText("音源：" + (S.origName || "—"), cx, 112);
   x.fillStyle = "#ff6b1a"; x.font = "800 32px sans-serif";
   x.fillText("消せない音なら、鳴らしてしまえ。", cx, 606);
   const a = document.createElement("a");
@@ -1029,10 +1100,13 @@ function tapInject(e){
   $("barRhythm").style.width = Math.min(100, S.events.length * 12) + "%";
 }
 $("tapPad").addEventListener("pointerdown", e => {
-  // first tap starts the capture, so tapping is the whole instrument
+  // first tap starts the capture, so tapping is the whole instrument.
+  // NB: e.currentTarget is null after dispatch, so save the coordinates first.
   if ((S.phase === "idle" || S.phase === "ready") && S.source === "tap"){
+    const rect = e.currentTarget.getBoundingClientRect();
+    const saved = { clientX: e.clientX, clientY: e.clientY, pressure: e.pressure, currentTarget: { getBoundingClientRect: () => rect } };
     startCapture();
-    setTimeout(() => tapInject(e), 300);
+    setTimeout(() => tapInject(saved), 300);
     return;
   }
   tapInject(e);
@@ -1054,7 +1128,7 @@ renderStats();
 
 /* test hooks (not part of UI) */
 window.__orch = {
-  S, buildPattern, centroidToNote, median, computeBpm, quantize, applyBpm, localToday, addEvent,
+  S, buildPattern, centroidToNote, median, computeBpm, quantize, applyBpm, localToday, addEvent, playNote,
   injectEvents(evs){ S.events = evs; return buildPattern(); },
   setPattern(p){ S.pattern = p; renderRing(); },
 };
