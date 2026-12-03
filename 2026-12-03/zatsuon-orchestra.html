@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雑音オーケストラ — 消せない音なら、鳴らしてしまえ。</title>
+<style>
+:root{
+  --asphalt:#141414; --panel:#1d1d1c; --panel2:#232322;
+  --orange:#ff6b1a; --yellow:#ffd400; --concrete:#8a8a85; --white:#f2f2f2;
+  --line:rgba(242,242,242,.14); --line2:rgba(242,242,242,.08);
+  --radius:20px; --shadow:0 18px 40px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--asphalt); color:var(--white);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,-apple-system,sans-serif;
+  font-size:15px; line-height:1.65; letter-spacing:.01em;
+  min-height:100vh;
+}
+.wrap{max-width:560px; margin:0 auto; padding:20px 16px 64px}
+header{padding:6px 4px 0}
+.eyebrow{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--orange); text-transform:uppercase}
+h1{font-size:30px; line-height:1.25; font-weight:800; letter-spacing:-.02em; margin:6px 0 0}
+h1 .u{color:var(--orange)}
+.lede{margin:8px 0 0; color:#cfcfc9; font-size:14px}
+.lede b{color:var(--white)}
+.card{background:var(--panel); border:1px solid var(--line2); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; margin-top:18px}
+.card h2{font-size:12px; font-weight:700; letter-spacing:.1em; color:var(--concrete); margin:0 0 12px; text-transform:uppercase}
+.card h2 .n{display:inline-block; width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%; background:var(--orange); color:#141414; font-size:11px; margin-right:6px; vertical-align:1px}
+.hero{background:var(--panel2); border:1px solid var(--line2); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; margin-top:18px; position:relative; overflow:hidden}
+.hero::before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--orange)}
+.hero .label{font-size:11px; font-weight:700; letter-spacing:.1em; color:var(--concrete)}
+.hero .bpmrow{display:flex; align-items:baseline; gap:10px; margin-top:2px}
+.hero .bpm{font-size:64px; font-weight:800; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums}
+.hero .bpm small{font-size:15px; font-weight:700; color:var(--concrete); letter-spacing:0}
+.hero .state{margin-left:auto; text-align:right}
+.hero .state .pill{display:inline-block; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px; background:rgba(255,107,26,.16); color:var(--orange)}
+.hero .state .pill.idle{background:rgba(138,138,133,.18); color:var(--concrete)}
+.hero .state .pill.live{background:rgba(255,212,0,.18); color:var(--yellow)}
+.meters{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:16px}
+.meter .mlabel{font-size:11px; font-weight:700; color:var(--concrete); letter-spacing:.06em}
+.meter .mval{font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.2}
+.meter .mbar{height:6px; border-radius:999px; background:rgba(242,242,242,.12); margin-top:6px; overflow:hidden}
+.meter .mbar i{display:block; height:100%; width:0%; background:var(--orange); border-radius:999px; transition:width .12s linear}
+.meter:nth-child(2) .mbar i{background:var(--yellow)}
+.meter:nth-child(3) .mbar i{background:var(--white)}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{min-height:44px; padding:10px 16px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--white); font-size:14px; font-weight:700; cursor:pointer; font-family:inherit}
+.chip small{display:block; font-size:11px; font-weight:500; color:var(--concrete)}
+.chip.on{background:var(--orange); border-color:var(--orange); color:#141414}
+.chip.on small{color:rgba(20,20,20,.65)}
+.chip:focus-visible, button:focus-visible{outline:3px solid var(--yellow); outline-offset:2px}
+.subchips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.subchip{min-height:40px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--white); font-size:13px; font-weight:700; cursor:pointer; font-family:inherit}
+.subchip.on{background:var(--yellow); border-color:var(--yellow); color:#141414}
+.cta{width:100%; min-height:56px; border:none; border-radius:999px; background:var(--orange); color:#141414; font-size:17px; font-weight:800; font-family:inherit; cursor:pointer; box-shadow:0 12px 28px rgba(255,107,26,.28); letter-spacing:.01em}
+.cta:disabled{background:#3a3a38; color:#8a8a85; box-shadow:none; cursor:default}
+.cta.ghost{background:transparent; border:1px solid var(--line); color:var(--white); box-shadow:none; font-size:15px}
+.cta:active{transform:translateY(1px)}
+.progress{height:8px; border-radius:999px; background:rgba(242,242,242,.12); overflow:hidden; margin-top:14px}
+.progress i{display:block; height:100%; width:0%; background:var(--yellow)}
+.capnote{margin:10px 0 0; font-size:13px; color:var(--concrete); min-height:20px}
+.capnote b{color:var(--yellow)}
+.pad{margin-top:14px; border:1px dashed rgba(242,242,242,.3); border-radius:var(--radius); min-height:120px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; user-select:none; touch-action:manipulation; background:rgba(242,242,242,.03)}
+.pad .big{font-size:18px; font-weight:800}
+.pad .small{font-size:12px; color:var(--concrete)}
+.pad.live{border-color:var(--yellow); border-style:solid; background:rgba(255,212,0,.06)}
+.pad .tapdot{width:12px; height:12px; border-radius:50%; background:var(--orange); opacity:0; transition:opacity .1s}
+.seqwrap{display:flex; flex-direction:column; align-items:center; gap:8px}
+.ring{width:min(300px,78vw); height:auto; display:block}
+.ring .step{cursor:pointer}
+.ring .step circle{transition:r .12s ease, fill .12s ease}
+.ring .step.playing circle{stroke:var(--yellow); stroke-width:3}
+.center-label{font-size:11px; font-weight:700; letter-spacing:.08em; fill:var(--concrete)}
+.center-bpm{font-size:34px; font-weight:800; fill:var(--white); font-variant-numeric:tabular-nums}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--concrete); justify-content:center}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px}
+.seqtip{font-size:12px; color:var(--concrete); text-align:center; margin:0}
+.controls{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.btn{min-height:48px; border-radius:999px; border:1px solid var(--line); background:var(--panel2); color:var(--white); font-size:14px; font-weight:700; cursor:pointer; font-family:inherit}
+.btn.primary{background:var(--orange); border-color:var(--orange); color:#141414}
+.btn:disabled{opacity:.4; cursor:default}
+.btn.wide{grid-column:span 2}
+.volrow{display:flex; align-items:center; gap:12px; margin-top:14px}
+.volrow label{font-size:12px; font-weight:700; color:var(--concrete); white-space:nowrap}
+.volrow input[type=range]{flex:1; accent-color:var(--orange); height:32px}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.cmp{border:1px solid var(--line); border-radius:16px; padding:14px; background:var(--panel2)}
+.cmp .clabel{font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--concrete)}
+.cmp .cname{font-size:16px; font-weight:800; margin:4px 0 10px}
+.cmp .btn{width:100%}
+.stats{display:flex; gap:10px; margin-top:18px}
+.stat{flex:1; background:var(--panel); border:1px solid var(--line2); border-radius:16px; padding:14px 10px; text-align:center}
+.stat .num{font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1}
+.stat .cap{font-size:11px; color:var(--concrete); font-weight:700; letter-spacing:.05em; margin-top:2px}
+.toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--white); color:#141414; font-weight:700; font-size:14px; padding:12px 20px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease; z-index:50; max-width:88vw; text-align:center; box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+.note{font-size:12px; color:var(--concrete); margin:14px 4px 0; line-height:1.7}
+.note b{color:#cfcfc9}
+footer{margin-top:28px; padding:0 4px; font-size:12px; color:var(--concrete); line-height:1.8}
+footer b{color:#cfcfc9}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important; animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">ZATSU — 雑音</div>
+  <h1>雑音<span class="u">オーケストラ</span></h1>
+  <p class="lede"><b>消せない音なら、鳴らしてしまえ。</b><br>工事音も、生活音も、あなたの手拍子も。拾った雑音を、その場であなたの曲に変える。</p>
+</header>
+
+<section class="hero" aria-label="今の曲の状態">
+  <div class="label">いまの曲のテンポ</div>
+  <div class="bpmrow">
+    <div class="bpm"><span id="bpmNum">···</span><small> BPM</small></div>
+    <div class="state"><span class="pill idle" id="statePill">まだ無音</span></div>
+  </div>
+  <div class="meters">
+    <div class="meter"><div class="mlabel">音量</div><div class="mval" id="mVol">—</div><div class="mbar"><i id="barVol"></i></div></div>
+    <div class="meter"><div class="mlabel">高さ</div><div class="mval" id="mPitch">—</div><div class="mbar"><i id="barPitch"></i></div></div>
+    <div class="meter"><div class="mlabel">リズム</div><div class="mval" id="mRhythm">—</div><div class="mbar"><i id="barRhythm"></i></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="n">1</span>音源を選ぶ</h2>
+  <div class="chips" role="group" aria-label="音源">
+    <button class="chip on" data-src="mic">マイク<small>いま聞こえる音を拾う</small></button>
+    <button class="chip" data-src="demo">デモ雑音<small>合成した工事音など</small></button>
+    <button class="chip" data-src="tap">タップで叩く<small>指先が楽器になる</small></button>
+  </div>
+  <div class="subchips" id="demoKinds" hidden>
+    <button class="subchip on" data-demo="drill">ドリル</button>
+    <button class="subchip" data-demo="steps">足音</button>
+    <button class="subchip" data-demo="fan">換気扇</button>
+  </div>
+  <div style="margin-top:16px">
+    <button class="cta" id="captureBtn">雑音を拾う（3秒）</button>
+    <div class="progress" id="capProgWrap" hidden><i id="capProg"></i></div>
+    <p class="capnote" id="capNote">録音するのは「元の雑音を聴き比べる」ための3秒だけ。サーバーへの送信はありません。</p>
+  </div>
+  <div class="pad" id="tapPad" hidden>
+    <div class="tapdot" id="tapDot"></div>
+    <div class="big">ここを叩く</div>
+    <div class="small">上ほど高い音・強く叩くほど大きな音になります</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span>拾った雑音が、曲になる</h2>
+  <div class="seqwrap">
+    <svg class="ring" id="ring" viewBox="0 0 300 300" role="group" aria-label="16ステップの円形シーケンサー"></svg>
+    <div class="legend">
+      <span><i style="background:var(--orange)"></i>ドラム</span>
+      <span><i style="background:var(--yellow)"></i>ベース</span>
+      <span><i style="background:#f2f2f2"></i>メロディ</span>
+      <span><i style="background:#3a3a38"></i>無音</span>
+    </div>
+    <p class="seqtip">ステップをタップすると楽器が変わります（ドラム→ベース→メロディ→無音）。</p>
+  </div>
+  <div class="controls" style="margin-top:16px">
+    <button class="btn primary" id="playBtn" disabled>曲を演奏する</button>
+    <button class="btn" id="stopBtn" disabled>止める</button>
+    <button class="btn wide" id="compareBtn" disabled>聴き比べる：元の雑音 → 曲</button>
+    <button class="btn wide" id="saveBtn" disabled>演奏を音声で保存する</button>
+  </div>
+  <div class="volrow">
+    <label for="vol">音量</label>
+    <input type="range" id="vol" min="0" max="100" value="80" aria-label="音量">
+    <span id="volVal" style="font-variant-numeric:tabular-nums; font-weight:700">80</span>
+  </div>
+</section>
+
+<section class="card" id="compareCard" hidden>
+  <h2><span class="n">3</span>取り戻した音</h2>
+  <div class="compare">
+    <div class="cmp">
+      <div class="clabel">拾ったままの雑音</div>
+      <div class="cname" id="origName">—</div>
+      <button class="btn" id="playOrigBtn">元の音を聴く</button>
+    </div>
+    <div class="cmp">
+      <div class="clabel">あなたの曲に変えたもの</div>
+      <div class="cname" id="songName">—</div>
+      <button class="btn" id="playSongBtn">曲を聴く</button>
+    </div>
+  </div>
+  <p class="note" id="compareNote"></p>
+</section>
+
+<div class="stats">
+  <div class="stat"><div class="num" id="stToday">0</div><div class="cap">今日の曲</div></div>
+  <div class="stat"><div class="num" id="stStreak">0日</div><div class="cap">連続日数</div></div>
+  <div class="stat"><div class="num" id="stTotal">0</div><div class="cap">累計の曲</div></div>
+</div>
+
+<p class="note"><b>マイクについて：</b>音はこの端末の外に出ません。録音するのは「元の雑音を聴き比べる」ための3秒だけで、サーバーへの送信はありません。マイクを許可しなくても、デモ雑音とタップで全機能が使えます。イヤホン推奨です。</p>
+
+<footer>
+  <b>雑音オーケストラ</b> — テーマ「ざつ」×切り口「雑音」。うるさいほど、曲になる。<br>
+  第14回・1日2回ハッカソン（2026-12-03）
+</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* ============ 雑音オーケストラ ============ */
+const $ = id => document.getElementById(id);
+const PENTA = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99]; // A minor pentatonic A3..G5
+const PARTS = ["drum", "bass", "melody", "off"];
+const PART_COLOR = { drum:"#ff6b1a", bass:"#ffd400", melody:"#f2f2f2", off:"#3a3a38" };
+const PART_JA = { drum:"ドラム", bass:"ベース", melody:"メロディ", off:"無音" };
+const DEMO_JA = { drill:"ドリル", steps:"足音", fan:"換気扇" };
+
+const S = {
+  source: "mic", demo: "drill",
+  phase: "idle", // idle | capturing | ready | playing
+  bpm: 0, events: [], pattern: Array.from({length:16}, () => ({part:"off", note:0, vel:0})),
+  origBlobUrl: null, origName: "",
+  micStream: null, ctx: null, master: null, analyser: null, delaySend: null,
+  rec: null, recChunks: [], songRec: null, songRecChunks: [],
+  timer: null, nextStep: 0, nextTime: 0, loopStart: 0,
+  fluxHist: [], lastOnset: 0, capStart: 0, capTimer: null, raf: 0,
+  demoNodes: [], counted: false,
+};
+
+/* ---------- audio ---------- */
+function ensureCtx(){
+  if (S.ctx) return S.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  S.ctx = new AC();
+  S.master = S.ctx.createGain();
+  S.master.gain.value = +$("vol").value / 100;
+  const dest = S.ctx.createMediaStreamDestination();
+  S.master.connect(S.ctx.destination);
+  S.master.connect(dest);
+  S.songDest = dest;
+  // delay for melody sparkle (single place)
+  S.delay = S.ctx.createDelay(0.5); S.delay.delayTime.value = 0.27;
+  const fb = S.ctx.createGain(); fb.gain.value = 0.28;
+  const wet = S.ctx.createGain(); wet.gain.value = 0.3;
+  S.delay.connect(fb); fb.connect(S.delay); S.delay.connect(wet); wet.connect(S.master);
+  S.analyser = S.ctx.createAnalyser();
+  S.analyser.fftSize = 2048;
+  S.analyser.smoothingTimeConstant = 0.4;
+  return S.ctx;
+}
+function noiseBuffer(sec){
+  const ctx = ensureCtx();
+  const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+let _noiseBuf = null;
+function getNoiseBuf(){ if (!_noiseBuf) _noiseBuf = noiseBuffer(2); return _noiseBuf; }
+
+/* ---------- demo noise synth ---------- */
+function stopDemo(){
+  S.demoNodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch(e){} try { n.disconnect(); } catch(e){} });
+  S.demoNodes = [];
+}
+function startDemo(kind){
+  ensureCtx(); stopDemo();
+  const ctx = S.ctx, out = ctx.createGain(); out.gain.value = 0.5;
+  out.connect(S.master); out.connect(S.analyser);
+  const nodes = [out];
+  if (kind === "drill"){
+    const saw = ctx.createOscillator(); saw.type = "sawtooth"; saw.frequency.value = 170;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 7;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 60;
+    lfo.connect(lfoG); lfoG.connect(saw.frequency);
+    const g = ctx.createGain(); g.gain.value = 0.35;
+    const nz = ctx.createBufferSource(); nz.buffer = getNoiseBuf(); nz.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 1.2;
+    const ng = ctx.createGain(); ng.gain.value = 0.5;
+    saw.connect(g); g.connect(out); nz.connect(bp); bp.connect(ng); ng.connect(out);
+    saw.start(); lfo.start(); nz.start();
+    nodes.push(saw, lfo, nz);
+  } else if (kind === "steps"){
+    // 4 thumps over 3s, scheduled from now
+    for (let i = 0; i < 4; i++){
+      const t = ctx.currentTime + 0.25 + i * 0.72;
+      const osc = ctx.createOscillator(); osc.type = "sine";
+      osc.frequency.setValueAtTime(120, t); osc.frequency.exponentialRampToValueAtTime(45, t + 0.14);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      const nz = ctx.createBufferSource(); nz.buffer = getNoiseBuf();
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 500;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.5, t + 0.01); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      osc.connect(g); g.connect(out); nz.connect(lp); lp.connect(ng); ng.connect(out);
+      osc.start(t); osc.stop(t + 0.25); nz.start(t); nz.stop(t + 0.2);
+      nodes.push(osc, nz);
+    }
+  } else { // fan
+    const nz = ctx.createBufferSource(); nz.buffer = getNoiseBuf(); nz.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 320; bp.Q.value = 0.8;
+    const hum = ctx.createOscillator(); hum.type = "sine"; hum.frequency.value = 120;
+    const wob = ctx.createOscillator(); wob.frequency.value = 0.6;
+    const wobG = ctx.createGain(); wobG.gain.value = 40;
+    wob.connect(wobG); wobG.connect(bp.frequency);
+    const g = ctx.createGain(); g.gain.value = 0.55;
+    const hg = ctx.createGain(); hg.gain.value = 0.12;
+    nz.connect(bp); bp.connect(g); g.connect(out); hum.connect(hg); hg.connect(out);
+    nz.start(); hum.start(); wob.start();
+    nodes.push(nz, hum, wob);
+  }
+  S.demoNodes = nodes;
+  return out;
+}
+
+/* ---------- analysis ---------- */
+function analyseFrame(){
+  const an = S.analyser;
+  const td = new Uint8Array(an.fftSize);
+  const fd = new Uint8Array(an.frequencyBinCount);
+  an.getByteTimeDomainData(td);
+  an.getByteFrequencyData(fd);
+  let sum = 0;
+  for (let i = 0; i < td.length; i++){ const v = (td[i] - 128) / 128; sum += v * v; }
+  const rms = Math.sqrt(sum / td.length);
+  let wsum = 0, fsum = 0;
+  for (let i = 0; i < fd.length; i++){ wsum += fd[i] * i; fsum += fd[i]; }
+  const centroidBin = fsum > 0 ? wsum / fsum : 0;
+  const centroidHz = centroidBin * (S.ctx.sampleRate / 2) / fd.length;
+  // band energies: low <300Hz, mid 300-1500, high >1500
+  const nyq = S.ctx.sampleRate / 2, binHz = nyq / fd.length;
+  let lo = 0, mid = 0, hi = 0;
+  for (let i = 0; i < fd.length; i++){
+    const f = i * binHz;
+    if (f < 300) lo += fd[i]; else if (f < 1500) mid += fd[i]; else hi += fd[i];
+  }
+  const total = lo + mid + hi || 1;
+  const band = lo >= mid && lo >= hi ? "low" : (mid >= hi ? "mid" : "high");
+  // spectral flux (sum of positive diffs vs previous frame)
+  let flux = 0;
+  if (analyseFrame.prev){
+    for (let i = 0; i < fd.length; i++){ const d = fd[i] - analyseFrame.prev[i]; if (d > 0) flux += d; }
+  }
+  analyseFrame.prev = fd;
+  return { rms, centroidHz, band, flux, lo: lo/total, mid: mid/total, hi: hi/total };
+}
+function median(a){ if (!a.length) return 0; const s = [...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
+
+/* ---------- capture ---------- */
+function setPhase(p){
+  S.phase = p;
+  const pill = $("statePill");
+  const map = { idle:["まだ無音","idle"], capturing:["拾っています…","live"], ready:["曲ができました",""], playing:["演奏中","live"] };
+  pill.textContent = map[p][0];
+  pill.className = "pill " + map[p][1];
+}
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+}
+function esc(s){ return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+async function startCapture(){
+  ensureCtx();
+  if (S.ctx.state === "suspended") await S.ctx.resume();
+  if (S.phase === "capturing") return;
+  stopPlayback();
+  S.events = []; S.fluxHist = []; S.lastOnset = 0; analyseFrame.prev = null;
+  S.counted = false;
+  $("compareCard").hidden = true;
+  $("captureBtn").disabled = true;
+  $("capProgWrap").hidden = false;
+  $("capProg").style.width = "0%";
+  setPhase("capturing");
+  $("capNote").innerHTML = "拾っています… <b>音を出してください</b>（手を叩く・ドアを閉める・声を出す）。";
+  $("tapPad").classList.add("live");
+  // start input
+  let recStream = null;
+  try {
+    if (S.source === "mic"){
+      S.micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
+      });
+      const src = S.ctx.createMediaStreamSource(S.micStream);
+      src.connect(S.analyser);
+      S.micSrc = src;
+      recStream = S.micStream;
+      S.origName = "マイクで拾った音";
+    } else if (S.source === "demo"){
+      const out = startDemo(S.demo);
+      const dest = S.ctx.createMediaStreamDestination();
+      out.connect(dest);
+      recStream = dest.stream;
+      S.origName = "デモ雑音・" + DEMO_JA[S.demo];
+    } else {
+      S.origName = "タップで叩いた音";
+    }
+  } catch(e){
+    toast("マイクが使えませんでした。デモ雑音かタップでどうぞ。");
+    $("captureBtn").disabled = false;
+    $("capProgWrap").hidden = true;
+    setPhase("idle");
+    $("capNote").textContent = "マイクの許可が得られませんでした。デモ雑音かタップを選んでください。";
+    return;
+  }
+  // record original for compare (mic/demo only)
+  S.origBlobUrl = null;
+  if (recStream && window.MediaRecorder){
+    try {
+      S.rec = new MediaRecorder(recStream);
+      S.recChunks = [];
+      S.rec.ondataavailable = e => { if (e.data.size) S.recChunks.push(e.data); };
+      S.rec.onstop = () => {
+        if (S.recChunks.length){
+          const blob = new Blob(S.recChunks, { type: S.rec.mimeType || "audio/webm" });
+          S.origBlobUrl = URL.createObjectURL(blob);
+        }
+      };
+      S.rec.start();
+    } catch(e){ S.rec = null; }
+  }
+  S.capStart = performance.now();
+  const DURATION = 3000;
+  const tick = () => {
+    const elapsed = performance.now() - S.capStart;
+    $("capProg").style.width = Math.min(100, elapsed / DURATION * 100) + "%";
+    if (S.source !== "tap"){
+      const a = analyseFrame();
+      // meters
+      $("mVol").textContent = Math.round(a.rms * 100) + "";
+      $("barVol").style.width = Math.min(100, a.rms * 220) + "%";
+      $("mPitch").textContent = a.centroidHz > 40 ? Math.round(a.centroidHz) + "Hz" : "—";
+      $("barPitch").style.width = Math.min(100, Math.log10(Math.max(a.centroidHz, 40) / 40) / Math.log10(100)) + "%";
+      $("mRhythm").textContent = S.events.length + "発";
+      $("barRhythm").style.width = Math.min(100, S.events.length * 12) + "%";
+      // onset detection
+      S.fluxHist.push(a.flux);
+      if (S.fluxHist.length > 40) S.fluxHist.shift();
+      const med = median(S.fluxHist);
+      const now = performance.now();
+      if (a.flux > med * 1.5 && a.flux > 60 && a.rms > 0.03 && now - S.lastOnset > 90){
+        S.lastOnset = now;
+        addEvent((now - S.capStart) / 1000, Math.min(1, a.rms * 2.2 + 0.25), a.centroidHz, a.band);
+      }
+    }
+    if (elapsed < DURATION){
+      S.capTimer = requestAnimationFrame(tick);
+    } else {
+      finishCapture();
+    }
+  };
+  S.capTimer = requestAnimationFrame(tick);
+}
+function addEvent(t, vel, centroidHz, band){
+  S.events.push({ t, vel, centroidHz, band });
+  flashDot();
+}
+function flashDot(){
+  const d = $("tapDot");
+  d.style.opacity = "1";
+  setTimeout(() => d.style.opacity = "0", 120);
+}
+function centroidToNote(hz){
+  const lo = Math.log(100), hi = Math.log(4000);
+  const x = Math.max(0, Math.min(1, (Math.log(Math.max(hz, 100)) - lo) / (hi - lo)));
+  return PENTA[Math.min(PENTA.length - 1, Math.round(x * (PENTA.length - 1)))];
+}
+function buildPattern(){
+  const evs = S.events;
+  let bpm = 100;
+  if (evs.length >= 3){
+    const gaps = [];
+    for (let i = 1; i < evs.length; i++) gaps.push(evs[i].t - evs[i-1].t);
+    const med = median(gaps);
+    // 0.05s = 16分音符の連打でも拾える下限、1.5s = 40BPM相当の上限。範囲外はノイズとみなして既定値。
+    if (med > 0.05 && med < 1.5) bpm = Math.round(Math.max(60, Math.min(160, 60 / med)));
+  }
+  S.bpm = bpm;
+  const stepDur = 60 / bpm / 4;
+  const pat = Array.from({length:16}, () => ({part:"off", note:0, vel:0}));
+  const t0 = evs.length ? evs[0].t : 0;
+  evs.forEach(ev => {
+    const step = Math.round((ev.t - t0) / stepDur) % 16;
+    const part = ev.band === "low" ? "drum" : ev.band === "mid" ? "bass" : "melody";
+    const cur = pat[step];
+    if (cur.part === "off" || ev.vel > cur.vel){
+      pat[step] = { part, note: centroidToNote(ev.centroidHz), vel: ev.vel };
+    }
+  });
+  // too quiet: gentle fallback so the song is never empty
+  const filled = pat.filter(p => p.part !== "off").length;
+  if (filled < 2){
+    const seed = [0, 4, 8, 12];
+    seed.forEach((s, i) => { pat[s] = { part: i % 2 ? "bass" : "drum", note: PENTA[2 + i], vel: 0.6 }; });
+    pat[14] = { part: "melody", note: PENTA[7], vel: 0.7 };
+    S.quietFallback = true;
+  } else {
+    S.quietFallback = false;
+  }
+  S.pattern = pat;
+  renderRing();
+  return { bpm, filled };
+}
+function finishCapture(){
+  cancelAnimationFrame(S.capTimer);
+  if (S.rec && S.rec.state !== "inactive") { try { S.rec.stop(); } catch(e){} }
+  stopDemo();
+  if (S.micStream){ S.micStream.getTracks().forEach(t => t.stop()); S.micStream = null; if (S.micSrc) S.micSrc.disconnect(); }
+  $("tapPad").classList.remove("live");
+  const { bpm, filled } = buildPattern();
+  $("bpmNum").textContent = bpm;
+  $("mRhythm").textContent = S.events.length + "発";
+  $("barRhythm").style.width = Math.min(100, S.events.length * 12) + "%";
+  setPhase("ready");
+  $("captureBtn").disabled = false;
+  $("capProgWrap").hidden = true;
+  const srcName = S.source === "mic" ? "マイク" : S.source === "demo" ? "デモ雑音・" + DEMO_JA[S.demo] : "タップ";
+  $("capNote").innerHTML = S.quietFallback
+    ? "静かだったので、そっと音を足しました。もう一度、<b>大きな音</b>で拾ってみてください。"
+    : "<b>" + esc(srcName) + "</b>から " + S.events.length + "発の音を拾い、" + bpm + " BPM の曲にしました。下の円を回して聴いてみてください。";
+  renderRing();
+  $("playBtn").disabled = false;
+  $("compareBtn").disabled = false;
+  $("saveBtn").disabled = false;
+  $("compareCard").hidden = false;
+  $("origName").textContent = S.origName;
+  $("songName").textContent = bpm + " BPM の曲";
+  $("compareNote").textContent = S.origBlobUrl
+    ? "左が拾ったままの音、右がそれを曲に変えたものです。同じ素材なのに、聞こえ方が変わります。"
+    : "タップで叩いた音には元の録音がありません。曲のほうをお聴きください。";
+  $("playOrigBtn").disabled = !S.origBlobUrl;
+  countSong();
+  startPlayback();
+}
+function countSong(){
+  if (S.counted) return;
+  S.counted = true;
+  try {
+    const key = "zatsuon-orchestra-v1";
+    const today = new Date().toISOString().slice(0, 10);
+    const data = JSON.parse(localStorage.getItem(key) || "{}");
+    data.total = (data.total || 0) + 1;
+    data.byDate = data.byDate || {};
+    data.byDate[today] = (data.byDate[today] || 0) + 1;
+    // streak
+    let streak = 1;
+    if (data.lastDate){
+      const prev = new Date(data.lastDate + "T00:00:00");
+      const cur = new Date(today + "T00:00:00");
+      const diff = Math.round((cur - prev) / 86400000);
+      if (diff === 1) streak = (data.streak || 1) + 1;
+      else if (diff === 0) streak = data.streak || 1;
+    }
+    data.streak = streak; data.lastDate = today;
+    localStorage.setItem(key, JSON.stringify(data));
+    renderStats(data);
+  } catch(e){}
+}
+function renderStats(data){
+  try {
+    data = data || JSON.parse(localStorage.getItem("zatsuon-orchestra-v1") || "{}");
+    const today = new Date().toISOString().slice(0, 10);
+    $("stToday").textContent = (data.byDate && data.byDate[today]) || 0;
+    $("stStreak").textContent = (data.streak || 0) + "日";
+    $("stTotal").textContent = data.total || 0;
+  } catch(e){}
+}
+
+/* ---------- ring sequencer ---------- */
+function renderRing(){
+  const svg = $("ring");
+  const cx = 150, cy = 150, R = 118, rDot = 15;
+  let html = "";
+  html += '<circle cx="150" cy="150" r="118" fill="none" stroke="rgba(242,242,242,.12)" stroke-width="2"/>';
+  html += '<circle cx="150" cy="150" r="86" fill="none" stroke="rgba(242,242,242,.07)" stroke-width="1"/>';
+  html += '<text x="150" y="143" text-anchor="middle" class="center-label">TEMPO</text>';
+  html += '<text x="150" y="172" text-anchor="middle" class="center-bpm" id="ringBpm">' + (S.bpm || "···") + '</text>';
+  for (let i = 0; i < 16; i++){
+    const ang = (i / 16) * Math.PI * 2 - Math.PI / 2;
+    const x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang);
+    const p = S.pattern[i];
+    const col = PART_COLOR[p.part];
+    const r = p.part === "off" ? 7 : 13;
+    html += '<g class="step" data-step="' + i + '" tabindex="0" role="button" aria-label="ステップ' + (i+1) + '・' + PART_JA[p.part] + '">'
+      + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r + 8) + '" fill="transparent"/>'
+      + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + col + '"/>'
+      + '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="800" fill="' + (p.part === "off" ? "#8a8a85" : "#141414") + '">' + (i + 1) + '</text>'
+      + '</g>';
+  }
+  svg.innerHTML = html;
+  svg.querySelectorAll(".step").forEach(g => {
+    g.addEventListener("click", () => cyclePart(+g.dataset.step));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); cyclePart(+g.dataset.step); } });
+  });
+}
+function cyclePart(step){
+  const p = S.pattern[step];
+  const idx = (PARTS.indexOf(p.part) + 1) % PARTS.length;
+  const np = PARTS[idx];
+  if (np !== "off" && p.note === 0) p.note = PENTA[4];
+  p.part = np;
+  if (np === "off") p.vel = 0; else if (p.vel === 0) p.vel = 0.7;
+  renderRing();
+  highlightStep(S.nextStep);
+  if (S.phase === "playing" || S.phase === "ready"){
+    // preview the changed step immediately
+    ensureCtx();
+    playNote(p, S.ctx.currentTime + 0.02);
+  }
+}
+function highlightStep(step){
+  document.querySelectorAll("#ring .step").forEach(g => {
+    g.classList.toggle("playing", +g.dataset.step === step);
+  });
+}
+
+/* ---------- instruments & scheduler ---------- */
+function playNote(p, t){
+  if (!p || p.part === "off") return;
+  const ctx = S.ctx, v = Math.max(0.15, Math.min(1, p.vel || 0.7));
+  if (p.part === "drum"){
+    const o = ctx.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(S.master);
+    o.start(t); o.stop(t + 0.2);
+    const nz = ctx.createBufferSource(); nz.buffer = getNoiseBuf();
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 5000;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.25 * v, t + 0.005); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    nz.connect(hp); hp.connect(ng); ng.connect(S.master);
+    nz.start(t); nz.stop(t + 0.08);
+  } else if (p.part === "bass"){
+    const o = ctx.createOscillator(); o.type = "triangle";
+    o.frequency.value = (p.note || 220) / 2;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(lp); lp.connect(g); g.connect(S.master);
+    o.start(t); o.stop(t + 0.32);
+  } else if (p.part === "melody"){
+    const o = ctx.createOscillator(); o.type = "sine";
+    o.frequency.value = p.note || 440;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    o.connect(g); g.connect(S.master); g.connect(S.delay);
+    o.start(t); o.stop(t + 0.45);
+  }
+}
+function startPlayback(){
+  ensureCtx();
+  if (S.ctx.state === "suspended") S.ctx.resume();
+  if (S.phase === "playing") return;
+  if (!S.pattern.some(p => p.part !== "off")) { toast("まだ曲がありません。まず雑音を拾ってください。"); return; }
+  setPhase("playing");
+  S.nextStep = 0;
+  S.nextTime = S.ctx.currentTime + 0.06;
+  S.loopStart = S.nextTime;
+  $("playBtn").disabled = true;
+  $("stopBtn").disabled = false;
+  const stepDur = 60 / S.bpm / 4;
+  S.timer = setInterval(() => {
+    while (S.nextTime < S.ctx.currentTime + 0.12){
+      playNote(S.pattern[S.nextStep], S.nextTime);
+      S.nextStep = (S.nextStep + 1) % 16;
+      S.nextTime += stepDur;
+    }
+    // highlight from audio clock
+    const el = S.ctx.currentTime - S.loopStart;
+    const step = el < 0 ? 0 : Math.floor(el / stepDur) % 16;
+    highlightStep(step);
+  }, 25);
+}
+function stopPlayback(){
+  if (S.timer){ clearInterval(S.timer); S.timer = null; }
+  if (S.phase === "playing") setPhase("ready");
+  $("playBtn").disabled = !S.pattern.some(p => p.part !== "off");
+  $("stopBtn").disabled = true;
+  highlightStep(-1);
+}
+
+/* ---------- compare & save ---------- */
+let origAudio = null;
+function playOriginal(){
+  if (!S.origBlobUrl){ toast("元の録音がありません。マイクかデモ雑音で拾ってください。"); return; }
+  if (origAudio) origAudio.pause();
+  origAudio = new Audio(S.origBlobUrl);
+  origAudio.play();
+  toast("拾ったままの雑音を再生しています。");
+}
+function playSongOnce(){
+  if (!S.pattern.some(p => p.part !== "off")) return;
+  stopPlayback();
+  startPlayback();
+  toast("曲を演奏しています。");
+}
+async function comparePlay(){
+  if (!S.pattern.some(p => p.part !== "off")) return;
+  stopPlayback();
+  if (S.origBlobUrl){
+    playOriginal();
+    await new Promise(r => setTimeout(r, 3200));
+  }
+  startPlayback();
+}
+function saveSong(){
+  ensureCtx();
+  if (!S.songRec || S.songRec.state === "recording"){
+    if (S.songRec && S.songRec.state === "recording") return;
+  }
+  if (!S.pattern.some(p => p.part !== "off")) return;
+  try {
+    S.songRec = new MediaRecorder(S.songDest.stream);
+    S.songRecChunks = [];
+    S.songRec.ondataavailable = e => { if (e.data.size) S.songRecChunks.push(e.data); };
+    S.songRec.onstop = () => {
+      const blob = new Blob(S.songRecChunks, { type: S.songRec.mimeType || "audio/webm" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "zatsuon-orchestra-" + S.bpm + "bpm.webm";
+      a.click();
+      toast("演奏を保存しました。");
+    };
+    S.songRec.start();
+    stopPlayback(); startPlayback();
+    const barMs = 60000 / S.bpm * 4;
+    setTimeout(() => {
+      if (S.songRec && S.songRec.state === "recording") S.songRec.stop();
+      stopPlayback();
+    }, barMs + 300);
+    toast("1小節を録音しています…");
+  } catch(e){
+    toast("このブラウザでは音声保存ができません。");
+  }
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll(".chip[data-src]").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".chip[data-src]").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    S.source = b.dataset.src;
+    $("demoKinds").hidden = S.source !== "demo";
+    $("tapPad").hidden = S.source !== "tap";
+    $("capNote").textContent = S.source === "mic"
+      ? "録音するのは「元の雑音を聴き比べる」ための3秒だけ。サーバーへの送信はありません。"
+      : S.source === "demo" ? "合成した雑音を流して拾います。マイクは使いません。"
+      : "「雑音を拾う」を押してから、このパッドを叩いてください。";
+  });
+});
+document.querySelectorAll(".subchip[data-demo]").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".subchip[data-demo]").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    S.demo = b.dataset.demo;
+  });
+});
+$("captureBtn").addEventListener("click", startCapture);
+$("playBtn").addEventListener("click", startPlayback);
+$("stopBtn").addEventListener("click", stopPlayback);
+$("compareBtn").addEventListener("click", comparePlay);
+$("playOrigBtn").addEventListener("click", playOriginal);
+$("playSongBtn").addEventListener("click", playSongOnce);
+$("saveBtn").addEventListener("click", saveSong);
+$("vol").addEventListener("input", e => {
+  $("volVal").textContent = e.target.value;
+  if (S.master) S.master.gain.value = e.target.value / 100;
+});
+$("tapPad").addEventListener("pointerdown", e => {
+  if (S.phase !== "capturing" || S.source !== "tap") return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const yRatio = 1 - (e.clientY - rect.top) / rect.height; // top = high
+  const hz = 150 * Math.pow(2, yRatio * 3.5);
+  const now = performance.now();
+  addEvent((now - S.capStart) / 1000, 0.85, hz, hz < 500 ? "low" : hz < 1600 ? "mid" : "high");
+  $("mVol").textContent = "85";
+  $("barVol").style.width = "85%";
+  $("mPitch").textContent = Math.round(hz) + "Hz";
+  $("barPitch").style.width = Math.min(100, yRatio * 100) + "%";
+  $("mRhythm").textContent = S.events.length + "発";
+  $("barRhythm").style.width = Math.min(100, S.events.length * 12) + "%";
+});
+// first-visit demo: one tap starts the whole loop
+const demoCta = document.createElement("button");
+demoCta.className = "cta ghost";
+demoCta.style.marginTop = "10px";
+demoCta.textContent = "まずはデモを聴く（ドリルの音が曲になる）";
+demoCta.addEventListener("click", async () => {
+  document.querySelector('[data-src="demo"]').click();
+  document.querySelector('[data-demo="drill"]').click();
+  await startCapture();
+});
+$("captureBtn").after(demoCta);
+
+renderRing();
+renderStats();
+
+/* test hooks (not part of UI) */
+window.__orch = {
+  S, buildPattern, centroidToNote, median,
+  injectEvents(evs){ S.events = evs; return buildPattern(); },
+  setPattern(p){ S.pattern = p; renderRing(); },
+};
+</script>
+</body>
+</html>
