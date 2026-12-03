@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雑巾占い — モヤモヤは、拭いて、絞って、手放す。</title>
+<style>
+  :root{
+    --paper:#F5F0E6; --paper2:#EFE7D8; --ink:#3A3A3A; --ink-soft:#5C564A;
+    --rag:#8A9A8B; --water:#6B7C8D; --ochre:#D4A373; --ochre-deep:#B07F45;
+    --line:rgba(58,58,58,.16); --card:#FFFDF7;
+    --shadow:0 18px 40px rgba(58,58,58,.14), 0 3px 8px rgba(58,58,58,.08);
+    --r:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    font-size:15px; line-height:1.7; min-height:100vh;
+  }
+  body::before{ /* 和紙の微細なノイズ（質感はここ1か所だけ） */
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0;
+    background-image:radial-gradient(rgba(58,58,58,.05) 1px, transparent 1px);
+    background-size:7px 7px;
+  }
+  .wrap{position:relative; z-index:1; max-width:720px; margin:0 auto; padding:20px 16px 64px}
+  header{padding:8px 4px 4px}
+  .kicker{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--water); margin:0 0 6px}
+  h1{font-size:30px; line-height:1.25; font-weight:800; letter-spacing:-.02em; margin:0}
+  h1 .u{border-bottom:3px solid var(--ochre); padding-bottom:1px}
+  .sub{color:var(--ink-soft); font-size:14px; margin:10px 0 0}
+  .hero{
+    margin-top:18px; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--r); box-shadow:var(--shadow); padding:20px 22px;
+    display:flex; align-items:center; gap:18px;
+  }
+  .hero .label{font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--ink-soft)}
+  .hero .num{font-size:38px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1.1}
+  .hero .num small{font-size:13px; font-weight:700; color:var(--ink-soft); letter-spacing:0}
+  .hero .sep{width:1px; align-self:stretch; background:var(--line)}
+  .hero .note{font-size:12px; color:var(--ink-soft); margin-left:auto; text-align:right; max-width:180px}
+  section.card{
+    margin-top:16px; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--r); box-shadow:var(--shadow); padding:22px;
+  }
+  .step-tag{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.1em;
+    color:#fff; background:var(--water); border-radius:999px; padding:4px 12px; margin-bottom:10px}
+  .step-tag.done{background:var(--rag)}
+  h2{font-size:20px; font-weight:800; letter-spacing:-.01em; margin:0 0 4px}
+  .hint{font-size:13px; color:var(--ink-soft); margin:0 0 14px}
+  .moyamoya{display:flex; flex-direction:column; gap:10px}
+  .moyamoya input{
+    width:100%; min-height:48px; font-size:16px; padding:10px 14px;
+    border:2px solid var(--line); border-radius:14px; background:#fff; color:var(--ink);
+    font-family:inherit; outline:none;
+  }
+  .moyamoya input:focus{border-color:var(--water)}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .chip{
+    min-height:36px; padding:6px 14px; border-radius:999px; border:1.5px solid var(--line);
+    background:#fff; color:var(--ink); font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;
+  }
+  .chip:active{transform:scale(.97)}
+  .chip.used{opacity:.35; pointer-events:none}
+  .btnrow{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+  button{font-family:inherit; cursor:pointer}
+  .btn{
+    min-height:48px; padding:12px 22px; border-radius:999px; border:none;
+    font-size:15px; font-weight:800; color:#FFFDF7; background:var(--ink);
+    box-shadow:0 10px 22px rgba(58,58,58,.22);
+  }
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.4; box-shadow:none; cursor:not-allowed}
+  .btn.ghost{background:#fff; color:var(--ink); border:2px solid var(--line); box-shadow:none}
+  .btn.ochre{background:var(--ochre-deep); box-shadow:0 10px 22px rgba(176,127,69,.35)}
+  .btn.small{min-height:44px; padding:9px 18px; font-size:14px}
+  /* 拭く画面 */
+  .window-wrap{position:relative; border-radius:16px; overflow:hidden; border:2px solid var(--line); background:#E9E2D2}
+  .window-wrap canvas{display:block; width:100%; height:auto; touch-action:none}
+  #dirtCanvas{position:absolute; inset:0; width:100%; height:100%}
+  .wipe-meter{display:flex; align-items:flex-end; gap:14px; margin-top:14px}
+  .wipe-meter .label{font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--ink-soft)}
+  .wipe-meter .num{font-size:44px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.03em}
+  .wipe-meter .bar{flex:1; height:8px; border-radius:999px; background:var(--paper2); overflow:hidden; align-self:center}
+  .wipe-meter .bar i{display:block; height:100%; width:0%; background:var(--rag); border-radius:999px; transition:width .2s ease}
+  .ragbox{display:flex; gap:14px; align-items:center; margin-top:16px; background:var(--paper2);
+    border-radius:16px; padding:14px 16px}
+  .ragbox svg{flex:none}
+  .ragbox .t{font-size:13px; font-weight:700}
+  .ragbox .d{font-size:12px; color:var(--ink-soft); line-height:1.6}
+  .stains{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+  .stain{font-size:12px; font-weight:700; background:rgba(58,58,58,.08); border-radius:999px; padding:3px 10px}
+  /* 絞る画面 */
+  .squeeze-stage{display:flex; flex-direction:column; align-items:center; padding:8px 0 4px}
+  .rag-big{position:relative; width:220px; height:150px; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none}
+  .rag-big svg{width:100%; height:100%}
+  .ring{position:absolute; inset:-14px; pointer-events:none}
+  .ring circle{fill:none; stroke-width:6}
+  .ring .bg{stroke:rgba(58,58,58,.12)}
+  .ring .fg{stroke:var(--water); stroke-linecap:round; transform:rotate(-90deg); transform-origin:center}
+  .bowl{margin-top:10px; text-align:center}
+  .bowl .juice{width:180px; height:26px; border-radius:0 0 90px 90px; border:2px solid var(--line);
+    border-top:none; margin:0 auto; position:relative; overflow:hidden; background:#fff}
+  .bowl .juice i{position:absolute; left:0; bottom:0; width:100%; height:0%; display:block; transition:height .5s ease}
+  .bowl .cap{font-size:12px; color:var(--ink-soft); margin-top:6px}
+  .squeeze-hint{font-size:13px; color:var(--ink-soft); text-align:center; margin-top:12px}
+  /* 占い結果 */
+  .fortune{text-align:center; padding:6px 0 2px}
+  .juice-dot{width:64px; height:64px; border-radius:50%; margin:6px auto 10px;
+    border:3px solid #fff; box-shadow:0 8px 20px rgba(58,58,58,.25)}
+  .fortune .grade{font-size:34px; font-weight:800; letter-spacing:-.02em}
+  .fortune .colorname{font-size:13px; font-weight:700; color:var(--ink-soft)}
+  .fortune .word{font-size:17px; font-weight:700; margin-top:12px; line-height:1.6}
+  .fortune .lucky{font-size:13px; color:var(--ink-soft); margin-top:8px}
+  .closing{font-size:15px; font-weight:800; margin-top:16px; color:var(--water)}
+  .result-note{font-size:12px; color:var(--ink-soft); text-align:center; margin-top:10px}
+  footer{margin-top:28px; text-align:center; font-size:12px; color:var(--ink-soft)}
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#FFFDF7; font-size:13px; font-weight:700;
+    padding:10px 18px; border-radius:999px; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; z-index:10; max-width:90vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  [hidden]{display:none !important}
+  @media (max-width:480px){
+    h1{font-size:26px}
+    .hero .num{font-size:32px}
+    .hero .note{display:none}
+    section.card{padding:18px}
+    .wipe-meter .num{font-size:36px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">1日2回ハッカソン ・ 第15回 ・ テーマ「ざつ」</p>
+    <h1>雑巾占い<span class="u">— モヤモヤは、<br>拭いて、絞って、手放す。</span></h1>
+    <p class="sub">今日の汚れは、今日のうちに。拭いたぶんだけ、心が染み出す。</p>
+  </header>
+
+  <div class="hero" aria-label="今日の記録">
+    <div><div class="label">今日 絞った回数</div><div class="num"><span id="statToday">0</span><small> 回</small></div></div>
+    <div class="sep"></div>
+    <div><div class="label">連続日数</div><div class="num"><span id="statStreak">0</span><small> 日</small></div></div>
+    <div class="sep"></div>
+    <div><div class="label">累計</div><div class="num"><span id="statTotal">0</span><small> 回</small></div></div>
+    <p class="note">夜、寝る前の3分。雑巾で今日を拭き取る儀式です。</p>
+  </div>
+
+  <!-- ステップ1: 書く -->
+  <section class="card" id="stepWrite">
+    <span class="step-tag">ステップ 1 / 4</span>
+    <h2>今日のモヤモヤを、3つまで</h2>
+    <p class="hint">書かなくても始められます。書いた言葉は汚れの下に隠れて、拭くと浮かび上がります。</p>
+    <div class="moyamoya">
+      <input id="mw0" type="text" maxlength="20" placeholder="モヤモヤ 1（例：締切が近い）" autocomplete="off">
+      <input id="mw1" type="text" maxlength="20" placeholder="モヤモヤ 2（任意）" autocomplete="off">
+      <input id="mw2" type="text" maxlength="20" placeholder="モヤモヤ 3（任意）" autocomplete="off">
+    </div>
+    <div class="chips" id="presetChips" aria-label="よくあるモヤモヤ"></div>
+    <div class="btnrow">
+      <button class="btn ochre" id="toWipeBtn">拭き始める</button>
+      <button class="btn ghost" id="fillDemoBtn">おまかせで入れる</button>
+    </div>
+  </section>
+
+  <!-- ステップ2: 拭く -->
+  <section class="card" id="stepWipe" hidden>
+    <span class="step-tag">ステップ 2 / 4</span>
+    <h2>窓を拭く</h2>
+    <p class="hint">指やマウスでドラッグして、汚れを拭き取ってください。拭いた跡からモヤモヤの言葉が浮かび、雑巾に染み移ります。</p>
+    <div class="window-wrap">
+      <canvas id="baseCanvas" width="720" height="420"></canvas>
+      <canvas id="dirtCanvas" width="720" height="420"></canvas>
+    </div>
+    <div class="wipe-meter">
+      <div><div class="label">拭いた面積</div><div class="num"><span id="wipePct">0</span>%</div></div>
+      <div class="bar"><i id="wipeBar"></i></div>
+    </div>
+    <div class="ragbox">
+      <svg id="ragMini" width="72" height="52" viewBox="0 0 72 52" aria-hidden="true">
+        <path id="ragMiniPath" d="M6 10 Q20 2 36 8 T66 10 L64 42 Q48 50 34 44 T8 42 Z" fill="#8A9A8B" stroke="#3A3A3A" stroke-width="2"/>
+        <path d="M14 18 Q30 14 50 18 M16 30 Q34 26 52 30" stroke="rgba(255,255,255,.55)" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="t">雑巾の汚れ <span id="ragPct">0</span>%</div>
+        <div class="d" id="ragNote">まだ真っ白。拭くほど、今日のモヤモヤを吸い込んでいきます。</div>
+        <div class="stains" id="stains"></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn ochre" id="toSqueezeBtn" disabled>絞るへ進む（90%以上）</button>
+      <button class="btn ghost small" id="autoWipeBtn">おまかせで拭く</button>
+      <button class="btn ghost small" id="backToWriteBtn">書き直す</button>
+    </div>
+  </section>
+
+  <!-- ステップ3: 絞る -->
+  <section class="card" id="stepSqueeze" hidden>
+    <span class="step-tag">ステップ 3 / 4</span>
+    <h2>雑巾を絞る</h2>
+    <p class="hint">雑巾を長押しして、ギュッと絞ってください。途中で指を離すと、絞りかけで止まります。</p>
+    <div class="squeeze-stage">
+      <div class="rag-big" id="ragBig" role="button" tabindex="0" aria-label="長押しで雑巾を絞る">
+        <svg viewBox="0 0 220 150" aria-hidden="true">
+          <path id="ragBigPath" d="M18 28 Q60 8 110 20 T202 28 L196 122 Q140 142 104 130 T24 122 Z" fill="#8A9A8B" stroke="#3A3A3A" stroke-width="3"/>
+          <path d="M40 52 Q90 40 160 52 M44 92 Q100 80 168 92" stroke="rgba(255,255,255,.5)" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <g id="ragDrops" fill="#6B7C8D"></g>
+        </svg>
+        <svg class="ring" viewBox="0 0 248 178" aria-hidden="true">
+          <circle class="bg" cx="124" cy="89" r="82"/>
+          <circle class="fg" id="squeezeRing" cx="124" cy="89" r="82" stroke-dasharray="515" stroke-dashoffset="515"/>
+        </svg>
+      </div>
+      <div class="bowl">
+        <div class="juice"><i id="juiceFill"></i></div>
+        <div class="cap" id="juiceCap">器はまだ空っぽです</div>
+      </div>
+      <p class="squeeze-hint" id="squeezeHint">長押し：絞り中…（1.2秒）</p>
+    </div>
+    <div class="btnrow" style="justify-content:center">
+      <button class="btn ghost small" id="backToWipeBtn">もう少し拭く</button>
+    </div>
+  </section>
+
+  <!-- ステップ4: 占う -->
+  <section class="card" id="stepFortune" hidden>
+    <span class="step-tag done">ステップ 4 / 4 ・ 占い</span>
+    <div class="fortune">
+      <div class="juice-dot" id="juiceDot"></div>
+      <div class="colorname" id="juiceName"></div>
+      <div class="grade" id="fortuneGrade"></div>
+      <p class="word" id="fortuneWord"></p>
+      <p class="lucky" id="fortuneLucky"></p>
+      <p class="closing">今日はここまで。</p>
+    </div>
+    <div class="btnrow" style="justify-content:center">
+      <button class="btn ochre" id="savePngBtn">結果カードを保存する</button>
+      <button class="btn ghost" id="againBtn">もう一度拭く</button>
+    </div>
+    <p class="result-note" id="resultNote"></p>
+  </section>
+
+  <footer>雑巾占い — 拭いたモヤモヤは、どこにも送られません。すべてこの画面の中だけの話です。</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* 雑巾占い — 拭く→絞る→占う */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+function lerpColor(c1, c2, t){
+  const p = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+  const a = p(c1), b = p(c2);
+  return `rgb(${Math.round(lerp(a[0],b[0],t))},${Math.round(lerp(a[1],b[1],t))},${Math.round(lerp(a[2],b[2],t))})`;
+}
+function todayKey(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function yesterdayKey(){ const d = new Date(); d.setDate(d.getDate()-1); return todayKey(d); }
+
+/* ---------- 絞り汁の色と占い（純粋ロジック：テスト対象） ---------- */
+const JUICE = [
+  { name:"琥珀のしぼり汁", color:"#C8842B", luck:0.7,
+    words:["がんばりすぎた今日は、よく絞れた証拠。あとは湯船にまかせて。","疲れは今日のぶんだけ。明日は軽い足取りで。","無理をしたぶん、明日はひとつだけ手を抜いていい。"],
+    lucky:["温かいお茶","湯船","早めの就寝"] },
+  { name:"藍のしぼり汁", color:"#3E5C76", luck:0.4,
+    words:["静かに沈んだ気持ちは、夜がそっと乾かしてくれる。","悲しみは薄めて流すもの。今夜は無理に明るくしなくていい。","藍色の夜は、考えるのにちょうどいい。"],
+    lucky:["月明かり","静かな音楽","手紙の下書き"] },
+  { name:"朱のしぼり汁", color:"#B3402A", luck:0.3,
+    words:["イライラは絞り出した。あとは水に流すだけ。","怒りの色は濃いほど、絞った甲斐がある。","今日の火種はここで消えた。明日は別の火を。"],
+    lucky:["冷たい水","深呼吸3回","散歩"] },
+  { name:"緑のしぼり汁", color:"#6B8F71", luck:0.5,
+    words:["もやもやは、芽が出る前の種かもしれない。","停滞の色も、絞れば肥料になる。","答えが出ない日は、育てている途中。"],
+    lucky:["観葉植物","緑茶","朝の光"] },
+  { name:"金のしぼり汁", color:"#D9A441", luck:1.0,
+    words:["よく拭いた。今日はもう、金色に光っている。","すっきりした心は、明日の追い風になる。","手放せた分だけ、明日は軽い。"],
+    lucky:["新しいノート","朝日","好きな曲"] },
+];
+const AMOUNTS = [
+  { label:"少ない", note:"ぽた、ぽた。少しだけ出た。" },
+  { label:"普通", note:"しっかり出た。ちょうどいい量。" },
+  { label:"たっぷり", note:"ドバッと出た。よく絞れた証拠。" },
+];
+const GRADES = ["末吉","吉","小吉","中吉","大吉"];
+const EMO_KEYS = [
+  { keys:["疲","つか","眠","だる","しんど"], idx:0 },
+  { keys:["悲","さみ","つら","不安","こわ","怖"], idx:1 },
+  { keys:["イライラ","怒","むかつ","腹立","いら"], idx:2 },
+  { keys:["もや","なんとなく","重い","停滞","迷","モヤ"], idx:3 },
+  { keys:["すっきり","楽し","うれし","嬉","できた","がんばった","頑張った"], idx:4 },
+];
+function emotionHue(words){
+  const s = [0,0,0,0,0];
+  (words||[]).forEach(w => {
+    EMO_KEYS.forEach(e => { if (e.keys.some(k => w.includes(k))) s[e.idx] += 1; });
+  });
+  return s;
+}
+function computeJuice(opts){
+  const wiped = clamp(opts.wiped||0, 0, 1);
+  const words = opts.words || [];
+  const rand = opts.rand || Math.random;
+  // 拭いた量40%：拭き切るほど金・琥珀寄り、拭き残しが多いと緑寄り
+  const base = [0,0,0,0,0];
+  if (wiped >= 0.97){ base[4]=0.9; base[0]=0.3; }
+  else if (wiped >= 0.9){ base[0]=0.6; base[4]=0.5; base[3]=0.3; }
+  else { base[3]=0.6; base[0]=0.4; base[1]=0.2; }
+  const wScore = emotionHue(words);
+  const wSum = wScore.reduce((a,b)=>a+b,0);
+  const rScore = [0,0,0,0,0]; rScore[Math.floor(rand()*5)] = 1;
+  const total = [0,0,0,0,0].map((_,i) =>
+    0.4*base[i] + 0.3*(wSum? wScore[i]/wSum : 0.2) + 0.3*rScore[i]);
+  let ci = 0; total.forEach((v,i)=>{ if (v > total[ci]) ci = i; });
+  return { colorIdx: ci, juice: JUICE[ci] };
+}
+function amountTier(wiped, hold){
+  const s = clamp(wiped,0,1)*0.7 + clamp(hold,0,1)*0.3;
+  return s < 0.5 ? 0 : (s < 0.8 ? 1 : 2);
+}
+function fortuneFor(colorIdx, amountIdx, rand){
+  rand = rand || Math.random;
+  const score = JUICE[colorIdx].luck + amountIdx*0.5 + rand()*0.5;
+  const gi = score >= 1.6 ? 4 : score >= 1.2 ? 3 : score >= 0.9 ? 2 : score >= 0.6 ? 1 : 0;
+  const j = JUICE[colorIdx];
+  return {
+    grade: GRADES[gi],
+    word: j.words[Math.floor(rand()*j.words.length)],
+    lucky: j.lucky[Math.floor(rand()*j.lucky.length)],
+    colorName: j.name, color: j.color,
+    amount: AMOUNTS[amountIdx],
+  };
+}
+
+/* ---------- 状態・記録 ---------- */
+const LS_KEY = "zoukin-uranai-v1";
+const S = {
+  words: [], wiped: 0, hold: 0, demo: false, soaked: [false,false,false],
+  squeezed: false, juice: null, fortune: null, muted: false,
+};
+function loadStats(){
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || { lastDate:"", today:0, streak:0, total:0 }; }
+  catch(e){ return { lastDate:"", today:0, streak:0, total:0 }; }
+}
+function saveStats(st){ try { localStorage.setItem(LS_KEY, JSON.stringify(st)); } catch(e){} }
+function refreshStatsUI(){
+  const st = loadStats();
+  const today = st.lastDate === todayKey() ? st.today : 0;
+  $("statToday").textContent = today;
+  $("statStreak").textContent = st.streak;
+  $("statTotal").textContent = st.total;
+}
+function recordSqueeze(){
+  if (S.demo) return; // デモは統計を汚さない（第6回）
+  const st = loadStats();
+  const tk = todayKey();
+  if (st.lastDate !== tk){
+    st.streak = (st.lastDate === yesterdayKey()) ? st.streak + 1 : 1;
+    st.today = 0; st.lastDate = tk;
+  }
+  st.today += 1; st.total += 1;
+  saveStats(st); refreshStatsUI();
+}
+
+/* ---------- 音（小さく・全音に同じ音量設定） ---------- */
+let AC = null;
+function beep(freq, dur, type, vol){
+  if (S.muted) return;
+  try {
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.08, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + dur);
+  } catch(e){}
+}
+
+/* ---------- トースト ---------- */
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ---------- ステップ切替 ---------- */
+function showStep(id){
+  ["stepWrite","stepWipe","stepSqueeze","stepFortune"].forEach(s => { $(s).hidden = (s !== id); });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- ステップ1: 書く ---------- */
+const PRESETS = ["疲れた","イライラ","眠い","締切が近い","なんとなく重い"];
+function buildChips(){
+  const box = $("presetChips"); box.innerHTML = "";
+  PRESETS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = p;
+    b.addEventListener("click", () => {
+      const inputs = [$("mw0"),$("mw1"),$("mw2")];
+      const empty = inputs.find(i => !i.value.trim());
+      if (empty){ empty.value = p; b.classList.add("used"); beep(520, .08, "sine", .05); }
+      else toast("モヤモヤは3つまで。空きを作ってからどうぞ。");
+    });
+    box.appendChild(b);
+  });
+}
+function readWords(){
+  return [$("mw0").value.trim(), $("mw1").value.trim(), $("mw2").value.trim()].filter(Boolean);
+}
+$("fillDemoBtn").addEventListener("click", () => {
+  // デモは入力を上書きしない（第13回）：空欄にだけ入れる
+  const samples = ["締切が近い","なんとなく重い","眠い"];
+  const inputs = [$("mw0"),$("mw1"),$("mw2")];
+  let filled = 0;
+  inputs.forEach((inp,i) => { if (!inp.value.trim()){ inp.value = samples[i]; filled++; } });
+  toast(filled ? "空欄にモヤモヤを入れました。" : "すでに入力があるので、そのまま使います。");
+});
+$("toWipeBtn").addEventListener("click", () => {
+  S.words = readWords();
+  if (S.words.length === 0) S.words = ["今日のモヤモヤ"];
+  S.soaked = [false,false,false];
+  S.wiped = 0; S.demo = false; S.cleanShown = false;
+  buildDirt(); drawBase();
+  updateWipeUI();
+  showStep("stepWipe");
+  toast(S.words.length > 1 ? "モヤモヤを窓の下に隠しました。拭いてみてください。" : "モヤモヤを窓の下に隠しました。拭いてみてください。");
+});
+</script>
+<script>
+"use strict";
+/* ---------- ステップ2: 拭く（Canvas 2層） ---------- */
+const baseC = $("baseCanvas"), dirtC = $("dirtCanvas");
+const bctx = baseC.getContext("2d"), dctx = dirtC.getContext("2d");
+const W = 720, H = 420;
+const WORD_POS = [ {x:150,y:150}, {x:420,y:110}, {x:300,y:300} ];
+let wiping = false, lastPt = null, sampleTimer = null;
+
+function drawBase(){
+  bctx.clearRect(0,0,W,H);
+  bctx.fillStyle = "#EFE7D8"; bctx.fillRect(0,0,W,H);
+  // 淡い窓枠
+  bctx.strokeStyle = "rgba(58,58,58,.18)"; bctx.lineWidth = 10;
+  bctx.strokeRect(14,14,W-28,H-28);
+  bctx.beginPath(); bctx.moveTo(W/2,14); bctx.lineTo(W/2,H-14); bctx.stroke();
+  // 言葉（まだ吸い込まれていないものだけ）
+  bctx.textAlign = "center"; bctx.textBaseline = "middle";
+  S.words.forEach((w,i) => {
+    if (S.soaked[i]) return;
+    const p = WORD_POS[i % WORD_POS.length];
+    bctx.font = "800 30px 'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif";
+    bctx.fillStyle = "rgba(58,58,58,.55)";
+    bctx.fillText(w, p.x, p.y);
+    bctx.font = "700 13px 'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif";
+    bctx.fillStyle = "rgba(107,124,141,.8)";
+    bctx.fillText("— 今日のモヤモヤ —", p.x, p.y + 34);
+  });
+  if (S.words.length === 0) return;
+  bctx.font = "700 13px 'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif";
+  bctx.fillStyle = "rgba(58,58,58,.4)"; bctx.textAlign = "left";
+  bctx.fillText("拭くと、言葉が浮かび上がります", 28, H-28);
+  // 拭き切ったら、達成の表示を重ねる
+  if (S.wiped >= 0.9){
+    bctx.textAlign = "center"; bctx.textBaseline = "middle";
+    bctx.font = "800 34px 'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif";
+    bctx.fillStyle = "rgba(107,124,141,.9)";
+    bctx.fillText("窓がきれいになりました", W/2, H/2 - 8);
+    bctx.font = "700 15px 'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif";
+    bctx.fillStyle = "rgba(58,58,58,.55)";
+    bctx.fillText("モヤモヤは全部、雑巾の中です", W/2, H/2 + 30);
+  }
+}
+function mulberry32(seed){
+  return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function buildDirt(){
+  dctx.clearRect(0,0,W,H);
+  dctx.globalCompositeOperation = "source-over";
+  const rnd = mulberry32(20261203);
+  // まだらな汚れ
+  for (let i=0;i<90;i++){
+    const x = rnd()*W, y = rnd()*H, r = 24 + rnd()*70;
+    const g = dctx.createRadialGradient(x,y,0,x,y,r);
+    const a = 0.25 + rnd()*0.45;
+    const tone = rnd() > 0.5 ? "90,82,70" : "70,70,66";
+    g.addColorStop(0, `rgba(${tone},${a})`);
+    g.addColorStop(1, `rgba(${tone},0)`);
+    dctx.fillStyle = g;
+    dctx.beginPath(); dctx.arc(x,y,r,0,Math.PI*2); dctx.fill();
+  }
+  // 細かい斑点
+  for (let i=0;i<500;i++){
+    dctx.fillStyle = `rgba(60,55,45,${0.12 + rnd()*0.25})`;
+    dctx.beginPath(); dctx.arc(rnd()*W, rnd()*H, 1 + rnd()*3, 0, Math.PI*2); dctx.fill();
+  }
+  // 全体を薄く覆う
+  dctx.fillStyle = "rgba(120,110,95,.34)"; dctx.fillRect(0,0,W,H);
+}
+function canvasPoint(e){
+  const r = dirtC.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+}
+function wipeAt(p){
+  dctx.globalCompositeOperation = "destination-out";
+  dctx.beginPath(); dctx.arc(p.x, p.y, 34, 0, Math.PI*2); dctx.fill();
+  if (lastPt){
+    // 線でつなぐ（飛び飛びにならない）
+    const dx = p.x - lastPt.x, dy = p.y - lastPt.y, d = Math.hypot(dx,dy);
+    const steps = Math.ceil(d / 16);
+    for (let i=1;i<=steps;i++){
+      dctx.beginPath();
+      dctx.arc(lastPt.x + dx*i/steps, lastPt.y + dy*i/steps, 34, 0, Math.PI*2);
+      dctx.fill();
+    }
+  }
+  lastPt = p;
+}
+function sampleWiped(){
+  // 24x14 グリッドで透明ピクセルを数える（毎フレームではなく間引き）
+  const img = dctx.getImageData(0,0,W,H).data;
+  let clear = 0, total = 0;
+  for (let gy=0; gy<14; gy++) for (let gx=0; gx<24; gx++){
+    const x = Math.floor((gx+0.5)*W/24), y = Math.floor((gy+0.5)*H/14);
+    const a = img[(y*W + x)*4 + 3];
+    total++; if (a < 128) clear++;
+  }
+  S.wiped = clear / total;
+  checkSoaked();
+  updateWipeUI();
+}
+function checkSoaked(){
+  // 言葉の位置の汚れが落ちたら、雑巾に染み移る
+  S.words.forEach((w,i) => {
+    if (S.soaked[i]) return;
+    const p = WORD_POS[i % WORD_POS.length];
+    const a = dctx.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data[3];
+    if (a < 128){
+      S.soaked[i] = true;
+      drawBase();
+      const chip = document.createElement("span");
+      chip.className = "stain"; chip.textContent = "「" + w + "」を吸い込んだ";
+      $("stains").appendChild(chip);
+      beep(440, .12, "sine", .06);
+      toast("「" + w + "」が雑巾に染み込みました。");
+    }
+  });
+}
+function ragColor(t){ return lerpColor("#F5F0E6", "#4A4A44", t); }
+function updateWipeUI(){
+  const pct = Math.round(S.wiped * 100);
+  $("wipePct").textContent = pct;
+  $("wipeBar").style.width = pct + "%";
+  $("ragPct").textContent = pct;
+  $("ragMiniPath").setAttribute("fill", ragColor(S.wiped));
+  $("ragBigPath").setAttribute("fill", ragColor(S.wiped));
+  const note = $("ragNote");
+  if (pct < 30) note.textContent = "まだ真っ白。拭くほど、今日のモヤモヤを吸い込んでいきます。";
+  else if (pct < 70) note.textContent = "だいぶ汚れてきました。この汚れが、今日のモヤモヤです。";
+  else if (pct < 90) note.textContent = "もうひと息。真っ黒になるほど、絞り汁も濃くなります。";
+  else note.textContent = "真っ黒になりました。絞る準備ができています。";
+  const btn = $("toSqueezeBtn");
+  btn.disabled = pct < 90;
+  btn.textContent = pct >= 90 ? "絞るへ進む" : "絞るへ進む（90%以上）";
+  if (pct >= 90 && !S.cleanShown){ S.cleanShown = true; drawBase(); }
+}
+const wrap = document.querySelector(".window-wrap");
+wrap.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  wiping = true; lastPt = null;
+  wrap.setPointerCapture(e.pointerId);
+  wipeAt(canvasPoint(e));
+  clearInterval(sampleTimer); sampleTimer = setInterval(sampleWiped, 180);
+});
+wrap.addEventListener("pointermove", e => { if (wiping) wipeAt(canvasPoint(e)); });
+function endWipe(){
+  if (!wiping) return;
+  wiping = false; clearInterval(sampleTimer); sampleWiped();
+  if (S.wiped >= 0.9) beep(660, .15, "sine", .06);
+}
+wrap.addEventListener("pointerup", endWipe);
+wrap.addEventListener("pointercancel", endWipe);
+
+$("toSqueezeBtn").addEventListener("click", () => {
+  if (S.wiped < 0.9) return;
+  showStep("stepSqueeze");
+  $("juiceFill").style.height = "0%";
+  $("juiceCap").textContent = "器はまだ空っぽです";
+});
+$("backToWriteBtn").addEventListener("click", () => showStep("stepWrite"));
+$("backToWipeBtn").addEventListener("click", () => showStep("stepWipe"));
+
+/* おまかせで拭く（デモ：統計を汚さない） */
+let autoWipeId = null;
+$("autoWipeBtn").addEventListener("click", () => {
+  if (autoWipeId) return;
+  S.demo = true;
+  toast("おまかせで拭きます。デモの分は記録に残りません。");
+  let t = 0;
+  const step = () => {
+    t += 0.03;
+    const x = W * (0.5 + 0.45 * Math.sin(t * 1.7));
+    const y = H * (0.5 + 0.42 * Math.sin(t * 2.9));
+    wipeAt({x, y});
+    if (t < 14 && S.wiped < 0.97){ autoWipeId = requestAnimationFrame(step); }
+    else { autoWipeId = null; sampleWiped(); toast("拭き終わり。絞るへ進めます。"); }
+    if (Math.floor(t*10) % 5 === 0) sampleWiped();
+  };
+  autoWipeId = requestAnimationFrame(step);
+});
+
+/* ---------- ステップ3: 絞る（長押し） ---------- */
+const RING_LEN = 515;
+let holdStart = null, holdRaf = null, holdDone = false;
+const ragBig = $("ragBig");
+function ringSet(p){
+  $("squeezeRing").style.strokeDashoffset = String(RING_LEN * (1 - clamp(p,0,1)));
+}
+function startHold(e){
+  if (holdDone) return;
+  e.preventDefault();
+  holdStart = performance.now();
+  const tick = () => {
+    const p = (performance.now() - holdStart) / 1200;
+    ringSet(p);
+    $("squeezeHint").textContent = p < 1 ? "絞り中…（" + Math.round(p*100) + "%）" : "絞れた！";
+    if (p >= 1){ finishSqueeze(); return; }
+    holdRaf = requestAnimationFrame(tick);
+  };
+  holdRaf = requestAnimationFrame(tick);
+}
+function cancelHold(){
+  if (holdDone || holdStart === null) return;
+  cancelAnimationFrame(holdRaf); holdStart = null; ringSet(0);
+  $("squeezeHint").textContent = "途中で離してしまいました。もう一度、長押しで絞ってください。";
+}
+function finishSqueeze(){
+  holdDone = true; holdStart = null; cancelAnimationFrame(holdRaf);
+  S.hold = 1; S.squeezed = true;
+  beep(220, .2, "triangle", .08);
+  // 雫のアニメーション
+  const g = $("ragDrops"); g.innerHTML = "";
+  const col = computeJuice({ wiped: S.wiped, words: S.words.filter(w => w !== "今日のモヤモヤ") }).juice.color;
+  for (let i=0;i<6;i++){
+    const c = document.createElementNS("http://www.w3.org/2000/svg","circle");
+    c.setAttribute("cx", 60 + i*20); c.setAttribute("cy", 132);
+    c.setAttribute("r", 5); c.setAttribute("fill", col);
+    const an = document.createElementNS("http://www.w3.org/2000/svg","animate");
+    an.setAttribute("attributeName","cy"); an.setAttribute("from","132"); an.setAttribute("to","168");
+    an.setAttribute("dur","0.5s"); an.setAttribute("begin",(i*0.08)+"s"); an.setAttribute("fill","freeze");
+    c.appendChild(an); g.appendChild(c);
+  }
+  const amt = amountTier(S.wiped, S.hold);
+  const fillH = [22, 55, 88][amt];
+  setTimeout(() => {
+    $("juiceFill").style.background = col;
+    $("juiceFill").style.height = fillH + "%";
+    $("juiceCap").textContent = AMOUNTS[amt].note + " 色は" + computeJuice({wiped:S.wiped, words:S.words.filter(w=>w!=="今日のモヤモヤ")}).juice.name + "。";
+  }, 500);
+  setTimeout(() => showFortune(amt), 1400);
+}
+ragBig.addEventListener("pointerdown", startHold);
+ragBig.addEventListener("pointerup", cancelHold);
+ragBig.addEventListener("pointercancel", cancelHold);
+ragBig.addEventListener("pointerleave", cancelHold);
+ragBig.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) startHold(e); });
+ragBig.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") cancelHold(); });
+
+/* ---------- ステップ4: 占う ---------- */
+function showFortune(amt){
+  const words = S.words.filter(w => w !== "今日のモヤモヤ");
+  const { colorIdx, juice } = computeJuice({ wiped: S.wiped, words });
+  const f = fortuneFor(colorIdx, amt);
+  S.juice = juice; S.fortune = f;
+  $("juiceDot").style.background = juice.color;
+  $("juiceName").textContent = juice.name + " ・ " + AMOUNTS[amt].label;
+  $("fortuneGrade").textContent = f.grade;
+  $("fortuneWord").textContent = f.word;
+  $("fortuneLucky").textContent = "ラッキーアイテム：" + f.lucky;
+  $("resultNote").textContent = "拭いた面積 " + Math.round(S.wiped*100) + "% ・ " +
+    (words.length ? "手放したモヤモヤ：" + words.join("／") : "言葉なしで拭いた、静かな夜") +
+    " ・ " + todayKey();
+  recordSqueeze();
+  showStep("stepFortune");
+  beep(523, .3, "sine", .07); setTimeout(()=>beep(784, .4, "sine", .07), 180);
+}
+$("againBtn").addEventListener("click", () => {
+  holdDone = false; S.squeezed = false; S.hold = 0; ringSet(0);
+  $("stains").innerHTML = "";
+  $("ragDrops").innerHTML = "";
+  showStep("stepWrite");
+});
+
+/* ---------- 結果カード PNG 保存 ---------- */
+$("savePngBtn").addEventListener("click", () => {
+  if (!S.fortune || !S.juice) return;
+  const c = document.createElement("canvas"); c.width = 720; c.height = 900;
+  const x = c.getContext("2d");
+  x.fillStyle = "#F5F0E6"; x.fillRect(0,0,720,900);
+  x.strokeStyle = "rgba(58,58,58,.16)"; x.lineWidth = 4;
+  x.strokeRect(24,24,672,852);
+  x.textAlign = "center";
+  x.fillStyle = "#6B7C8D"; x.font = "700 22px sans-serif";
+  x.fillText("雑巾占い", 360, 90);
+  x.fillStyle = "#3A3A3A"; x.font = "800 30px sans-serif";
+  x.fillText("モヤモヤは、拭いて、絞って、手放す。", 360, 140);
+  x.beginPath(); x.arc(360, 250, 64, 0, Math.PI*2);
+  x.fillStyle = S.juice.color; x.fill();
+  x.lineWidth = 6; x.strokeStyle = "#FFFDF7"; x.stroke();
+  x.fillStyle = "#5C564A"; x.font = "700 24px sans-serif";
+  x.fillText(S.fortune.colorName + " ・ " + S.fortune.amount.label, 360, 360);
+  x.fillStyle = "#3A3A3A"; x.font = "800 84px sans-serif";
+  x.fillText(S.fortune.grade, 360, 470);
+  x.font = "700 30px sans-serif";
+  wrapText(x, S.fortune.word, 360, 540, 600, 44);
+  x.fillStyle = "#5C564A"; x.font = "700 24px sans-serif";
+  x.fillText("ラッキーアイテム：" + S.fortune.lucky, 360, 680);
+  x.fillStyle = "#6B7C8D"; x.font = "800 30px sans-serif";
+  x.fillText("今日はここまで。", 360, 760);
+  x.fillStyle = "#5C564A"; x.font = "700 20px sans-serif";
+  x.fillText(todayKey(), 360, 820);
+  // 非同期の完了後にUIを更新する（第14回の学び）
+  c.toBlob(blob => {
+    if (!blob){ toast("保存できませんでした。もう一度お試しください。"); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "zoukin-uranai-" + todayKey() + ".png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("結果カードを保存しました。");
+  }, "image/png");
+});
+function wrapText(x, text, cx, y, maxW, lh){
+  const words = text.split("");
+  let line = "", yy = y;
+  for (const ch of words){
+    const test = line + ch;
+    if (x.measureText(test).width > maxW && line){ x.fillText(line, cx, yy); line = ch; yy += lh; }
+    else line = test;
+  }
+  x.fillText(line, cx, yy);
+}
+
+/* ---------- 初期化 ---------- */
+buildChips();
+buildDirt();
+drawBase();
+refreshStatsUI();
+updateWipeUI();
+
+/* テスト用に公開 */
+window.__zoukin = {
+  S, computeJuice, fortuneFor, emotionHue, amountTier, JUICE, GRADES,
+  sampleWiped, buildDirt, drawBase, loadStats, todayKey,
+};
+</script>
+</body>
+</html>
