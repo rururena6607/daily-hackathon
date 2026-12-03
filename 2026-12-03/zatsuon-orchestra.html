@@ -74,6 +74,9 @@ h1 .u{color:var(--orange)}
 .ring .step{cursor:pointer}
 .ring .step circle{transition:r .12s ease, fill .12s ease}
 .ring .step.playing circle{stroke:var(--yellow); stroke-width:3}
+.ring .ghost{fill:#f2f2f2; opacity:.45}
+.bpmchoices{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 10px}
+.bpmchoices .blabel{font-size:12px; font-weight:700; color:var(--concrete)}
 .center-label{font-size:11px; font-weight:700; letter-spacing:.08em; fill:var(--concrete)}
 .center-bpm{font-size:34px; font-weight:800; fill:var(--white); font-variant-numeric:tabular-nums}
 .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--concrete); justify-content:center}
@@ -148,13 +151,14 @@ footer b{color:#cfcfc9}
   <div class="pad" id="tapPad" hidden>
     <div class="tapdot" id="tapDot"></div>
     <div class="big">ここを叩く</div>
-    <div class="small">上ほど高い音・強く叩くほど大きな音になります</div>
+    <div class="small">上ほど高い音になります。叩いた瞬間に音が鳴ります</div>
   </div>
 </section>
 
 <section class="card">
   <h2><span class="n">2</span>拾った雑音が、曲になる</h2>
   <div class="seqwrap">
+    <div class="bpmchoices" id="bpmChoices" hidden><span class="blabel">テンポの候補</span></div>
     <svg class="ring" id="ring" viewBox="0 0 300 300" role="group" aria-label="16ステップの円形シーケンサー"></svg>
     <div class="legend">
       <span><i style="background:var(--orange)"></i>ドラム</span>
@@ -162,13 +166,14 @@ footer b{color:#cfcfc9}
       <span><i style="background:#f2f2f2"></i>メロディ</span>
       <span><i style="background:#3a3a38"></i>無音</span>
     </div>
-    <p class="seqtip">ステップをタップすると楽器が変わります（ドラム→ベース→メロディ→無音）。</p>
+    <p class="seqtip">ステップをタップすると楽器が変わります。ダブルタップで音程が上がります。</p>
   </div>
   <div class="controls" style="margin-top:16px">
     <button class="btn primary" id="playBtn" disabled>曲を演奏する</button>
     <button class="btn" id="stopBtn" disabled>止める</button>
     <button class="btn wide" id="compareBtn" disabled>聴き比べる：元の雑音 → 曲</button>
-    <button class="btn wide" id="saveBtn" disabled>演奏を音声で保存する</button>
+    <button class="btn" id="saveBtn" disabled>音声で保存する</button>
+    <button class="btn" id="cardBtn" disabled>曲カードを保存する</button>
   </div>
   <div class="volrow">
     <label for="vol">音量</label>
@@ -227,7 +232,8 @@ const S = {
   rec: null, recChunks: [], songRec: null, songRecChunks: [],
   timer: null, nextStep: 0, nextTime: 0, loopStart: 0,
   fluxHist: [], lastOnset: 0, capStart: 0, capTimer: null, raf: 0,
-  demoNodes: [], counted: false,
+  demoNodes: [], counted: false, ghost: new Set(), saveTimer: null, saveActive: false,
+  compareRun: null,
 };
 
 /* ---------- audio ---------- */
@@ -241,6 +247,9 @@ function ensureCtx(){
   S.master.connect(S.ctx.destination);
   S.master.connect(dest);
   S.songDest = dest;
+  // record bus: pre-master level so the volume slider cannot silence a recording
+  S.recBus = S.ctx.createGain(); S.recBus.gain.value = 0.8;
+  S.recBus.connect(dest);
   // delay for melody sparkle (single place)
   S.delay = S.ctx.createDelay(0.5); S.delay.delayTime.value = 0.27;
   const fb = S.ctx.createGain(); fb.gain.value = 0.28;
@@ -249,6 +258,8 @@ function ensureCtx(){
   S.analyser = S.ctx.createAnalyser();
   S.analyser.fftSize = 2048;
   S.analyser.smoothingTimeConstant = 0.4;
+  // tap the master output too, so the meters move while a song plays
+  S.master.connect(S.analyser);
   return S.ctx;
 }
 function noiseBuffer(sec){
@@ -277,12 +288,17 @@ function startDemo(kind){
     const lfoG = ctx.createGain(); lfoG.gain.value = 60;
     lfo.connect(lfoG); lfoG.connect(saw.frequency);
     const g = ctx.createGain(); g.gain.value = 0.35;
+    // amplitude pulsing (~5.5Hz) so the drill throbs: without it the sound is
+    // too steady for onset detection and the demo falls back to silence filler
+    const pulse = ctx.createOscillator(); pulse.frequency.value = 5.5;
+    const pulseG = ctx.createGain(); pulseG.gain.value = 0.22;
+    pulse.connect(pulseG); pulseG.connect(g.gain);
     const nz = ctx.createBufferSource(); nz.buffer = getNoiseBuf(); nz.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 1.2;
     const ng = ctx.createGain(); ng.gain.value = 0.5;
     saw.connect(g); g.connect(out); nz.connect(bp); bp.connect(ng); ng.connect(out);
-    saw.start(); lfo.start(); nz.start();
-    nodes.push(saw, lfo, nz);
+    saw.start(); lfo.start(); pulse.start(); nz.start();
+    nodes.push(saw, lfo, pulse, nz);
   } else if (kind === "steps"){
     // 4 thumps over 3s, scheduled from now
     for (let i = 0; i < 4; i++){
@@ -311,6 +327,25 @@ function startDemo(kind){
     nz.connect(bp); bp.connect(g); g.connect(out); hum.connect(hg); hg.connect(out);
     nz.start(); hum.start(); wob.start();
     nodes.push(nz, hum, wob);
+    // occasional rattle: a steady fan has almost no onsets, so add soft clunks
+    for (let i = 0; i < 3; i++){
+      const t = ctx.currentTime + 0.4 + i * 0.9;
+      const r = ctx.createBufferSource(); r.buffer = getNoiseBuf();
+      const rbp = ctx.createBiquadFilter(); rbp.type = "bandpass"; rbp.frequency.value = 900; rbp.Q.value = 1;
+      const rg = ctx.createGain();
+      rg.gain.setValueAtTime(0.0001, t); rg.gain.exponentialRampToValueAtTime(0.6, t + 0.01); rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      r.connect(rbp); rbp.connect(rg); rg.connect(out);
+      r.start(t); r.stop(t + 0.15);
+      nodes.push(r);
+      // low thump under each rattle, like a footstep, so the RMS jumps too
+      const th = ctx.createOscillator(); th.type = "sine";
+      th.frequency.setValueAtTime(120, t); th.frequency.exponentialRampToValueAtTime(45, t + 0.14);
+      const tg = ctx.createGain();
+      tg.gain.setValueAtTime(0.0001, t); tg.gain.exponentialRampToValueAtTime(0.7, t + 0.012); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      th.connect(tg); tg.connect(out);
+      th.start(t); th.stop(t + 0.25);
+      nodes.push(th);
+    }
   }
   S.demoNodes = nodes;
   return out;
@@ -326,26 +361,29 @@ function analyseFrame(){
   let sum = 0;
   for (let i = 0; i < td.length; i++){ const v = (td[i] - 128) / 128; sum += v * v; }
   const rms = Math.sqrt(sum / td.length);
-  let wsum = 0, fsum = 0;
-  for (let i = 0; i < fd.length; i++){ wsum += fd[i] * i; fsum += fd[i]; }
-  const centroidBin = fsum > 0 ? wsum / fsum : 0;
-  const centroidHz = centroidBin * (S.ctx.sampleRate / 2) / fd.length;
-  // band energies: low <300Hz, mid 300-1500, high >1500
+  // linear power per bin (byte values are dB-ish; sum without normalising
+  // favours the high band, which has ~960 bins vs ~13 low bins)
   const nyq = S.ctx.sampleRate / 2, binHz = nyq / fd.length;
-  let lo = 0, mid = 0, hi = 0;
+  let pSum = 0, wSum = 0;
+  const bandAcc = { low: {s: 0, n: 0}, mid: {s: 0, n: 0}, high: {s: 0, n: 0} };
   for (let i = 0; i < fd.length; i++){
+    const v = fd[i];
+    const p = v < 25 ? 0 : Math.pow(v / 255, 2); // ignore the noise floor
     const f = i * binHz;
-    if (f < 300) lo += fd[i]; else if (f < 1500) mid += fd[i]; else hi += fd[i];
+    pSum += p; wSum += p * f;
+    const b = f < 300 ? bandAcc.low : f < 1500 ? bandAcc.mid : bandAcc.high;
+    b.s += p; b.n++;
   }
-  const total = lo + mid + hi || 1;
-  const band = lo >= mid && lo >= hi ? "low" : (mid >= hi ? "mid" : "high");
+  const centroidHz = pSum > 0 ? wSum / pSum : 0;
+  const mean = { low: bandAcc.low.s / Math.max(1, bandAcc.low.n), mid: bandAcc.mid.s / Math.max(1, bandAcc.mid.n), high: bandAcc.high.s / Math.max(1, bandAcc.high.n) };
+  const band = mean.low >= mean.mid && mean.low >= mean.high ? "low" : (mean.mid >= mean.high ? "mid" : "high");
   // spectral flux (sum of positive diffs vs previous frame)
   let flux = 0;
   if (analyseFrame.prev){
     for (let i = 0; i < fd.length; i++){ const d = fd[i] - analyseFrame.prev[i]; if (d > 0) flux += d; }
   }
   analyseFrame.prev = fd;
-  return { rms, centroidHz, band, flux, lo: lo/total, mid: mid/total, hi: hi/total };
+  return { rms, centroidHz, band, flux, lo: mean.low, mid: mean.mid, hi: mean.high };
 }
 function median(a){ if (!a.length) return 0; const s = [...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
 
@@ -363,20 +401,38 @@ function toast(msg){
 }
 function esc(s){ return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
+function setSourceChipsDisabled(dis){
+  document.querySelectorAll(".chip[data-src], .subchip[data-demo]").forEach(b => b.disabled = dis);
+  const d = document.querySelector(".cta.ghost");
+  if (d) d.disabled = dis;
+}
+function localToday(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
 async function startCapture(){
   ensureCtx();
   if (S.ctx.state === "suspended") await S.ctx.resume();
   if (S.phase === "capturing") return;
   stopPlayback();
-  S.events = []; S.fluxHist = []; S.lastOnset = 0; analyseFrame.prev = null;
-  S.counted = false;
+  S.events = []; S.fluxHist = []; S.rmsHist = []; S.lastOnset = 0; analyseFrame.prev = null;
+  S.counted = false; S.ghost = new Set();
   $("compareCard").hidden = true;
   $("captureBtn").disabled = true;
+  // no playback / compare / save while capturing, or a second loop survives
+  ["playBtn", "stopBtn", "compareBtn", "saveBtn", "cardBtn"].forEach(id => $(id).disabled = true);
+  setSourceChipsDisabled(true);
   $("capProgWrap").hidden = false;
   $("capProg").style.width = "0%";
   setPhase("capturing");
-  $("capNote").innerHTML = "拾っています… <b>音を出してください</b>（手を叩く・ドアを閉める・声を出す）。";
+  $("capNote").innerHTML = S.source === "mic"
+    ? "拾っています… <b>音を出してください</b>（手を叩く・ドアを閉める・声を出す）。"
+    : S.source === "demo"
+    ? "デモの音が流れています。そのままお待ちください。"
+    : "拾っています… <b>パッドを叩いてください</b>。上ほど高い音です。";
   $("tapPad").classList.add("live");
+  renderRing(); // clear previous pattern; ghost dots appear as onsets arrive
   // start input
   let recStream = null;
   try {
@@ -401,13 +457,16 @@ async function startCapture(){
   } catch(e){
     toast("マイクが使えませんでした。デモ雑音かタップでどうぞ。");
     $("captureBtn").disabled = false;
+    setSourceChipsDisabled(false);
     $("capProgWrap").hidden = true;
-    setPhase("idle");
+    $("tapPad").classList.remove("live");
+    // keep an existing song visible instead of resetting to "まだ無音"
+    setPhase(S.pattern.some(p => p.part !== "off") ? "ready" : "idle");
     $("capNote").textContent = "マイクの許可が得られませんでした。デモ雑音かタップを選んでください。";
     return;
   }
   // record original for compare (mic/demo only)
-  S.origBlobUrl = null;
+  if (S.origBlobUrl){ URL.revokeObjectURL(S.origBlobUrl); S.origBlobUrl = null; }
   if (recStream && window.MediaRecorder){
     try {
       S.rec = new MediaRecorder(recStream);
@@ -418,6 +477,9 @@ async function startCapture(){
           const blob = new Blob(S.recChunks, { type: S.rec.mimeType || "audio/webm" });
           S.origBlobUrl = URL.createObjectURL(blob);
         }
+        // onstop fires asynchronously after rec.stop(); update the UI here,
+        // not in finishCapture (which runs before this callback).
+        updateOrigUI();
       };
       S.rec.start();
     } catch(e){ S.rec = null; }
@@ -433,15 +495,22 @@ async function startCapture(){
       $("mVol").textContent = Math.round(a.rms * 100) + "";
       $("barVol").style.width = Math.min(100, a.rms * 220) + "%";
       $("mPitch").textContent = a.centroidHz > 40 ? Math.round(a.centroidHz) + "Hz" : "—";
-      $("barPitch").style.width = Math.min(100, Math.log10(Math.max(a.centroidHz, 40) / 40) / Math.log10(100)) + "%";
+      $("barPitch").style.width = Math.min(100, Math.log10(Math.max(a.centroidHz, 40) / 40) / Math.log10(100) * 100) + "%";
       $("mRhythm").textContent = S.events.length + "発";
       $("barRhythm").style.width = Math.min(100, S.events.length * 12) + "%";
-      // onset detection
+      // onset detection: spectral flux OR an RMS jump. Flux alone misses
+      // narrow-band bursts over a noisy floor (a steady fan's random bins
+      // keep the flux median high); RMS catches the thump underneath.
       S.fluxHist.push(a.flux);
       if (S.fluxHist.length > 40) S.fluxHist.shift();
+      S.rmsHist.push(a.rms);
+      if (S.rmsHist.length > 40) S.rmsHist.shift();
       const med = median(S.fluxHist);
+      const rmsMed = median(S.rmsHist);
       const now = performance.now();
-      if (a.flux > med * 1.5 && a.flux > 60 && a.rms > 0.03 && now - S.lastOnset > 90){
+      const fluxHit = a.flux > med * 1.5 && a.flux > 60;
+      const rmsHit = a.rms > rmsMed * 1.5 && a.rms > 0.05;
+      if ((fluxHit || rmsHit) && a.rms > 0.03 && now - S.lastOnset > 90){
         S.lastOnset = now;
         addEvent((now - S.capStart) / 1000, Math.min(1, a.rms * 2.2 + 0.25), a.centroidHz, a.band);
       }
@@ -457,6 +526,26 @@ async function startCapture(){
 function addEvent(t, vel, centroidHz, band){
   S.events.push({ t, vel, centroidHz, band });
   flashDot();
+  // ghost dot on the ring right away: provisional step at the default 100 BPM
+  // (16th = 0.15s); it turns into a coloured note when the song is built.
+  const gs = Math.round(t / 0.15) % 16;
+  if (!S.ghost.has(gs)){
+    S.ghost.add(gs);
+    appendGhostDot(gs);
+  }
+}
+function stepPos(i){
+  const ang = (i / 16) * Math.PI * 2 - Math.PI / 2;
+  return { x: 150 + 118 * Math.cos(ang), y: 150 + 118 * Math.sin(ang) };
+}
+function appendGhostDot(step){
+  const svg = $("ring");
+  if (!svg) return;
+  const p = stepPos(step);
+  const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1));
+  c.setAttribute("r", 6); c.setAttribute("class", "ghost");
+  svg.appendChild(c);
 }
 function flashDot(){
   const d = $("tapDot");
@@ -468,17 +557,20 @@ function centroidToNote(hz){
   const x = Math.max(0, Math.min(1, (Math.log(Math.max(hz, 100)) - lo) / (hi - lo)));
   return PENTA[Math.min(PENTA.length - 1, Math.round(x * (PENTA.length - 1)))];
 }
-function buildPattern(){
-  const evs = S.events;
-  let bpm = 100;
-  if (evs.length >= 3){
-    const gaps = [];
-    for (let i = 1; i < evs.length; i++) gaps.push(evs[i].t - evs[i-1].t);
-    const med = median(gaps);
-    // 0.05s = 16分音符の連打でも拾える下限、1.5s = 40BPM相当の上限。範囲外はノイズとみなして既定値。
-    if (med > 0.05 && med < 1.5) bpm = Math.round(Math.max(60, Math.min(160, 60 / med)));
-  }
-  S.bpm = bpm;
+function computeBpm(evs){
+  if (evs.length < 3) return 100;
+  const gaps = [];
+  for (let i = 1; i < evs.length; i++) gaps.push(evs[i].t - evs[i-1].t);
+  const med = median(gaps);
+  // 0.05s = 16分音符の連打でも拾える下限、1.5s = 40BPM相当の上限。範囲外はノイズとみなして既定値。
+  if (!(med > 0.05 && med < 1.5)) return 100;
+  // fold by octaves into 60..160 instead of clamping, so the step grid keeps the feel
+  let bpm = 60 / med;
+  while (bpm > 160) bpm /= 2;
+  while (bpm < 60) bpm *= 2;
+  return Math.round(bpm);
+}
+function quantize(evs, bpm){
   const stepDur = 60 / bpm / 4;
   const pat = Array.from({length:16}, () => ({part:"off", note:0, vel:0}));
   const t0 = evs.length ? evs[0].t : 0;
@@ -490,6 +582,12 @@ function buildPattern(){
       pat[step] = { part, note: centroidToNote(ev.centroidHz), vel: ev.vel };
     }
   });
+  return pat;
+}
+function buildPattern(){
+  const evs = S.events;
+  S.bpm = computeBpm(evs);
+  const pat = quantize(evs, S.bpm);
   // too quiet: gentle fallback so the song is never empty
   const filled = pat.filter(p => p.part !== "off").length;
   if (filled < 2){
@@ -502,7 +600,51 @@ function buildPattern(){
   }
   S.pattern = pat;
   renderRing();
-  return { bpm, filled };
+  renderBpmChoices();
+  return { bpm: S.bpm, filled: pat.filter(p => p.part !== "off").length };
+}
+function bpmCandidates(bpm){
+  const out = [];
+  [bpm / 2, bpm, bpm * 2].forEach(b => {
+    b = Math.round(b);
+    if (b >= 60 && b <= 160 && !out.includes(b)) out.push(b);
+  });
+  return out.sort((a, b) => a - b);
+}
+function renderBpmChoices(){
+  const wrap = $("bpmChoices");
+  const cands = bpmCandidates(S.bpm);
+  if (!cands.length || S.events.length < 3){ wrap.hidden = true; wrap.innerHTML = '<span class="blabel">テンポの候補</span>'; return; }
+  wrap.hidden = false;
+  wrap.innerHTML = '<span class="blabel">テンポの候補</span>';
+  cands.forEach(b => {
+    const btn = document.createElement("button");
+    btn.className = "subchip" + (b === S.bpm ? " on" : "");
+    btn.textContent = b + " BPM";
+    btn.addEventListener("click", () => applyBpm(b));
+    wrap.appendChild(btn);
+  });
+}
+function applyBpm(bpm){
+  S.bpm = bpm;
+  S.pattern = quantize(S.events, bpm);
+  const filled = S.pattern.filter(p => p.part !== "off").length;
+  if (filled < 2){ S.quietFallback = true; buildPattern(); return; }
+  S.quietFallback = false;
+  $("bpmNum").textContent = bpm;
+  renderRing();
+  renderBpmChoices();
+  $("songName").textContent = bpm + " BPM の曲";
+  const wasPlaying = S.phase === "playing";
+  if (wasPlaying){ stopPlayback(); startPlayback(); }
+}
+function updateOrigUI(){
+  $("playOrigBtn").disabled = !S.origBlobUrl;
+  if (S.phase === "ready" || S.phase === "playing"){
+    $("compareNote").textContent = S.origBlobUrl
+      ? "左が拾ったままの音、右がそれを曲に変えたものです。同じ素材なのに、聞こえ方が変わります。"
+      : "タップで叩いた音には元の録音がありません。曲のほうをお聴きください。";
+  }
 }
 function finishCapture(){
   cancelAnimationFrame(S.capTimer);
@@ -510,7 +652,8 @@ function finishCapture(){
   stopDemo();
   if (S.micStream){ S.micStream.getTracks().forEach(t => t.stop()); S.micStream = null; if (S.micSrc) S.micSrc.disconnect(); }
   $("tapPad").classList.remove("live");
-  const { bpm, filled } = buildPattern();
+  setSourceChipsDisabled(false);
+  const { bpm } = buildPattern();
   $("bpmNum").textContent = bpm;
   $("mRhythm").textContent = S.events.length + "発";
   $("barRhythm").style.width = Math.min(100, S.events.length * 12) + "%";
@@ -520,27 +663,24 @@ function finishCapture(){
   const srcName = S.source === "mic" ? "マイク" : S.source === "demo" ? "デモ雑音・" + DEMO_JA[S.demo] : "タップ";
   $("capNote").innerHTML = S.quietFallback
     ? "静かだったので、そっと音を足しました。もう一度、<b>大きな音</b>で拾ってみてください。"
-    : "<b>" + esc(srcName) + "</b>から " + S.events.length + "発の音を拾い、" + bpm + " BPM の曲にしました。下の円を回して聴いてみてください。";
-  renderRing();
+    : "<b>" + esc(srcName) + "</b>から " + S.events.length + "発の音を拾い、" + bpm + " BPM の曲にしました。下の円のステップを聴いてみてください。";
   $("playBtn").disabled = false;
   $("compareBtn").disabled = false;
   $("saveBtn").disabled = false;
+  $("cardBtn").disabled = false;
   $("compareCard").hidden = false;
   $("origName").textContent = S.origName;
   $("songName").textContent = bpm + " BPM の曲";
-  $("compareNote").textContent = S.origBlobUrl
-    ? "左が拾ったままの音、右がそれを曲に変えたものです。同じ素材なのに、聞こえ方が変わります。"
-    : "タップで叩いた音には元の録音がありません。曲のほうをお聴きください。";
-  $("playOrigBtn").disabled = !S.origBlobUrl;
+  updateOrigUI(); // the recorder's onstop will refresh this again once the blob lands
   countSong();
   startPlayback();
 }
 function countSong(){
-  if (S.counted) return;
+  if (S.counted || S.quietFallback) return; // fallback filler is not a song the user made
   S.counted = true;
   try {
     const key = "zatsuon-orchestra-v1";
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localToday();
     const data = JSON.parse(localStorage.getItem(key) || "{}");
     data.total = (data.total || 0) + 1;
     data.byDate = data.byDate || {};
@@ -562,7 +702,7 @@ function countSong(){
 function renderStats(data){
   try {
     data = data || JSON.parse(localStorage.getItem("zatsuon-orchestra-v1") || "{}");
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localToday();
     $("stToday").textContent = (data.byDate && data.byDate[today]) || 0;
     $("stStreak").textContent = (data.streak || 0) + "日";
     $("stTotal").textContent = data.total || 0;
@@ -572,15 +712,14 @@ function renderStats(data){
 /* ---------- ring sequencer ---------- */
 function renderRing(){
   const svg = $("ring");
-  const cx = 150, cy = 150, R = 118, rDot = 15;
+  const cx = 150, cy = 150, R = 118;
   let html = "";
   html += '<circle cx="150" cy="150" r="118" fill="none" stroke="rgba(242,242,242,.12)" stroke-width="2"/>';
   html += '<circle cx="150" cy="150" r="86" fill="none" stroke="rgba(242,242,242,.07)" stroke-width="1"/>';
   html += '<text x="150" y="143" text-anchor="middle" class="center-label">TEMPO</text>';
   html += '<text x="150" y="172" text-anchor="middle" class="center-bpm" id="ringBpm">' + (S.bpm || "···") + '</text>';
   for (let i = 0; i < 16; i++){
-    const ang = (i / 16) * Math.PI * 2 - Math.PI / 2;
-    const x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang);
+    const { x, y } = stepPos(i);
     const p = S.pattern[i];
     const col = PART_COLOR[p.part];
     const r = p.part === "off" ? 7 : 13;
@@ -592,11 +731,23 @@ function renderRing(){
   }
   svg.innerHTML = html;
   svg.querySelectorAll(".step").forEach(g => {
-    g.addEventListener("click", () => cyclePart(+g.dataset.step));
-    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); cyclePart(+g.dataset.step); } });
+    g.addEventListener("click", () => cyclePart(+g.dataset.step, false));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); cyclePart(+g.dataset.step, true); } });
+    g.addEventListener("dblclick", () => raiseNote(+g.dataset.step));
   });
 }
-function cyclePart(step){
+function raiseNote(step){
+  const p = S.pattern[step];
+  if (p.part !== "melody" && p.part !== "bass") return;
+  const idx = PENTA.indexOf(p.note);
+  p.note = PENTA[Math.min(PENTA.length - 1, (idx < 0 ? 4 : idx) + 1)];
+  renderRing();
+  highlightStep(S.phase === "playing" ? S.nextStep : -1);
+  ensureCtx();
+  playNote(p, S.ctx.currentTime + 0.02);
+  toast("ステップ" + (step + 1) + "の音程を上げました。");
+}
+function cyclePart(step, refocus){
   const p = S.pattern[step];
   const idx = (PARTS.indexOf(p.part) + 1) % PARTS.length;
   const np = PARTS[idx];
@@ -604,7 +755,11 @@ function cyclePart(step){
   p.part = np;
   if (np === "off") p.vel = 0; else if (p.vel === 0) p.vel = 0.7;
   renderRing();
-  highlightStep(S.nextStep);
+  highlightStep(S.phase === "playing" ? S.nextStep : -1);
+  if (refocus){
+    const el = document.querySelector('#ring .step[data-step="' + step + '"]');
+    if (el) el.focus();
+  }
   if (S.phase === "playing" || S.phase === "ready"){
     // preview the changed step immediately
     ensureCtx();
@@ -621,41 +776,49 @@ function highlightStep(step){
 function playNote(p, t){
   if (!p || p.part === "off") return;
   const ctx = S.ctx, v = Math.max(0.15, Math.min(1, p.vel || 0.7));
+  const out = g => { g.connect(S.master); if (S.recBus) g.connect(S.recBus); };
   if (p.part === "drum"){
     const o = ctx.createOscillator(); o.type = "sine";
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+    // harder hits drop further: the noise's own energy shapes the drum
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48 + v * 20, t + 0.11);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-    o.connect(g); g.connect(S.master);
+    o.connect(g); out(g);
     o.start(t); o.stop(t + 0.2);
     const nz = ctx.createBufferSource(); nz.buffer = getNoiseBuf();
     const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 5000;
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.25 * v, t + 0.005); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    nz.connect(hp); hp.connect(ng); ng.connect(S.master);
+    nz.connect(hp); hp.connect(ng); out(ng);
     nz.start(t); nz.stop(t + 0.08);
   } else if (p.part === "bass"){
     const o = ctx.createOscillator(); o.type = "triangle";
     o.frequency.value = (p.note || 220) / 2;
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-    o.connect(lp); lp.connect(g); g.connect(S.master);
-    o.start(t); o.stop(t + 0.32);
+    const dur = 0.2 + v * 0.15; // louder hits ring a little longer
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); lp.connect(g); out(g);
+    o.start(t); o.stop(t + dur + 0.05);
   } else if (p.part === "melody"){
-    const o = ctx.createOscillator(); o.type = "sine";
+    // bright noises (high notes) get a brighter triangle pluck; low ones stay soft sine
+    const o = ctx.createOscillator(); o.type = (p.note || 440) >= 587 ? "triangle" : "sine";
     o.frequency.value = p.note || 440;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
-    o.connect(g); g.connect(S.master); g.connect(S.delay);
-    o.start(t); o.stop(t + 0.45);
+    const dur = 0.22 + ((p.note || 440) / 784) * 0.28; // higher notes decay a touch longer
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); out(g); g.connect(S.delay);
+    o.start(t); o.stop(t + dur + 0.05);
   }
 }
 function startPlayback(){
   ensureCtx();
   if (S.ctx.state === "suspended") S.ctx.resume();
+  if (S.phase === "capturing") return; // never start a second loop mid-capture
   if (S.phase === "playing") return;
   if (!S.pattern.some(p => p.part !== "off")) { toast("まだ曲がありません。まず雑音を拾ってください。"); return; }
+  if (!S.bpm || S.bpm <= 0) S.bpm = 100;
+  if (S.timer){ clearInterval(S.timer); S.timer = null; }
   setPhase("playing");
   S.nextStep = 0;
   S.nextTime = S.ctx.currentTime + 0.06;
@@ -664,8 +827,10 @@ function startPlayback(){
   $("stopBtn").disabled = false;
   const stepDur = 60 / S.bpm / 4;
   S.timer = setInterval(() => {
+    // skip notes that fell behind (e.g. tab was in the background) instead of
+    // firing them all at once when the timer thaws
     while (S.nextTime < S.ctx.currentTime + 0.12){
-      playNote(S.pattern[S.nextStep], S.nextTime);
+      if (S.nextTime >= S.ctx.currentTime - 0.03) playNote(S.pattern[S.nextStep], S.nextTime);
       S.nextStep = (S.nextStep + 1) % 16;
       S.nextTime += stepDur;
     }
@@ -673,24 +838,46 @@ function startPlayback(){
     const el = S.ctx.currentTime - S.loopStart;
     const step = el < 0 ? 0 : Math.floor(el / stepDur) % 16;
     highlightStep(step);
+    // live meters from the master tap
+    const a = analyseFrame();
+    $("mVol").textContent = Math.round(a.rms * 100) + "";
+    $("barVol").style.width = Math.min(100, a.rms * 220) + "%";
+    $("mPitch").textContent = a.centroidHz > 40 ? Math.round(a.centroidHz) + "Hz" : "—";
+    $("barPitch").style.width = Math.min(100, Math.log10(Math.max(a.centroidHz, 40) / 40) / Math.log10(100) * 100) + "%";
   }, 25);
 }
 function stopPlayback(){
   if (S.timer){ clearInterval(S.timer); S.timer = null; }
+  if (origAudio){ origAudio.pause(); origAudio = null; }
+  if (S.compareRun){ S.compareRun.cancelled = true; S.compareRun = null; }
+  cancelSave();
   if (S.phase === "playing") setPhase("ready");
   $("playBtn").disabled = !S.pattern.some(p => p.part !== "off");
   $("stopBtn").disabled = true;
   highlightStep(-1);
 }
+function cancelSave(){
+  if (S.saveTimer){ clearTimeout(S.saveTimer); S.saveTimer = null; }
+  if (S.saveActive){
+    S.saveActive = false;
+    if (S.songRec && S.songRec.state === "recording"){ try { S.songRec.stop(); } catch(e){} }
+  }
+}
 
 /* ---------- compare & save ---------- */
 let origAudio = null;
 function playOriginal(){
-  if (!S.origBlobUrl){ toast("元の録音がありません。マイクかデモ雑音で拾ってください。"); return; }
+  if (!S.origBlobUrl){ toast("元の録音がありません。マイクかデモ雑音で拾ってください。"); return Promise.resolve(); }
   if (origAudio) origAudio.pause();
   origAudio = new Audio(S.origBlobUrl);
-  origAudio.play();
+  origAudio.volume = S.master ? S.master.gain.value : 0.8;
+  const p = origAudio.play();
+  if (p && p.catch) p.catch(() => {});
   toast("拾ったままの雑音を再生しています。");
+  return new Promise(res => {
+    origAudio.onended = () => res();
+    origAudio.onerror = () => res();
+  });
 }
 function playSongOnce(){
   if (!S.pattern.some(p => p.part !== "off")) return;
@@ -700,42 +887,91 @@ function playSongOnce(){
 }
 async function comparePlay(){
   if (!S.pattern.some(p => p.part !== "off")) return;
+  if (S.phase === "capturing") return;
   stopPlayback();
+  const run = { cancelled: false };
+  S.compareRun = run;
   if (S.origBlobUrl){
-    playOriginal();
-    await new Promise(r => setTimeout(r, 3200));
+    await playOriginal();
+    if (run.cancelled) return;
+    await new Promise(r => setTimeout(r, 350)); // a breath between noise and song
+    if (run.cancelled) return;
   }
+  S.compareRun = null;
   startPlayback();
 }
 function saveSong(){
   ensureCtx();
-  if (!S.songRec || S.songRec.state === "recording"){
-    if (S.songRec && S.songRec.state === "recording") return;
-  }
+  if (S.saveActive) return;
   if (!S.pattern.some(p => p.part !== "off")) return;
+  stopPlayback(); // before arming the recorder: stopPlayback cancels any save
   try {
     S.songRec = new MediaRecorder(S.songDest.stream);
     S.songRecChunks = [];
     S.songRec.ondataavailable = e => { if (e.data.size) S.songRecChunks.push(e.data); };
     S.songRec.onstop = () => {
-      const blob = new Blob(S.songRecChunks, { type: S.songRec.mimeType || "audio/webm" });
+      if (!S.saveActive) return; // cancelled via stop button
+      S.saveActive = false;
+      const mime = S.songRec.mimeType || "audio/webm";
+      const ext = mime.includes("mp4") ? "mp4" : mime.includes("ogg") ? "ogg" : "webm";
+      const blob = new Blob(S.songRecChunks, { type: mime });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "zatsuon-orchestra-" + S.bpm + "bpm.webm";
+      a.href = url;
+      a.download = "zatsuon-orchestra-" + S.bpm + "bpm." + ext;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
       toast("演奏を保存しました。");
     };
+    S.saveActive = true;
+    startPlayback();
     S.songRec.start();
-    stopPlayback(); startPlayback();
     const barMs = 60000 / S.bpm * 4;
-    setTimeout(() => {
+    S.saveTimer = setTimeout(() => {
+      // stop on a bar line, after the delay tail has rung out
       if (S.songRec && S.songRec.state === "recording") S.songRec.stop();
       stopPlayback();
-    }, barMs + 300);
-    toast("1小節を録音しています…");
+    }, barMs * 2 + 600);
+    toast("2小節を録音しています…");
   } catch(e){
+    S.saveActive = false;
     toast("このブラウザでは音声保存ができません。");
   }
+}
+function saveSongCard(){
+  const c = document.createElement("canvas");
+  c.width = 1200; c.height = 630;
+  const x = c.getContext("2d");
+  x.fillStyle = "#141414"; x.fillRect(0, 0, 1200, 630);
+  x.strokeStyle = "rgba(242,242,242,0.08)"; x.lineWidth = 1;
+  for (let i = 1; i < 6; i++){ x.beginPath(); x.moveTo(0, i * 105); x.lineTo(1200, i * 105); x.stroke(); }
+  const cx = 600, cy = 300, R = 150;
+  x.strokeStyle = "rgba(242,242,242,0.25)"; x.lineWidth = 3;
+  x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+  const colors = { drum: "#ff6b1a", bass: "#ffd400", melody: "#f2f2f2", off: "#3a3a38" };
+  S.pattern.forEach((p, i) => {
+    const pos = stepPos(i);
+    const px = cx + (pos.x - 150) * (R / 118), py = cy + (pos.y - 150) * (R / 118);
+    x.fillStyle = colors[p.part];
+    x.beginPath(); x.arc(px, py, p.part === "off" ? 9 : 17, 0, Math.PI * 2); x.fill();
+    if (p.part !== "off"){
+      x.fillStyle = "#141414"; x.font = "800 15px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(String(i + 1), px, py + 1);
+    }
+  });
+  x.fillStyle = "#8a8a85"; x.font = "700 17px sans-serif"; x.textAlign = "center";
+  x.fillText("T E M P O", cx, cy - 16);
+  x.fillStyle = "#f2f2f2"; x.font = "800 64px sans-serif";
+  x.fillText(String(S.bpm || "—"), cx, cy + 44);
+  x.font = "700 32px sans-serif"; x.fillStyle = "#f2f2f2";
+  x.fillText("雑音オーケストラ", cx, 72);
+  x.fillStyle = "#ff6b1a"; x.font = "800 32px sans-serif";
+  x.fillText("消せない音なら、鳴らしてしまえ。", cx, 606);
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = "zatsuon-orchestra-" + S.bpm + "bpm.png";
+  a.click();
+  toast("曲カードを保存しました。");
 }
 
 /* ---------- wiring ---------- */
@@ -766,23 +1002,40 @@ $("compareBtn").addEventListener("click", comparePlay);
 $("playOrigBtn").addEventListener("click", playOriginal);
 $("playSongBtn").addEventListener("click", playSongOnce);
 $("saveBtn").addEventListener("click", saveSong);
+$("cardBtn").addEventListener("click", saveSongCard);
 $("vol").addEventListener("input", e => {
   $("volVal").textContent = e.target.value;
   if (S.master) S.master.gain.value = e.target.value / 100;
 });
-$("tapPad").addEventListener("pointerdown", e => {
+function tapInject(e){
   if (S.phase !== "capturing" || S.source !== "tap") return;
   const rect = e.currentTarget.getBoundingClientRect();
   const yRatio = 1 - (e.clientY - rect.top) / rect.height; // top = high
+  // split the pad into thirds: bottom = drum, middle = bass, top = melody
+  const band = yRatio < 1 / 3 ? "low" : yRatio < 2 / 3 ? "mid" : "high";
   const hz = 150 * Math.pow(2, yRatio * 3.5);
+  const pressure = (e.pressure && e.pressure > 0) ? e.pressure : 0.7;
+  const vel = 0.4 + 0.6 * Math.min(1, pressure);
   const now = performance.now();
-  addEvent((now - S.capStart) / 1000, 0.85, hz, hz < 500 ? "low" : hz < 1600 ? "mid" : "high");
-  $("mVol").textContent = "85";
-  $("barVol").style.width = "85%";
+  addEvent((now - S.capStart) / 1000, vel, hz, band);
+  // immediate sound: the tap itself is an instrument
+  ensureCtx();
+  playNote({ part: band === "low" ? "drum" : band === "mid" ? "bass" : "melody", note: centroidToNote(hz), vel }, S.ctx.currentTime + 0.01);
+  $("mVol").textContent = Math.round(vel * 100) + "";
+  $("barVol").style.width = Math.round(vel * 100) + "%";
   $("mPitch").textContent = Math.round(hz) + "Hz";
   $("barPitch").style.width = Math.min(100, yRatio * 100) + "%";
   $("mRhythm").textContent = S.events.length + "発";
   $("barRhythm").style.width = Math.min(100, S.events.length * 12) + "%";
+}
+$("tapPad").addEventListener("pointerdown", e => {
+  // first tap starts the capture, so tapping is the whole instrument
+  if ((S.phase === "idle" || S.phase === "ready") && S.source === "tap"){
+    startCapture();
+    setTimeout(() => tapInject(e), 300);
+    return;
+  }
+  tapInject(e);
 });
 // first-visit demo: one tap starts the whole loop
 const demoCta = document.createElement("button");
@@ -801,7 +1054,7 @@ renderStats();
 
 /* test hooks (not part of UI) */
 window.__orch = {
-  S, buildPattern, centroidToNote, median,
+  S, buildPattern, centroidToNote, median, computeBpm, quantize, applyBpm, localToday, addEvent,
   injectEvents(evs){ S.events = evs; return buildPattern(); },
   setPattern(p){ S.pattern = p; renderRing(); },
 };
