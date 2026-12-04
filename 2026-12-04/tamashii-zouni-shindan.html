@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魂の雑煮診断 — あなたの雑煮、どこの子？</title>
+<style>
+:root{
+  --shu:#C8102E; --miso:#F3E6C8; --sumi:#1E1A17; --kin:#C9A24B; --yuzu:#E8C547;
+  --paper:#FBF6EC; --card:#FFFDF8; --ink:#2A241F; --muted:#6B6257;
+  --line:#E4D6B8; --shadow:0 8px 24px rgba(30,26,23,.12);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--miso);
+  color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  font-size:16px; line-height:1.7;
+}
+[hidden]{display:none !important}
+.wrap{max-width:640px;margin:0 auto;padding:20px 20px 96px}
+.serif{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif}
+
+/* ---- header ---- */
+header{text-align:center;padding:28px 0 8px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.28em;color:var(--shu);margin:0 0 10px}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  font-size:34px;line-height:1.35;letter-spacing:.02em;margin:0;font-weight:700}
+h1 .accent{color:var(--shu)}
+.br-m{display:none}
+@media (max-width:520px){
+  h1{font-size:30px}
+  .br-m{display:block}
+}
+.wave{display:block;margin:10px auto 0}
+.lede{font-size:15px;color:var(--muted);margin:14px 0 0}
+.lede b{color:var(--ink)}
+
+/* ---- section titles ---- */
+.sec{margin-top:44px}
+.sec-label{font-size:11px;font-weight:700;letter-spacing:.22em;color:var(--kin);margin:0 0 6px}
+.sec h2{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  font-size:22px;line-height:1.4;margin:0 0 6px}
+.sec p.sub{font-size:14px;color:var(--muted);margin:0 0 16px}
+
+/* ---- steps ---- */
+.steps{display:flex;gap:8px;margin:20px 0 24px}
+.step{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--muted);
+  padding-top:10px;position:relative}
+.step::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;
+  border-radius:999px;background:var(--line)}
+.step.on{color:var(--shu)}
+.step.on::before{background:var(--shu)}
+.step.done{color:var(--kin)}
+.step.done::before{background:var(--kin)}
+
+.q-title{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  font-size:20px;margin:0 0 4px}
+.q-hint{font-size:13px;color:var(--muted);margin:0 0 16px}
+.opts{display:grid;gap:12px}
+.opts.cols2{grid-template-columns:1fr 1fr}
+.opt{
+  display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+  min-height:56px;padding:14px 16px;border-radius:16px;border:2px solid transparent;
+  background:var(--card);box-shadow:var(--shadow);cursor:pointer;
+  font-size:16px;font-weight:700;color:var(--ink);
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.opt small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+.opt:hover{transform:translateY(-2px)}
+.opt:active{transform:translateY(0) scale(.98)}
+.opt[aria-pressed="true"]{border-color:var(--shu);background:#FDF0EC}
+.opt .mark{flex:none;width:26px;height:26px;border-radius:50%;
+  border:2px solid var(--line);display:grid;place-items:center;
+  font-size:14px;color:#fff;background:transparent;transition:background .18s ease,border-color .18s ease}
+.opt[aria-pressed="true"] .mark{background:var(--shu);border-color:var(--shu)}
+.opt .mark::before{content:""}
+.opt[aria-pressed="true"] .mark::before{content:"✓"}
+.opt:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--yuzu);outline-offset:2px}
+
+.navrow{display:flex;gap:12px;margin-top:20px}
+.btn{
+  flex:1;min-height:52px;border-radius:999px;border:none;cursor:pointer;
+  font-size:16px;font-weight:700;padding:14px 20px;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--shu);color:#fff;box-shadow:0 12px 24px rgba(200,16,46,.28)}
+.btn-primary:hover{box-shadow:0 16px 32px rgba(200,16,46,.34)}
+.btn-primary:disabled{background:#C9BFA9;box-shadow:none;cursor:not-allowed}
+.btn-ghost{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.btn-gold{background:var(--kin);color:#fff;box-shadow:0 12px 24px rgba(201,162,75,.3)}
+.btn-small{flex:none;min-height:44px;padding:10px 18px;font-size:14px}
+.linkbtn{background:none;border:none;color:var(--shu);font-weight:700;font-size:14px;
+  cursor:pointer;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+
+/* ---- result hero ---- */
+.hero{
+  background:var(--sumi);color:#F3E6C8;border-radius:20px;padding:28px 24px 24px;
+  box-shadow:0 16px 40px rgba(30,26,23,.28);position:relative;overflow:hidden;
+  border:1px solid rgba(201,162,75,.55);
+}
+.hero::after{content:"";position:absolute;inset:10px;border:1px solid rgba(201,162,75,.35);
+  border-radius:14px;pointer-events:none}
+.hero-label{font-size:11px;font-weight:700;letter-spacing:.28em;color:var(--kin);margin:0}
+.hero-pref{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  font-size:clamp(40px,11vw,56px);line-height:1.15;margin:8px 0 2px;font-weight:700}
+.hero-dish{font-size:17px;font-weight:700;color:#fff;margin:6px 0 0}
+.hero-desc{font-size:14px;color:#D8CDB8;margin:10px 0 0}
+.stamp{
+  position:absolute;top:20px;right:20px;width:58px;height:58px;transform:rotate(8deg);
+  border:3px solid var(--shu);border-radius:8px;display:grid;place-items:center;
+  color:#fff;background:rgba(200,16,46,.92);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  font-size:26px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.35);
+}
+.life{
+  margin:18px 0 0;padding:16px;border-radius:14px;background:rgba(232,197,71,.12);
+  border:1px solid rgba(232,197,71,.4);
+}
+.life .life-label{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--yuzu);margin:0 0 4px}
+.life p{margin:0;font-size:15px;color:#FFF6DC}
+
+/* ---- score breakdown ---- */
+.break{margin-top:20px}
+.break h3{font-size:13px;font-weight:700;letter-spacing:.08em;margin:0 0 12px;color:var(--muted)}
+.score-row{margin-bottom:14px}
+.score-head{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.score-head b{font-size:15px}
+.score-head .pct{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+.bar{height:8px;border-radius:999px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--shu)}
+.score-row.top .bar i{background:var(--kin)}
+.reasons{font-size:12px;color:var(--muted);margin:4px 0 0}
+.reasons b{color:var(--ink)}
+
+/* ---- result actions ---- */
+.actions{display:grid;gap:12px;margin-top:24px}
+.actions .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ---- tour ---- */
+.region{margin-bottom:20px}
+.region h3{font-size:14px;font-weight:700;margin:0 0 10px;color:var(--muted);letter-spacing:.06em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;
+  box-shadow:0 4px 12px rgba(30,26,23,.07);transition:transform .15s ease,border-color .15s ease;
+}
+.chip:hover{transform:translateY(-1px)}
+.chip[aria-pressed="true"]{border-color:var(--shu);background:#FDF0EC;color:var(--shu)}
+.detail{
+  margin-top:16px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);
+  padding:20px;border-top:4px solid var(--shu);
+}
+.detail h3{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;font-size:22px;margin:0 0 2px}
+.detail .dish{font-size:14px;font-weight:700;color:var(--shu);margin:0 0 8px}
+.detail p{font-size:14px;margin:0}
+.detail .life-line{margin-top:10px;font-size:14px;color:var(--muted)}
+.detail .life-line b{color:var(--ink)}
+
+/* ---- diary ---- */
+.diary-form{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:20px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.field select,.field input,.field textarea{
+  width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;padding:10px 12px;font-size:16px;color:var(--ink);font-family:inherit;
+}
+.field textarea{min-height:64px;resize:vertical}
+.diary-list{display:grid;gap:12px;margin-top:16px}
+.diary-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;position:relative}
+.diary-card h4{margin:0 0 2px;font-size:16px}
+.diary-card h4 span{color:var(--shu)}
+.diary-card p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.diary-card .note{color:var(--ink);font-size:14px}
+.diary-del{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;
+  border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer;color:var(--muted)}
+.empty{font-size:14px;color:var(--muted);margin:16px 0 0}
+
+/* ---- footer / toast ---- */
+footer{margin-top:48px;font-size:12px;color:var(--muted);line-height:1.8}
+footer a{color:var(--shu)}
+#toast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);
+  background:var(--sumi);color:#fff;font-size:14px;font-weight:700;
+  padding:12px 20px;border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.3);
+  opacity:0;transition:transform .3s ease,opacity .3s ease;z-index:50;
+  display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);
+}
+#toast.show{transform:translate(-50%,0);opacity:1}
+#toast button{background:none;border:none;color:var(--yuzu);font-weight:700;font-size:14px;cursor:pointer;padding:4px 0}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="eyebrow">ざつ — 雑煮</p>
+  <h1>あなたの故郷、<br><span class="accent">住所と違う</span><span class="br-m"></span>かもしれない。</h1>
+  <svg class="wave" width="120" height="10" viewBox="0 0 120 10" aria-hidden="true">
+    <path d="M2 6 Q 16 1 30 6 T 58 6 T 86 6 T 118 6" fill="none" stroke="#C9A24B" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+  <p class="lede">餅の形で、魂の故郷がわかる。<br>あなたの雑煮、<b>どこの子？</b></p>
+</header>
+
+<main>
+<!-- ============ 診断 ============ -->
+<section class="sec" id="quizSec" aria-label="診断">
+  <div class="steps" id="steps" aria-hidden="true">
+    <div class="step on" data-step="1">1 餅</div>
+    <div class="step" data-step="2">2 汁</div>
+    <div class="step" data-step="3">3 具材</div>
+  </div>
+
+  <div id="step1" class="qstep">
+    <p class="q-title serif">Q1. あなたの餅は、どんな形？</p>
+    <p class="q-hint">お正月に食べる雑煮の餅を思い出して選んでください。</p>
+    <div class="opts" id="mochiOpts" role="group" aria-label="餅の形"></div>
+    <div class="navrow">
+      <button class="btn btn-ghost" type="button" id="randomBtn">おまかせ診断</button>
+      <button class="btn btn-primary" type="button" id="toStep2" disabled>次へ</button>
+    </div>
+  </div>
+
+  <div id="step2" class="qstep" hidden>
+    <p class="q-title serif">Q2. 汁は、どんな味？</p>
+    <p class="q-hint">汁の味つけで選んでください。</p>
+    <div class="opts" id="soupOpts" role="group" aria-label="汁の味"></div>
+    <div class="navrow">
+      <button class="btn btn-ghost" type="button" id="backTo1">もどる</button>
+      <button class="btn btn-primary" type="button" id="toStep3" disabled>次へ</button>
+    </div>
+  </div>
+
+  <div id="step3" class="qstep" hidden>
+    <p class="q-title serif">Q3. 具材は、何を入れる？</p>
+    <p class="q-hint">入れたいものを3つまで選んでください。定番だけでもかまいません。</p>
+    <div class="opts cols2" id="ingOpts" role="group" aria-label="具材"></div>
+    <div class="navrow">
+      <button class="btn btn-ghost" type="button" id="backTo2">もどる</button>
+      <button class="btn btn-primary" type="button" id="diagnoseBtn" disabled>診断する</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 結果 ============ -->
+<section class="sec" id="resultSec" hidden aria-label="診断結果">
+  <p class="sec-label">診断結果</p>
+  <h2 class="serif">あなたの魂の出身地は、ここ。</h2>
+  <div class="hero" id="heroCard">
+    <div class="stamp" aria-hidden="true">魂</div>
+    <p class="hero-label">魂の出身地</p>
+    <p class="hero-pref"><span id="resPref"></span></p>
+    <p class="hero-dish" id="resDish"></p>
+    <p class="hero-desc" id="resDesc"></p>
+    <div class="life">
+      <p class="life-label" id="resLifeLabel"></p>
+      <p id="resLife"></p>
+    </div>
+  </div>
+
+  <div class="break">
+    <h3>なぜ、ここが出たのか — あなたの選択との一致度</h3>
+    <div id="scoreList"></div>
+    <p class="reasons" style="margin-top:10px">一致度は、餅・汁・具材の選択が各県の代表的な雑煮とどれだけ重なったかで計算しています。同じ県でも家庭によって雑煮は違います。ここに出るのは代表的な一例です。</p>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="button" id="savePngBtn">結果カードを画像で保存</button>
+    <div class="row2">
+      <button class="btn btn-ghost" type="button" id="copyBtn">共有文をコピー</button>
+      <button class="btn btn-ghost" type="button" id="againBtn">もう一度診断</button>
+    </div>
+    <button class="btn btn-gold" type="button" id="toDiaryBtn">この結果を「我が家の雑煮帳」に登録する</button>
+  </div>
+</section>
+
+<!-- ============ 全国めぐり ============ -->
+<section class="sec" id="tourSec" aria-label="全国雑煮めぐり">
+  <p class="sec-label">全国雑煮めぐり</p>
+  <h2 class="serif">47都道府県の「当たり前」</h2>
+  <p class="sub">県名をタップすると、その土地の代表的な雑煮が見られます。あなたの家の雑煮と、どこが違う？</p>
+  <div id="tourList"></div>
+  <div class="detail" id="tourDetail" hidden></div>
+</section>
+
+<!-- ============ 我が家の雑煮帳 ============ -->
+<section class="sec" id="diarySec" aria-label="我が家の雑煮帳">
+  <p class="sec-label">我が家の雑煮帳</p>
+  <h2 class="serif">うちの当たり前を、残しておく。</h2>
+  <p class="sub">あなたの家の雑煮を記録します。祖父母の代から伝わる謎の具材も、ここに残せば文化遺産です。この端末だけに保存されます。</p>
+  <form class="diary-form" id="diaryForm">
+    <div class="field">
+      <label for="dPref">都道府県</label>
+      <select id="dPref"></select>
+    </div>
+    <div class="field">
+      <label for="dMochi">餅の形</label>
+      <select id="dMochi">
+        <option value="丸餅">丸餅</option>
+        <option value="角餅">角餅</option>
+        <option value="あんこ餅">あんこ餅</option>
+        <option value="きな粉で食べる">きな粉で食べる</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dSoup">汁</label>
+      <select id="dSoup">
+        <option value="すまし">すまし</option>
+        <option value="白みそ">白みそ</option>
+        <option value="赤みそ・合わせみそ">赤みそ・合わせみそ</option>
+        <option value="あごだし">あごだし</option>
+        <option value="小豆（ぜんざい風）">小豆（ぜんざい風）</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dIng">具材（一言で）</label>
+      <input id="dIng" type="text" maxlength="40" placeholder="例：鶏肉・里芋・三つ葉">
+    </div>
+    <div class="field">
+      <label for="dNote">うちのルール・一言（任意）</label>
+      <textarea id="dNote" maxlength="80" placeholder="例：餅は焼かずに煮る。元日だけ白みそ。"></textarea>
+    </div>
+    <button class="btn btn-primary" type="submit" style="width:100%">雑煮帳に登録する</button>
+  </form>
+  <div class="diary-list" id="diaryList"></div>
+  <p class="empty" id="diaryEmpty">まだ登録がありません。あなたの家の雑煮を、最初の1件として残してみてください。</p>
+</section>
+</main>
+
+<footer>
+  <p>データについて：各県の雑煮は、文部科学省「食生活学習教材 参考資料〈全国の雑煮〉」と、旅Pocket「全国〖ご当地お雑煮図鑑〗」を参考に、代表的な一例としてまとめました。同じ県・同じ家でも、家庭によって雑煮は大きく違います。あなたの家の当たり前も、どこかの誰かの当たり前です。</p>
+  <p>この診断は遊びの診断です。結果は、あなたの好みと各県の代表例の重なり具合から計算しています。</p>
+</footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>元に戻す</button></div>
+<script id="logic">
+"use strict";
+/* ===== 純粋ロジック（DOM非依存。Nodeハーネスでも読み込む） ===== */
+const MOCHI_OPTS=[
+  {id:"maru",label:"丸餅",note:"まるくて、円満な形"},
+  {id:"kaku",label:"角餅",note:"四角く切った、江戸の形"},
+  {id:"anko",label:"あんこ餅",note:"甘いあん入りの餅"},
+  {id:"kinako",label:"きな粉で食べる",note:"餅をきな粉につけて食べる"}
+];
+const SOUP_OPTS=[
+  {id:"sumashi",label:"すまし",note:"かつお節のだし＋しょうゆ・塩"},
+  {id:"shiromiso",label:"白みそ",note:"甘くてとろりとしたみそ"},
+  {id:"akamiso",label:"赤みそ・合わせみそ",note:"濃くて深いみその味"},
+  {id:"ago",label:"あごだし",note:"干したとびうおのだし"},
+  {id:"azuki",label:"小豆（ぜんざい風）",note:"甘い小豆の汁"}
+];
+const ING_OPTS=[
+  {id:"tori",label:"鶏肉"},{id:"buri",label:"ブリ"},
+  {id:"kaki",label:"牡蠣"},{id:"sake",label:"鮭・いくら"},
+  {id:"kujira",label:"くじら"},{id:"kurumi",label:"くるみ"},
+  {id:"haze",label:"焼きはぜ"},{id:"haba",label:"はばのり"},
+  {id:"natto",label:"納豆"},{id:"ebi",label:"焼きえび"},
+  {id:"shioburi",label:"塩ぶり"},{id:"daikon",label:"里芋・大根"}
+];
+/* 47都道府県の代表的な雑煮（文科省「全国の雑煮」・旅Pocket「ご当地お雑煮図鑑」を参考に代表例としてまとめたもの） */
+const PREFS=[
+{id:"hokkaido",name:"北海道",region:"北海道",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と三つ葉のすまし雑煮",desc:"角餅を焼いて、鶏肉・三つ葉・かまぼこ・なるとをすまし汁で。開拓の歴史とともに、各地の雑煮が混ざり合った土地です。",life:"鶏肉も三つ葉もなるとも、みんな仲間。広い器で受け止める生き方"},
+{id:"aomori",name:"青森県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["kujira","daikon"],dish:"くじら雑煮",desc:"八戸の郷土食。すまし汁に角餅、くじら・大根・にんじん・ごぼう・じゃがいも。くじらが貴重なごちそうだった時代の味です。",life:"くじらのように、でっかいものを一度に味わう生き方"},
+{id:"iwate",name:"岩手県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["kurumi","sake"],dish:"クルミ雑煮",desc:"すまし汁に角餅、ひき菜（凍らせた野菜）と、いくら。餅を取り出して甘いクルミのタレにつけて食べると、二度おいしい。",life:"クルミのタレで二度おいしい。ひとつのものを二通りに楽しむ生き方"},
+{id:"miyagi",name:"宮城県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["haze","tori"],dish:"焼きハゼ雑煮",desc:"仙台の名物。すまし汁に角餅、香ばしく焼いたハゼ（魚）が入ります。ハゼの香りが正月の食卓を決めます。",life:"焼きハゼの香ばしさが決め手。脇役を主役にする生き方"},
+{id:"akita",name:"秋田県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"男鹿雑煮",desc:"男鹿半島の雑煮。すまし汁に角餅、ごぼう・長ねぎ・わかめなどの海草。海の恵みを素直にいただく味です。",life:"男鹿の海の恵みを素直にいただく、飾らない生き方"},
+{id:"yamagata",name:"山形県",region:"東北",mochi:["maru"],soup:"sumashi",ing:["natto","daikon"],dish:"庄内雑煮・納豆雑煮",desc:"角餅が一般的な東日本で珍しく丸餅を使う庄内雑煮。西日本との交易の名残です。納豆を入れる納豆雑煮も山形ならでは。",life:"庄内の丸餅のように、東の土地で西の心を守る生き方"},
+{id:"fukushima",name:"福島県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"こづゆ雑煮",desc:"会津のこづゆを思わせる、具だくさんのすまし雑煮。角餅に鶏肉・里芋・大根など、たくさんの具を煮込みます。",life:"こづゆのように、具だくさんでみんなをまかなう生き方"},
+{id:"ibaraki",name:"茨城県",region:"関東",mochi:["kaku"],soup:"shiromiso",ing:["daikon"],dish:"白和え雑煮",desc:"豆腐ペーストと白みその甘めのスープに、焼いた角餅。ちょっと変わった組み合わせを、堂々と真ん中に置く雑煮です。",life:"白和えのように、変わり種を堂々と真ん中に置く生き方"},
+{id:"tochigi",name:"栃木県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と里芋のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・にんじん。定番の組み合わせで、ぶれない味です。",life:"定番の安心感を大事にする、ぶれない生き方"},
+{id:"gunma",name:"群馬県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と根菜のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・にんじん。根菜の力強さが冬の体をあたためます。",life:"根菜の力強さで、冬を乗り切る生き方"},
+{id:"saitama",name:"埼玉県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と小松菜のすまし雑煮",desc:"すまし汁に角餅、鶏肉・小松菜・かまぼこ。関東の定番をちょうどよくまとめた雑煮です。",life:"鶏肉と小松菜のバランスで、ちょうどよく暮らす生き方"},
+{id:"chiba",name:"千葉県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["haba"],dish:"はば雑煮",desc:"房総・九十九里の郷土食。すまし汁に角餅、炙った「はば海苔」をのせます。磯の香りが高く、具はほぼ海苔だけの潔い雑煮です。",life:"はば海苔の磯の香りで、幅を利かせる生き方"},
+{id:"tokyo",name:"東京都",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"菜鶏雑煮",desc:"江戸の雑煮。すまし汁に焼いた角餅、鶏肉・かまぼこ・小松菜・柚子・海苔。野菜と鶏肉のバランスが江戸っ子の味です。",life:"菜鶏雑煮のように、野菜も肉もバランスよく取り入れる生き方"},
+{id:"kanagawa",name:"神奈川県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と里芋のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根。港町の雑煮らしく、関東の定番に少しだけ新しい風が混ざります。",life:"港町の雑煮のように、新しいものも古いものも混ぜる生き方"},
+{id:"niigata",name:"新潟県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["sake","tori"],dish:"鮭といくらの雑煮",desc:"すまし汁に角餅、鮭といくら。赤い輝きが正月の食卓を華やかにします。鮭の国・新潟ならではのごちそうです。",life:"鮭といくらの赤い輝きで、年始を派手に祝う生き方"},
+{id:"toyama",name:"富山県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["buri"],dish:"ブリ雑煮",desc:"すまし汁に角餅、冬のごちそう・ブリ。富山湾のブリは年始の主役です。",life:"ブリのように、冬のごちそうをど真ん中に置く生き方"},
+{id:"ishikawa",name:"石川県",region:"中部",mochi:["maru"],soup:"sumashi",ing:["daikon"],dish:"ねぎ雑煮",desc:"加賀の雑煮。すまし汁に丸餅、ねぎの香りが全体を引き締めます。ねぎがさりげない主役です。",life:"ねぎの香りで全体を引き締める、さりげない主役の生き方"},
+{id:"fukui",name:"福井県",region:"中部",mochi:["maru"],soup:"akamiso",ing:["daikon"],dish:"かぶら雑煮",desc:"赤みそ汁に丸餅、かぶら（かぶ）。赤みその雑煮は全国でも珍しく、福井の個性が光ります。",life:"赤みそのかぶら雑煮のように、珍しい組み合わせを楽しむ生き方"},
+{id:"yamanashi",name:"山梨県",region:"中部",mochi:["kaku"],soup:"azuki",ing:["daikon"],dish:"小豆雑煮",desc:"小豆の甘い汁に角餅。甘い雑煮は山梨の個性です。正月から甘いものを堂々と食べる土地です。",life:"小豆雑煮のように、甘いものと向き合って生きる生き方"},
+{id:"nagano",name:"長野県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["shioburi","daikon"],dish:"塩ぶりの雑煮",desc:"松本の雑煮。すまし汁に角餅、保存食の塩ぶり・にんじん・大根・小松菜。山の国の知恵が詰まっています。",life:"塩ぶりの保存食の知恵で、長く備える生き方"},
+{id:"gifu",name:"岐阜県",region:"中部",mochi:["kaku"],soup:"shiromiso",ing:["daikon"],dish:"白みその角餅雑煮",desc:"白みそ汁に角餅。すましと白みその境目にあって、両方のいいとこ取りをした雑煮です。",life:"白みそと角餅の境目で、両方のいいとこ取りをする生き方"},
+{id:"shizuoka",name:"静岡県",region:"中部",mochi:["kaku"],soup:"shiromiso",ing:["daikon"],dish:"白みその角餅雑煮",desc:"白みそ汁に角餅。白みその甘さが、角餅の硬さをやわらげます。",life:"白みその甘さで、角餅の硬さをやわらげる生き方"},
+{id:"aichi",name:"愛知県",region:"中部",mochi:["kaku"],soup:"shiromiso",ing:["daikon"],dish:"もち菜の白みそ雑煮",desc:"名古屋の雑煮。白みそ汁に角餅、地元の葉野菜「もち菜」。もち菜はこの雑煮のためだけに育てられる葉です。",life:"もち菜のように、地元の葉っぱを大事にする生き方"},
+{id:"mie",name:"三重県",region:"中部",mochi:["kaku"],soup:"shiromiso",ing:["daikon"],dish:"白みその角餅雑煮",desc:"白みそ汁に角餅。伊勢の参拝客を迎えてきた土地らしく、遠くから来た人にもやさしい味です。",life:"伊勢の参拝客のように、遠くから来た人も迎える生き方"},
+{id:"shiga",name:"滋賀県",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"湖南・湖西は白みそに丸餅、湖北はすましに丸餅。琵琶湖を囲んで、雑煮の分岐点が県の中にあります。",life:"琵琶湖のように、すましと白みその両方を抱える生き方"},
+{id:"kyoto",name:"京都府",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"京雑煮",desc:"白みそ汁に丸餅、頭芋（かしらいも）・雑煮大根・金時にんじん。芋は縁起物なので切らずに丸ごと使います。",life:"白みその甘さと丸餅の円満で、角を立てない生き方"},
+{id:"osaka",name:"大阪府",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、雑煮大根・金時にんじん・鶏肉。こんぶとかつお節のだしで、具は縁起をかついで輪切りにします。",life:"白みそのとろみで、みんなをまとめる生き方"},
+{id:"hyogo",name:"兵庫県",region:"近畿",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・かまぼこ・里芋・大根・金時にんじん。県内ではすましとみそが混在する、決めつけない土地です。",life:"すましとみその混在のように、決めつけずに混ぜる生き方"},
+{id:"nara",name:"奈良県",region:"近畿",mochi:["maru","kinako"],soup:"shiromiso",ing:["daikon"],dish:"きな粉雑煮",desc:"白みそ汁に丸餅、里芋・大根・金時にんじん・豆腐。取り出した餅をきな粉につけて食べるのが奈良の流儀です。",life:"きな粉で食べるように、決まりをちょっとずらす生き方"},
+{id:"wakayama",name:"和歌山県",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、青味大根・金時にんじん・里芋・まな（白菜の一種）・油揚げ。紀州の味を静かに守っています。",life:"まなの葉のように、地元の味を静かに守る生き方"},
+{id:"tottori",name:"鳥取県",region:"中国",mochi:["maru"],soup:"azuki",ing:["daikon"],dish:"あずき雑煮",desc:"海岸部に伝わる、全国でも珍しいあずき雑煮。丸餅にあずき・砂糖・塩。甘い正月を堂々と祝う土地です。",life:"あずき雑煮のように、甘い正月を堂々と祝う生き方"},
+{id:"shimane",name:"島根県",region:"中国",mochi:["maru"],soup:"azuki",ing:["daikon"],dish:"あずき雑煮",desc:"出雲地方のあずき雑煮。丸餅にあずきをのせ、砂糖ものせます。昔は三が日はあずき雑煮、その後みそ・すましと日替わりでした。",life:"出雲のあずきのように、縁を結ぶ甘さで生きる生き方"},
+{id:"okayama",name:"岡山県",region:"中国",mochi:["maru"],soup:"sumashi",ing:["buri","kaki"],dish:"ブリとかきの雑煮",desc:"すまし汁に丸餅、焼きブリ・かき・紅かまぼこ。県内にブリ市が立つほど、ブリ雑煮は年に一度の贅沢でした。",life:"ブリとかきの両方で、海の幸をぜいたくに使う生き方"},
+{id:"hiroshima",name:"広島県",region:"中国",mochi:["maru"],soup:"sumashi",ing:["kaki"],dish:"かき雑煮",desc:"すまし汁に丸餅、かき・はまぐり・かまぼこ・白菜。山海の食材が豊かで、はまぐり・あなご・ブリなど変化に富みます。",life:"かきのうまみで、寒い冬を乗り切る生き方"},
+{id:"yamaguchi",name:"山口県",region:"中国",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"瀬戸貝の雑煮",desc:"すまし汁に丸餅、瀬戸貝（瀬戸内の貝）・鶏肉・里芋。いりことこんぶのだしに季節の野菜を入れます。",life:"瀬戸貝のように、瀬戸内の恵みを静かに味わう生き方"},
+{id:"tokushima",name:"徳島県",region:"四国",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、大根・里芋・にんじん。煮干しのだしで、地域によっては赤みそになることもあります。",life:"白みその甘さで、阿波おどりのように軽やかに生きる生き方"},
+{id:"kagawa",name:"香川県",region:"四国",mochi:["maru","anko"],soup:"shiromiso",ing:["daikon"],dish:"あん餅雑煮",desc:"白みそ汁に、あん入りの丸餅。甘いあんと白みその塩気の「甘じょっぱさ」が讃岐の正月です。",life:"あん餅と白みその甘じょっぱさで、矛盾を楽しむ生き方"},
+{id:"ehime",name:"愛媛県",region:"四国",mochi:["maru"],soup:"sumashi",ing:["daikon"],dish:"伊予雑煮",desc:"すまし汁に丸餅、里芋・大根。もちは円満を願って丸もちを使い、いりこやかつおのだしでいただきます。",life:"丸餅の円満で、伊予の穏やかさを守る生き方"},
+{id:"kochi",name:"高知県",region:"四国",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"土佐の角餅雑煮",desc:"すまし汁に角餅。土佐藩・山内家の風習に由来します。四国で角餅を使う、まっすぐな土地です。",life:"土佐の角餅のように、まっすぐ生きる生き方"},
+{id:"fukuoka",name:"福岡県",region:"九州・沖縄",mochi:["maru"],soup:"ago",ing:["buri"],dish:"博多雑煮",desc:"あご（干したとびうお）のだしに丸餅、出世魚のブリ・えび・鶏肉・里芋・かまぼこ・かつお菜。博多のごちそうです。",life:"あごだしとブリで、出世を願う生き方"},
+{id:"saga",name:"佐賀県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・里芋・大根。飾らない、透明な味です。",life:"すまし汁の透明さで、飾らずに生きる生き方"},
+{id:"nagasaki",name:"長崎県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"島原具雑煮",desc:"すまし汁に丸餅、鶏肉・魚・白菜・大根・にんじん・ごぼう・れんこん・かまぼこ・凍り豆腐・しいたけ・春菊。具だくさんが島原の流儀です。",life:"具雑煮のように、たくさんの具を一度に楽しむ欲張りな生き方"},
+{id:"kumamoto",name:"熊本県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["natto","tori"],dish:"納豆雑煮",desc:"すまし汁に丸餅、鶏肉・かぶ・にんじん・れんこん・里芋、そして納豆。クセのある組み合わせを愛する土地です。",life:"納豆雑煮のように、クセのあるものを愛する生き方"},
+{id:"oita",name:"大分県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["buri"],dish:"ブリ雑煮",desc:"すまし汁に丸餅、ブリ。豊後の海の恵みを正月の主役にする土地です。",life:"ブリのように、豊後の海の恵みを大切にする生き方"},
+{id:"miyazaki",name:"宮崎県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・里芋・大根。南国の陽気さで、寒い正月も明るく過ごします。",life:"南国の陽気さで、寒い正月も明るく過ごす生き方"},
+{id:"kagoshima",name:"鹿児島県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["ebi"],dish:"さつまえび雑煮",desc:"すまし汁に丸餅、焼きえび・里芋・にんじん・しいたけ・小松菜・豆もやし。薩摩の心意気が香ばしく香ります。",life:"焼きえびの香ばしさで、薩摩の心意気を表す生き方"},
+{id:"okinawa",name:"沖縄県",region:"九州・沖縄",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"すましの角餅雑煮",desc:"沖縄には雑煮の習慣があまりなく、お正月は豚の内臓を使った「中身汁」を食べる家も多い土地です。雑煮の枠を超えた正月のかたちです。",life:"中身汁のように、雑煮の枠を超えて生きる生き方"}
+];
+const REGIONS=["北海道","東北","関東","中部","近畿","中国","四国","九州・沖縄"];
+const MAX_SCORE=12; /* 餅3 + 汁3 + 具材2×3 */
+
+/* FNV-1a ハッシュ（決定論的な同点処理用） */
+function fnv1a(str){
+  let h=0x811c9dc5;
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+  return h>>>0;
+}
+/* 1県のスコアと一致した要素を返す。理由に挙げるのはスコア計算に使った要素だけ */
+function scorePref(p,a){
+  let s=0;const reasons=[];
+  if(p.mochi.includes(a.mochi)){s+=3;reasons.push(labelOf(MOCHI_OPTS,a.mochi));}
+  if(p.soup===a.soup){s+=3;reasons.push(labelOf(SOUP_OPTS,a.soup));}
+  for(const id of a.ing){
+    if(p.ing.includes(id)){s+=2;reasons.push(labelOf(ING_OPTS,id));}
+  }
+  return {score:s,reasons};
+}
+function labelOf(opts,id){const o=opts.find(x=>x.id===id);return o?o.label:id;}
+/* 診断：上位3県を返す。同点は回答内容のハッシュで決定論的に並べ替える */
+function diagnose(a){
+  const key=JSON.stringify(a);
+  const rows=PREFS.map(p=>{
+    const r=scorePref(p,a);
+    return {pref:p,score:r.score,reasons:r.reasons,tie:fnv1a(key+"|"+p.id)};
+  });
+  rows.sort((x,y)=> y.score-x.score || x.tie-y.tie);
+  return rows.slice(0,3);
+}
+/* Nodeハーネス用に公開 */
+if(typeof module!=="undefined"){module.exports={PREFS,MOCHI_OPTS,SOUP_OPTS,ING_OPTS,scorePref,diagnose,fnv1a,MAX_SCORE};}
+</script>
+<script>
+"use strict";
+/* ===== UI配線 ===== */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* --- トースト（タイマーIDで管理。元に戻す付き） --- */
+let toastTimer=null;
+function toast(msg,undoFn){
+  const t=$("#toast");$("#toastMsg").textContent=msg;
+  const u=$("#toastUndo");
+  if(undoFn){u.hidden=false;u.onclick=()=>{hideToast();undoFn();};}
+  else{u.hidden=true;u.onclick=null;}
+  t.classList.add("show");
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(hideToast,4000);
+}
+function hideToast(){const t=$("#toast");t.classList.remove("show");if(toastTimer){clearTimeout(toastTimer);toastTimer=null;}}
+
+/* --- 診断の状態 --- */
+const answers={mochi:null,soup:null,ing:[]};
+let lastResult=null;
+
+function optButton(o,pressed,onClick){
+  const b=document.createElement("button");
+  b.type="button";b.className="opt";b.setAttribute("aria-pressed",pressed?"true":"false");
+  b.innerHTML='<span class="mark" aria-hidden="true"></span><span>'+esc(o.label)+(o.note?'<small>'+esc(o.note)+'</small>':"")+"</span>";
+  b.addEventListener("click",onClick);
+  return b;
+}
+function renderMochi(){
+  const box=$("#mochiOpts");box.innerHTML="";
+  for(const o of MOCHI_OPTS){
+    box.appendChild(optButton(o,answers.mochi===o.id,()=>{
+      answers.mochi=o.id;renderMochi();
+      $("#toStep2").disabled=false;
+    }));
+  }
+}
+function renderSoup(){
+  const box=$("#soupOpts");box.innerHTML="";
+  for(const o of SOUP_OPTS){
+    box.appendChild(optButton(o,answers.soup===o.id,()=>{
+      answers.soup=o.id;renderSoup();
+      $("#toStep3").disabled=false;
+    }));
+  }
+}
+function renderIng(){
+  const box=$("#ingOpts");box.innerHTML="";
+  for(const o of ING_OPTS){
+    const on=answers.ing.includes(o.id);
+    const b=optButton(o,on,()=>{
+      if(on){answers.ing=answers.ing.filter(x=>x!==o.id);}
+      else if(answers.ing.length<3){answers.ing.push(o.id);}
+      else{toast("具材は3つまでです");return;}
+      renderIng();
+      $("#diagnoseBtn").disabled=answers.ing.length===0;
+    });
+    if(!on&&answers.ing.length>=3){b.style.opacity=.45;}
+    box.appendChild(b);
+  }
+}
+function showStep(n){
+  [1,2,3].forEach(i=>{$("#step"+i).hidden=i!==n;});
+  $$("#steps .step").forEach(el=>{
+    const i=+el.dataset.step;
+    el.classList.toggle("on",i===n);
+    el.classList.toggle("done",i<n);
+  });
+  const target=$("#step"+n);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("#toStep2").addEventListener("click",()=>showStep(2));
+$("#backTo1").addEventListener("click",()=>showStep(1));
+$("#toStep3").addEventListener("click",()=>showStep(3));
+$("#backTo2").addEventListener("click",()=>showStep(2));
+$("#randomBtn").addEventListener("click",()=>{
+  const pick=a=>a[Math.floor(Math.random()*a.length)].id;
+  answers.mochi=pick(MOCHI_OPTS);
+  answers.soup=pick(SOUP_OPTS);
+  const pool=[...ING_OPTS];answers.ing=[];
+  const n=1+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++){answers.ing.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].id);}
+  renderMochi();renderSoup();renderIng();
+  $("#toStep2").disabled=false;$("#toStep3").disabled=false;$("#diagnoseBtn").disabled=false;
+  runDiagnose();
+});
+
+/* --- 診断実行と結果表示 --- */
+function runDiagnose(){
+  const top=diagnose(answers);
+  lastResult={answers:{...answers,ing:[...answers.ing]},top};
+  const win=top[0];
+  $("#resPref").textContent=win.pref.name;
+  $("#resDish").textContent=win.pref.dish;
+  $("#resDesc").textContent=win.pref.desc;
+  $("#resLifeLabel").textContent=win.pref.name+"雑煮型の生き方";
+  $("#resLife").textContent=win.pref.life;
+  const list=$("#scoreList");list.innerHTML="";
+  for(const row of top){
+    const pct=Math.round(row.score/MAX_SCORE*100);
+    const div=document.createElement("div");
+    div.className="score-row"+(row===win?" top":"");
+    div.innerHTML=
+      '<div class="score-head"><b>'+esc(row.pref.name)+'</b><span class="pct">'+pct+'% 一致</span></div>'+
+      '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+      '<p class="reasons">'+(row.reasons.length
+        ? "一致した要素：<b>"+row.reasons.map(esc).join("</b>・<b>")+"</b>"
+        : "一致した要素は、まだ見えません。だからこそ、意外な故郷です。")+"</p>";
+    list.appendChild(div);
+  }
+  $("#quizSec").hidden=true;
+  $("#resultSec").hidden=false;
+  $("#resultSec").scrollIntoView({behavior:"smooth",block:"start"});
+  toast("診断しました — 魂の出身地は"+win.pref.name+"です");
+}
+$("#diagnoseBtn").addEventListener("click",runDiagnose);
+$("#againBtn").addEventListener("click",()=>{
+  answers.mochi=null;answers.soup=null;answers.ing=[];
+  renderMochi();renderSoup();renderIng();
+  $("#toStep2").disabled=true;$("#toStep3").disabled=true;$("#diagnoseBtn").disabled=true;
+  $("#resultSec").hidden=true;$("#quizSec").hidden=false;showStep(1);
+});
+
+/* --- 結果カードPNG保存 --- */
+function drawResultCard(){
+  const c=document.createElement("canvas");c.width=900;c.height=1120;
+  const x=c.getContext("2d");
+  x.fillStyle="#F3E6C8";x.fillRect(0,0,900,1120);
+  x.strokeStyle="#C8102E";x.lineWidth=6;x.strokeRect(24,24,852,1072);
+  x.strokeStyle="#C9A24B";x.lineWidth=2;x.strokeRect(40,40,820,1040);
+  x.fillStyle="#C8102E";x.font='700 28px "Hiragino Mincho ProN","Yu Mincho",serif';x.textAlign="center";
+  x.fillText("魂の雑煮診断",450,110);
+  x.fillStyle="#1E1A17";x.font='700 30px "Hiragino Mincho ProN","Yu Mincho",serif';
+  x.fillText("あなたの魂の出身地は",450,180);
+  const win=lastResult.top[0];
+  x.font='700 110px "Hiragino Mincho ProN","Yu Mincho",serif';
+  x.fillText(win.pref.name,450,320);
+  x.fillStyle="#C8102E";x.font='700 36px "Hiragino Mincho ProN","Yu Mincho",serif';
+  x.fillText(win.pref.dish,450,400);
+  x.fillStyle="#1E1A17";x.font='28px "Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif';
+  wrapText(x,win.pref.desc,450,470,760,42);
+  x.fillStyle="#C9A24B";x.font='700 26px "Hiragino Mincho ProN","Yu Mincho",serif';
+  x.fillText(win.pref.name+"雑煮型の生き方",450,720);
+  x.fillStyle="#1E1A17";x.font='30px "Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif';
+  wrapText(x,win.pref.life,450,780,760,46);
+  x.fillStyle="#6B6257";x.font='24px "Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif';
+  x.fillText("#魂の雑煮診断 — あなたの雑煮、どこの子？",450,1010);
+  return c;
+}
+function wrapText(x,text,cx,y,maxW,lh){
+  const chars=[...text];let line="",yy=y;
+  for(const ch of chars){
+    if(x.measureText(line+ch).width>maxW){x.fillText(line,cx,yy);line=ch;yy+=lh;}
+    else{line+=ch;}
+  }
+  if(line)x.fillText(line,cx,yy);
+}
+$("#savePngBtn").addEventListener("click",()=>{
+  if(!lastResult){toast("まず診断してください");return;}
+  try{
+    const c=drawResultCard();
+    const a=document.createElement("a");
+    a.download="魂の雑煮診断-"+lastResult.top[0].pref.name+".png";
+    a.href=c.toDataURL("image/png");
+    a.click();
+    toast("結果カードを保存しました");
+  }catch(e){toast("保存できませんでした（このブラウザでは画像保存に対応していません）");}
+});
+
+/* --- 共有文コピー --- */
+function shareText(){
+  const win=lastResult.top[0];
+  return "私の魂の出身地は「"+win.pref.name+"」でした。"+win.pref.dish+"。「"+win.pref.life+"」#魂の雑煮診断";
+}
+$("#copyBtn").addEventListener("click",async()=>{
+  if(!lastResult){toast("まず診断してください");return;}
+  const text=shareText();
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("共有文をコピーしました");
+  }catch(e){
+    const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");toast("共有文をコピーしました");}catch(_){toast("コピーできませんでした");}
+    ta.remove();
+  }
+});
+
+/* --- 全国雑煮めぐり --- */
+function renderTour(){
+  const box=$("#tourList");box.innerHTML="";
+  for(const region of REGIONS){
+    const div=document.createElement("div");div.className="region";
+    div.innerHTML="<h3>"+esc(region)+"</h3>";
+    const chips=document.createElement("div");chips.className="chips";
+    for(const p of PREFS.filter(x=>x.region===region)){
+      const b=document.createElement("button");
+      b.type="button";b.className="chip";b.textContent=p.name;b.setAttribute("aria-pressed","false");
+      b.addEventListener("click",()=>{
+        $$("#tourList .chip").forEach(c=>c.setAttribute("aria-pressed","false"));
+        b.setAttribute("aria-pressed","true");
+        showTourDetail(p);
+      });
+      chips.appendChild(b);
+    }
+    div.appendChild(chips);box.appendChild(div);
+  }
+}
+function showTourDetail(p){
+  const d=$("#tourDetail");d.hidden=false;
+  d.innerHTML=
+    "<h3>"+esc(p.name)+"</h3>"+
+    '<p class="dish">'+esc(p.dish)+"</p>"+
+    "<p>"+esc(p.desc)+"</p>"+
+    '<p class="life-line"><b>'+esc(p.name)+'雑煮型の生き方：</b>'+esc(p.life)+"</p>";
+  d.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* --- 我が家の雑煮帳 --- */
+const DIARY_KEY="zouni-diary-v1";
+function loadDiary(){
+  try{const v=JSON.parse(localStorage.getItem(DIARY_KEY)||"[]");return Array.isArray(v)?v:[];}
+  catch(e){return [];}
+}
+function saveDiary(list){
+  try{localStorage.setItem(DIARY_KEY,JSON.stringify(list));}catch(e){/* 保存できない環境では表示だけ */}
+}
+function renderDiary(){
+  const list=loadDiary();
+  const box=$("#diaryList");box.innerHTML="";
+  $("#diaryEmpty").hidden=list.length>0;
+  for(const item of list){
+    const card=document.createElement("div");card.className="diary-card";
+    card.innerHTML=
+      "<h4>"+esc(item.pref)+" — <span>"+esc(item.mochi)+"・"+esc(item.soup)+"</span></h4>"+
+      (item.ing?"<p>具材："+esc(item.ing)+"</p>":"")+
+      (item.note?'<p class="note">「'+esc(item.note)+"」</p>":"");
+    const del=document.createElement("button");
+    del.type="button";del.className="diary-del";del.textContent="×";del.setAttribute("aria-label","この記録を削除");
+    del.addEventListener("click",()=>{
+      const cur=loadDiary();
+      const idx=cur.findIndex(x=>x.id===item.id);
+      if(idx<0)return;
+      const removed=cur.splice(idx,1)[0];
+      saveDiary(cur);renderDiary();
+      toast("削除しました",()=>{const back=loadDiary();back.splice(idx,0,removed);saveDiary(back);renderDiary();});
+    });
+    card.appendChild(del);
+    box.appendChild(card);
+  }
+}
+function fillDiarySelects(){
+  const sel=$("#dPref");sel.innerHTML="";
+  for(const p of PREFS){
+    const o=document.createElement("option");o.value=p.name;o.textContent=p.name;sel.appendChild(o);
+  }
+}
+$("#diaryForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const item={
+    id:"d"+Date.now(),
+    pref:$("#dPref").value,
+    mochi:$("#dMochi").value,
+    soup:$("#dSoup").value,
+    ing:$("#dIng").value.trim(),
+    note:$("#dNote").value.trim()
+  };
+  const list=loadDiary();list.unshift(item);saveDiary(list);renderDiary();
+  e.target.reset();fillDiarySelects();
+  toast("雑煮帳に登録しました");
+});
+$("#toDiaryBtn").addEventListener("click",()=>{
+  if(lastResult){
+    const win=lastResult.top[0];
+    $("#dPref").value=win.pref.name;
+    const mochiMap={maru:"丸餅",kaku:"角餅",anko:"あんこ餅",kinako:"きな粉で食べる"};
+    $("#dMochi").value=mochiMap[lastResult.answers.mochi]||"丸餅";
+    const soupMap={sumashi:"すまし",shiromiso:"白みそ",akamiso:"赤みそ・合わせみそ",ago:"あごだし",azuki:"小豆（ぜんざい風）"};
+    $("#dSoup").value=soupMap[lastResult.answers.soup]||"すまし";
+    $("#dIng").value=lastResult.answers.ing.map(id=>labelOf(ING_OPTS,id)).join("・");
+    $("#dNote").value="魂の出身地は"+win.pref.name+"でした。";
+  }
+  $("#diarySec").scrollIntoView({behavior:"smooth",block:"start"});
+  $("#dIng").focus({preventScroll:true});
+});
+
+/* --- 初期化 --- */
+renderMochi();renderSoup();renderIng();renderTour();fillDiarySelects();renderDiary();
+</script>
+</body>
+</html>
