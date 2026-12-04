@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#F5F0E6"/>
+  <!-- faint paper dots -->
+  <g fill="rgba(31,27,45,0.05)">
+    <circle cx="80" cy="80" r="3"/><circle cx="240" cy="60" r="3"/><circle cx="1120" cy="90" r="3"/>
+    <circle cx="1080" cy="560" r="3"/><circle cx="120" cy="560" r="3"/><circle cx="960" cy="60" r="3"/>
+  </g>
+  <!-- title -->
+  <text x="600" y="72" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="34" letter-spacing="10" fill="#1F1B2D" font-weight="700">雑念コレクター</text>
+  <!-- left sticky note flying in -->
+  <g transform="translate(400,250) rotate(-8)">
+    <rect x="-190" y="-95" width="380" height="190" rx="14" fill="#FFE08A" stroke="#1F1B2D" stroke-width="3" opacity="0.95"/>
+    <rect x="-190" y="-95" width="380" height="190" rx="14" fill="none" stroke="rgba(31,27,45,0.15)" stroke-width="10"/>
+    <text x="0" y="-12" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="34" fill="#1F1B2D" font-weight="800">昼ごはん</text>
+    <text x="0" y="38" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="34" fill="#1F1B2D" font-weight="800">何食べよう</text>
+  </g>
+  <!-- right sticky note flying in -->
+  <g transform="translate(800,250) rotate(8)">
+    <rect x="-190" y="-95" width="380" height="190" rx="14" fill="#FFE08A" stroke="#1F1B2D" stroke-width="3" opacity="0.95"/>
+    <rect x="-190" y="-95" width="380" height="190" rx="14" fill="none" stroke="rgba(31,27,45,0.15)" stroke-width="10"/>
+    <text x="0" y="-12" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="34" fill="#1F1B2D" font-weight="800">冷蔵庫の</text>
+    <text x="0" y="38" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="34" fill="#1F1B2D" font-weight="800">ブーンという音</text>
+  </g>
+  <!-- collision burst -->
+  <g transform="translate(600,250)">
+    <g stroke="#FF6A3D" stroke-width="7" stroke-linecap="round">
+      <line x1="0" y1="-72" x2="0" y2="-44"/>
+      <line x1="0" y1="44" x2="0" y2="72"/>
+      <line x1="-72" y1="0" x2="-44" y2="0"/>
+      <line x1="44" y1="0" x2="72" y2="0"/>
+      <line x1="-51" y1="-51" x2="-31" y2="-31"/>
+      <line x1="51" y1="-51" x2="31" y2="-31"/>
+      <line x1="-51" y1="51" x2="-31" y2="31"/>
+      <line x1="51" y1="51" x2="31" y2="31"/>
+    </g>
+    <circle r="26" fill="#FF6A3D" stroke="#1F1B2D" stroke-width="3"/>
+    <text x="0" y="12" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="32" fill="#FFFDF7" font-weight="900">×</text>
+  </g>
+  <!-- seed card below -->
+  <g transform="translate(600,450)">
+    <rect x="-260" y="-58" width="520" height="116" rx="16" fill="#FFFDF7" stroke="#FF6A3D" stroke-width="4"/>
+    <text x="-20" y="10" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="30" fill="#1F1B2D" font-weight="800">アイデアの種が生まれた</text>
+    <!-- sprout -->
+    <g transform="translate(200,4)" stroke="#5B8C5A" stroke-width="4" fill="#7FB069" stroke-linecap="round">
+      <line x1="0" y1="18" x2="0" y2="-14"/>
+      <path d="M0 -6 Q-26 -22 -34 -2 Q-12 4 0 -6" fill="#7FB069" stroke="none"/>
+      <path d="M0 -10 Q26 -26 34 -6 Q12 0 0 -10" fill="#7FB069" stroke="none"/>
+    </g>
+  </g>
+  <!-- copy -->
+  <text x="600" y="606" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="32" fill="#E84E1B" font-weight="800">雑念は、消すな。掛け合わせろ。</text>
+</svg>
