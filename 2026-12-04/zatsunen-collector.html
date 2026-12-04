@@ -80,10 +80,11 @@ section{margin-top:28px;}
 .tcard{position:relative; background:var(--yellow); border-radius:6px 6px 6px 6px; border-radius:16px; padding:14px 38px 12px 14px; min-height:64px; box-shadow:var(--shadow-s); cursor:pointer; transition:transform .18s ease, box-shadow .18s ease; text-align:left; border:2px solid transparent; width:100%; font-size:15px; line-height:1.5; color:var(--ink);}
 .tcard:hover{transform:translateY(-2px) rotate(0deg) !important; box-shadow:var(--shadow-m);}
 .tcard .time{font-size:11px; color:rgba(31,27,45,.55); font-weight:700; margin-top:6px; display:block;}
-.tcard .del{position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; border:none; background:rgba(31,27,45,.10); color:var(--ink); font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center;}
+.tcard .del{position:absolute; top:8px; right:8px; width:36px; height:36px; border-radius:50%; border:none; background:rgba(31,27,45,.10); color:var(--ink); font-size:16px; line-height:1; display:flex; align-items:center; justify-content:center;}
 .tcard .del:hover{background:rgba(31,27,45,.22);}
 .tcard.sel{border-color:var(--orange); box-shadow:var(--shadow-orange); transform:scale(1.02) !important;}
 .tcard.sel::after{content:"まぜる"; position:absolute; top:-11px; left:12px; background:var(--orange); color:#fff; font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px;}
+.tcard:focus-visible{outline:3px solid var(--orange); outline-offset:2px;}
 .tcard.flash{animation:flash 1.2s ease;}
 @keyframes flash{0%,100%{box-shadow:var(--shadow-s);}30%{box-shadow:0 0 0 4px var(--orange), var(--shadow-orange);}}
 
@@ -95,6 +96,7 @@ section{margin-top:28px;}
 /* seed cards */
 .seed{background:var(--card); border-radius:20px; padding:18px 20px; box-shadow:var(--shadow-s); border:1px solid var(--line); margin-bottom:12px; position:relative;}
 .seed.starred{border-color:var(--orange); box-shadow:var(--shadow-orange);}
+.seed .seed-name{font-size:16px; font-weight:900; margin-bottom:2px;}
 .seed .pair{font-size:17px; font-weight:900; line-height:1.4; word-break:break-all;}
 .seed .pair .x{color:var(--orange); padding:0 4px;}
 .seed .q{margin-top:8px; font-size:14px; background:rgba(255,106,61,.08); border-left:3px solid var(--orange); border-radius:0 10px 10px 0; padding:8px 12px;}
@@ -147,8 +149,8 @@ section{margin-top:28px;}
 @keyframes burst{0%{opacity:.9; transform:scale(.3);}100%{opacity:0; transform:scale(1.6);}}
 .ov-stage .xmark{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:30px; font-weight:900; color:var(--orange); opacity:0; transition:opacity .2s ease;}
 .ov-stage .xmark.on{opacity:1;}
-.seed-result{opacity:0; transform:scale(.92) translateY(8px); transition:opacity .3s ease, transform .3s cubic-bezier(.2,1.4,.4,1);}
-.seed-result.on{opacity:1; transform:scale(1) translateY(0);}
+.seed-result{opacity:0; transform:scale(.92) translateY(8px); transition:opacity .3s ease, transform .3s cubic-bezier(.2,1.4,.4,1); pointer-events:none;}
+.seed-result.on{opacity:1; transform:scale(1) translateY(0); pointer-events:auto;}
 .seed-result .pair{font-size:20px; font-weight:900; line-height:1.4; word-break:break-all;}
 .seed-result .pair .x{color:var(--orange); padding:0 4px;}
 .seed-result .q{margin-top:10px; font-size:14px; background:rgba(255,106,61,.08); border-left:3px solid var(--orange); border-radius:0 10px 10px 0; padding:10px 12px;}
@@ -163,6 +165,7 @@ section{margin-top:28px;}
 /* toast */
 .toast{position:fixed; left:50%; bottom:170px; transform:translateX(-50%) translateY(10px); background:var(--ink); color:var(--paper); font-size:13px; font-weight:700; border-radius:999px; padding:10px 18px; opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:60; max-width:90vw; text-align:center;}
 .toast.on{opacity:1; transform:translateX(-50%) translateY(0);}
+.toast button{background:none; border:none; color:var(--yellow); font-size:13px; font-weight:700; text-decoration:underline; padding:4px 4px 4px 12px; margin-left:4px;}
 @media (max-width:520px){
   h1{font-size:24px;}
   .hero .num{font-size:44px;}
@@ -258,6 +261,8 @@ section{margin-top:28px;}
       <p class="ask">誰の、どんな困りごとを解決する？</p>
       <label for="seedMemo">この種の一言メモ（任意）</label>
       <input id="seedMemo" type="text" placeholder="例：揺れを楽しむ、持ち運べるデザート" maxlength="60" autocomplete="off">
+      <label for="seedName">アイデア名（任意）</label>
+      <input id="seedName" type="text" placeholder="例：揺れるプリン電車" maxlength="30" autocomplete="off">
       <div class="ov-btns">
         <button class="btn btn-primary" id="saveSeedBtn" type="button">種にする</button>
         <button class="btn btn-ghost" id="remixBtn" type="button">もう一度混ぜる</button>
@@ -282,14 +287,14 @@ const QUESTIONS = [
   (a,b)=>`「${a}」が「${b}」になったら、誰が喜ぶ？`
 ];
 const TAGS = [
-  ["食", ["食べ","ごはん","昼","夜","おやつ","プリン","カレー","ラーメン","コーヒー","お茶","パン","お腹","空腹","味","料理","冷蔵庫","買い物","スーパー","コンビニ","ご飯"]],
+  ["食", ["食べ","ごはん","おやつ","プリン","カレー","ラーメン","コーヒー","お茶","パン","お腹","空腹","味","料理","冷蔵庫","買い物","スーパー","コンビニ","ご飯"]],
   ["音", ["音","鳴る","うるさい","静か","声","音楽","歌","聞こ","電話","チャイム","アラーム","ブーン"]],
-  ["天気・空", ["天気","雨","晴れ","曇り","雪","風","寒い","暑い","洗濯","傘","空"]],
+  ["天気・空", ["天気","雨","晴れ","曇り","雪","風","寒い","暑い","洗濯","傘"]],
   ["からだ", ["疲れ","眠い","寝","肩","腰","頭","痛い","歩く","走る","運動","体調","風邪","眠"]],
-  ["お金", ["お金","給料","貯金","値段","高い","安い","セール","家賃","請求","財布"]],
+  ["お金", ["お金","給料","貯金","値段","安い","セール","家賃","請求","財布"]],
   ["人", ["友達","先輩","上司","家族","母","父","彼","彼女","誰か","メール","連絡","返信","LINE","先生"]],
   ["仕事・作業", ["仕事","締め切り","締切","会議","資料","企画","プレゼン","宿題","勉強","レポート","課題","原稿"]],
-  ["家", ["掃除","部屋","ゴミ","片付け","引っ越し","鍵","家"]],
+  ["家", ["掃除","部屋","ゴミ","片付け","引っ越し","鍵"]],
   ["移動", ["電車","バス","駅","道","渋滞","運転","自転車","タクシー","つり革","乗"]],
   ["時間", ["時間","遅刻","待ち","予定","明日","今日","来週","今週","朝","夜中"]]
 ];
@@ -298,10 +303,9 @@ function tagsOf(text){ const out=[]; for(const [name, kws] of TAGS){ if(kws.some
 function commonLine(a,b){
   const ta=tagsOf(a), tb=tagsOf(b);
   const shared=ta.filter(t=>tb.includes(t));
-  if(shared.length) return {html:null, text:`共通点：どちらも「${shared[0]}」にまつわる雑念。`, shared:shared[0]};
-  return {html:null, text:"共通点は、まだ見えない。だからこそ、ぶつけてみる価値がある。", shared:null};
+  if(shared.length) return {text:`共通点：どちらも「${shared[0]}」にまつわる雑念。`, shared:shared[0]};
+  return {text:"共通点は、まだ見えない。だからこそ、意外性がある。", shared:null};
 }
-function esc(s){ return s; } // textContent 経由で描くためエスケープ不要
 
 let state = {thoughts:[], seeds:[], lastPair:null};
 try{
@@ -328,11 +332,17 @@ function fmtTime(ts){ const d=new Date(ts); return String(d.getHours()).padStart
 function fmtDate(ts){ const d=new Date(ts); return `${d.getMonth()+1}/${d.getDate()} ${fmtTime(ts)}`; }
 
 let toastTimer=null;
-function toast(msg){
-  els.toast.textContent = msg;
+function toast(msg, action){
+  els.toast.textContent = "";
+  const span = document.createElement("span"); span.textContent = msg; els.toast.appendChild(span);
+  if(action){
+    const btn = document.createElement("button"); btn.type="button"; btn.textContent = action.label;
+    btn.addEventListener("click", ()=>{ els.toast.classList.remove("on"); action.fn(); });
+    els.toast.appendChild(btn);
+  }
   els.toast.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>els.toast.classList.remove("on"), 2200);
+  toastTimer = setTimeout(()=>els.toast.classList.remove("on"), action?4500:2200);
 }
 
 function renderHero(popSeeds){
@@ -347,19 +357,24 @@ function renderThoughts(){
   els.grid.innerHTML = "";
   const sorted = [...state.thoughts].sort((a,b)=>b.ts-a.ts);
   for(const t of sorted){
-    const btn = document.createElement("button");
-    btn.type="button"; btn.className="tcard";
-    btn.dataset.id=t.id;
+    const card = document.createElement("div");
+    card.className="tcard"; card.dataset.id=t.id;
+    card.setAttribute("role","button"); card.setAttribute("tabindex","0");
+    card.setAttribute("aria-pressed", selected.has(t.id)?"true":"false");
+    card.setAttribute("aria-label","雑念："+t.text+"。選択するにはEnter");
     const tilt = (hashStr(t.id)%5)-2; // -2..+2
-    btn.style.transform = `rotate(${tilt}deg)`;
-    if(selected.has(t.id)) btn.classList.add("sel");
-    const span = document.createElement("span"); span.textContent=t.text; btn.appendChild(span);
-    const time = document.createElement("span"); time.className="time"; time.textContent=fmtTime(t.ts); btn.appendChild(time);
+    card.style.transform = `rotate(${tilt}deg)`;
+    if(selected.has(t.id)) card.classList.add("sel");
+    const span = document.createElement("span"); span.textContent=t.text; card.appendChild(span);
+    const time = document.createElement("span"); time.className="time"; time.textContent=fmtTime(t.ts); card.appendChild(time);
     const del = document.createElement("button"); del.type="button"; del.className="del"; del.setAttribute("aria-label","この雑念を消す"); del.textContent="×";
     del.addEventListener("click", ev=>{ ev.stopPropagation(); deleteThought(t.id); });
-    btn.appendChild(del);
-    btn.addEventListener("click", ()=>toggleSelect(t.id));
-    els.grid.appendChild(btn);
+    card.appendChild(del);
+    card.addEventListener("click", ()=>toggleSelect(t.id));
+    card.addEventListener("keydown", ev=>{
+      if(ev.key==="Enter" || ev.key===" "){ ev.preventDefault(); toggleSelect(t.id); }
+    });
+    els.grid.appendChild(card);
   }
   els.empty.hidden = state.thoughts.length>0;
   renderSlots(); updateMixButtons();
@@ -371,6 +386,7 @@ function renderSeeds(){
   for(const s of sorted){
     const card = document.createElement("div");
     card.className = "seed" + (s.starred ? " starred" : "");
+    if(s.name){ const nm=document.createElement("p"); nm.className="seed-name"; nm.textContent="「"+s.name+"」"; card.appendChild(nm); }
     const pair = document.createElement("p"); pair.className="pair";
     const aSpan=document.createElement("span"); aSpan.textContent=s.aText; pair.appendChild(aSpan);
     const x=document.createElement("span"); x.className="x"; x.textContent="×"; pair.appendChild(x);
@@ -396,7 +412,15 @@ function renderSeeds(){
     star.textContent = s.starred ? "★ 育てている" : "☆ 育てる";
     star.addEventListener("click", ()=>{ s.starred=!s.starred; save(); renderSeeds(); });
     const del=document.createElement("button"); del.type="button"; del.className="icon-btn danger"; del.textContent="種を捨てる";
-    del.addEventListener("click", ()=>{ state.seeds = state.seeds.filter(x=>x.id!==s.id); save(); renderSeeds(); renderHero(false); toast("種を捨てました"); });
+    del.addEventListener("click", ()=>{
+      const idx = state.seeds.findIndex(x=>x.id===s.id);
+      state.seeds = state.seeds.filter(x=>x.id!==s.id);
+      save(); renderSeeds(); renderHero(false);
+      toast("種を捨てました", {label:"元に戻す", fn:()=>{
+        state.seeds.splice(Math.min(idx, state.seeds.length), 0, s);
+        save(); renderSeeds(); renderHero(false);
+      }});
+    });
     acts.appendChild(star); acts.appendChild(del); card.appendChild(acts);
     const date=document.createElement("p"); date.className="date"; date.textContent="生まれた日："+fmtDate(s.ts); card.appendChild(date);
     els.seedList.appendChild(card);
@@ -429,23 +453,38 @@ function addThought(text){
     toast("その雑念は、もう集めています");
     return false;
   }
-  state.thoughts.push({id:uid(), text:t, ts:Date.now()});
+  const item = {id:uid(), text:t, ts:Date.now()};
+  state.thoughts.push(item);
   save(); renderThoughts(); renderHero(false);
+  const el = els.grid.querySelector(`[data-id="${item.id}"]`);
+  if(el){ el.scrollIntoView({behavior:"smooth", block:"nearest"}); el.classList.add("flash"); }
+  toast("書き留めました");
   return true;
 }
 function deleteThought(id){
+  const idx = state.thoughts.findIndex(t=>t.id===id);
+  if(idx<0) return;
+  const removed = state.thoughts[idx];
   state.thoughts = state.thoughts.filter(t=>t.id!==id);
   selected.delete(id);
   save(); renderThoughts(); renderHero(false);
-  toast("雑念を消しました");
+  toast("雑念を消しました", {label:"元に戻す", fn:()=>{
+    state.thoughts.splice(Math.min(idx, state.thoughts.length), 0, removed);
+    save(); renderThoughts(); renderHero(false);
+  }});
 }
 function toggleSelect(id){
+  const activeId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
   if(selected.has(id)) selected.delete(id);
   else{
     if(selected.size>=2){ const first=[...selected][0]; selected.delete(first); }
     selected.add(id);
   }
   renderThoughts();
+  if(activeId){
+    const el = els.grid.querySelector(`[data-id="${activeId}"]`);
+    if(el) el.focus({preventScroll:true});
+  }
 }
 
 function pickPair(excludeKey){
@@ -459,33 +498,47 @@ function pickPair(excludeKey){
     const key = [a.id,b.id].sort().join("|");
     if(key!==excludeKey) return {a,b,key};
   }
-  return null;
+  // フォールバック：組み合わせが1通りしかない場合（雑念ちょうど2件など）は除外を無視する
+  const a = ts[Math.floor(Math.random()*ts.length)];
+  let b = ts[Math.floor(Math.random()*ts.length)];
+  let guard=0; while(b.id===a.id && guard++<10) b = ts[Math.floor(Math.random()*ts.length)];
+  if(b.id===a.id) return null;
+  return {a,b,key:[a.id,b.id].sort().join("|")};
 }
 function questionFor(aText,bText){
   const idx = hashStr(aText+"|"+bText) % QUESTIONS.length;
   return QUESTIONS[idx](aText,bText);
 }
 
+let mixTimers = [];
+let mixGen = 0;
+function clearMixTimers(){ for(const t of mixTimers) clearTimeout(t); mixTimers=[]; }
 function openMix(a,b){
   if(animating) return;
+  clearMixTimers();
+  const gen = ++mixGen;
   animating = true; updateMixButtons();
   currentMix = {aId:a.id, bId:b.id, aText:a.text, bText:b.text};
+  state.lastPair = [a.id,b.id].sort().join("|"); // キャンセルしても次回は別組み合わせにする
+  save();
   els.flyA.textContent=a.text; els.flyB.textContent=b.text;
   els.flyA.className="fly left"; els.flyB.className="fly right";
   $("ovStage").classList.remove("collapsed");
   els.burst.classList.remove("on"); els.xmark.classList.remove("on");
   els.seedResult.classList.remove("on");
-  els.memo.value="";
+  els.memo.value=""; $("seedName").value="";
   els.overlay.hidden=false;
   document.body.style.overflow="hidden";
   requestAnimationFrame(()=>{
-    setTimeout(()=>{ els.flyA.classList.add("go-left"); els.flyB.classList.add("go-right"); }, 60);
-    setTimeout(()=>{
+    mixTimers.push(setTimeout(()=>{ if(gen!==mixGen) return; els.flyA.classList.add("go-left"); els.flyB.classList.add("go-right"); }, 60));
+    mixTimers.push(setTimeout(()=>{
+      if(gen!==mixGen) return;
       els.flyA.classList.add("bump"); els.flyB.classList.add("bump-r");
       els.burst.classList.remove("on"); void els.burst.offsetWidth; els.burst.classList.add("on");
       els.xmark.classList.add("on");
-    }, 650);
-    setTimeout(()=>{
+    }, 650));
+    mixTimers.push(setTimeout(()=>{
+      if(gen!==mixGen || !currentMix) return;
       els.resA.textContent=a.text; els.resB.textContent=b.text;
       els.resQ.textContent=questionFor(a.text,b.text);
       const c = commonLine(a.text,b.text);
@@ -497,24 +550,29 @@ function openMix(a,b){
       els.seedResult.classList.add("on");
       animating=false; updateMixButtons();
       $("saveSeedBtn").focus();
-    }, 1150);
+    }, 1150));
   });
 }
 function closeMix(){
+  clearMixTimers();
+  mixGen++;
   els.overlay.hidden=true;
   document.body.style.overflow="";
   currentMix=null; animating=false; updateMixButtons();
 }
 function saveSeed(){
-  if(!currentMix) return;
+  if(!currentMix || animating) return;
   const memo = els.memo.value.trim();
+  const name = $("seedName").value.trim();
+  const dup = state.seeds.some(s =>
+    (s.aId===currentMix.aId && s.bId===currentMix.bId) || (s.aId===currentMix.bId && s.bId===currentMix.aId));
   state.seeds.push({id:uid(), aId:currentMix.aId, bId:currentMix.bId, aText:currentMix.aText, bText:currentMix.bText,
-    q:currentMix.q, common:currentMix.common||null, memo, starred:false, ts:Date.now()});
+    q:currentMix.q, common:currentMix.common||null, memo, name, starred:false, ts:Date.now()});
   state.lastPair = [currentMix.aId,currentMix.bId].sort().join("|");
   selected.clear();
   save(); renderSeeds(); renderHero(true); renderThoughts();
   closeMix();
-  toast("種が生まれました");
+  toast(dup ? "種が生まれました（同じ組み合わせの種がもうあります）" : "種が生まれました");
   document.getElementById("seedList").scrollIntoView({behavior:"smooth", block:"start"});
 }
 
@@ -536,6 +594,8 @@ els.mixRnd.addEventListener("click", ()=>{
   if(p) openMix(p.a, p.b); else toast("組み合わせが見つかりませんでした");
 });
 $("saveSeedBtn").addEventListener("click", saveSeed);
+$("seedMemo").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); saveSeed(); } });
+$("seedName").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); saveSeed(); } });
 $("remixBtn").addEventListener("click", ()=>{
   if(animating) return;
   const exclude = currentMix ? [currentMix.aId,currentMix.bId].sort().join("|") : state.lastPair;
@@ -557,7 +617,7 @@ $("demoBtn").addEventListener("click", ()=>{
   for(const [a,b] of pairs){
     const c = commonLine(a.text,b.text);
     state.seeds.push({id:uid(), aId:a.id, bId:b.id, aText:a.text, bText:b.text,
-      q:questionFor(a.text,b.text), common:c.shared, memo:"", starred:false, ts:now});
+      q:questionFor(a.text,b.text), common:c.shared, memo:"", name:"", starred:false, ts:now});
   }
   save(); renderThoughts(); renderSeeds(); renderHero(false);
   toast("見本の雑念と種を入れました");
@@ -590,7 +650,7 @@ for(const p of PRESETS){
 }
 
 // expose for testing
-window.__app = { addThought, get state(){return state;}, get selected(){return selected;}, pickPair, commonLine, questionFor };
+window.__app = { addThought, get state(){return state;}, get selected(){return selected;}, pickPair, commonLine, questionFor, tagsOf };
 
 // init
 renderThoughts(); renderSeeds(); renderHero(false);
