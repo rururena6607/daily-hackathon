@@ -189,7 +189,7 @@ section{margin-top:28px;}
       <span class="arrow" aria-hidden="true">→</span>
       <span><span class="num" id="heroSeeds">0</span><span class="cap"> 種</span></span>
     </div>
-    <p class="note">雑念 <b>2つ</b>で、種が <b>1つ</b>生まれる。捨てた雑念は、もう戻らない。</p>
+    <p class="note">雑念 <b>2つ</b>で、種が <b>1つ</b>生まれる。種になった雑念は、もう雑念じゃない。</p>
   </div>
 
   <div class="mix" id="mixBox">
@@ -209,7 +209,7 @@ section{margin-top:28px;}
 
   <section aria-label="集めた雑念">
     <div class="sec-head"><h2>集めた雑念</h2><span class="count" id="thoughtCount"></span></div>
-    <p class="sec-desc">タップで「混ぜる」に選ぶ。×で消す。消した雑念は種の元にも戻らない。</p>
+    <p class="sec-desc">タップで「混ぜる」に選ぶ。×で消す（「元に戻す」で戻せる）。</p>
     <div class="grid" id="thoughtGrid"></div>
     <div class="empty" id="emptyState" hidden>
       <p><b>まだ雑念がありません。</b></p>
@@ -277,15 +277,24 @@ section{margin-top:28px;}
 <script>
 "use strict";
 const KEY = "zatsunen-collector-v1";
-const PRESETS = ["昼ごはん何食べよう","冷蔵庫のブーンという音","あのメール、返してない","洗濯物、干さなきゃ","明日の天気、雨かな","肩こりがひどい","電車のつり革、冷たい","あの企画、どうしよう"];
+const PRESETS = ["あの曲、なんだっけ","財布、どこに置いた","明日の服、どうしよう","冷蔵庫の卵、まだある？","あの本、読みかけだった","スマホの充電、やばい","昨日のドラマ、どうなった","歯医者の予約、忘れてた"];
 const DEMO_THOUGHTS = ["昼ごはん何食べよう","冷蔵庫のブーンという音","あのメール、返してない","洗濯物、干さなきゃ","明日の天気、雨かな","肩こりがひどい","電車のつり革、冷たい","あの企画、どうしよう","コーヒー、もう一杯","昨日の夢、変だった"];
 const QUESTIONS = [
   (a,b)=>`「${a}」の仕組みで「${b}」を作ると、どうなる？`,
   (a,b)=>`「${a}」を「${b}」のそばに置いたら、何が起きる？`,
   (a,b)=>`「${a}」と「${b}」が出会う場所は、どこ？`,
   (a,b)=>`「${a}」の困りごとを「${b}」で解決すると？`,
-  (a,b)=>`「${a}」が「${b}」になったら、誰が喜ぶ？`
+  (a,b)=>`「${a}」が「${b}」になったら、誰が喜ぶ？`,
+  (a,b)=>`「${a}」を「${b}」に変えたら、誰が困る？誰が喜ぶ？`,
+  (a,b)=>`「${a}」と「${b}」を1つにまとめた道具を作ると？`,
+  (a,b)=>`「${a}」の達人が「${b}」を始めると、どうなる？`,
+  (a,b)=>`「${a}」を「${b}」で測ると、何が見える？`,
+  (a,b)=>`「${a}」が「${b}」の形をしていたら、どう使う？`,
+  (a,b)=>`「${a}」の後に「${b}」が来ると、何が起きる？`,
+  (a,b)=>`「${a}」を「${b}」の言葉で説明すると？`
 ];
+// 長い文の組み合わせでは、文をそのまま差し込んでも自然なテンプレだけから選ぶ
+const LONG_QUESTIONS = [2, 6, 10, 3];
 const TAGS = [
   ["食", ["食べ","ごはん","おやつ","プリン","カレー","ラーメン","コーヒー","お茶","パン","お腹","空腹","味","料理","冷蔵庫","買い物","スーパー","コンビニ","ご飯"]],
   ["音", ["音","鳴る","うるさい","静か","声","音楽","歌","聞こ","電話","チャイム","アラーム","ブーン"]],
@@ -296,9 +305,12 @@ const TAGS = [
   ["仕事・作業", ["仕事","締め切り","締切","会議","資料","企画","プレゼン","宿題","勉強","レポート","課題","原稿"]],
   ["家", ["掃除","部屋","ゴミ","片付け","引っ越し","鍵"]],
   ["移動", ["電車","バス","駅","道","渋滞","運転","自転車","タクシー","つり革","乗"]],
-  ["時間", ["時間","遅刻","待ち","予定","明日","今日","来週","今週","朝","夜中"]]
+  ["時間", ["時間","遅刻","待ち","予定","明日","今日","来週","今週","朝","夜中"]],
+  ["場所", ["駅","会社","学校","店","公園","カフェ","図書館","病院","道","部屋","風呂","台所","ベランダ"]],
+  ["動物", ["犬","猫","鳥","魚","虫","ペット"]],
+  ["色", ["赤","青","白","黒","黄色","緑","ピンク","紫","金色","銀色"]]
 ];
-function hashStr(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return Math.abs(h); }
+function hashStr(s){ let h=2166136261>>>0; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15; return h>>>0; }
 function tagsOf(text){ const out=[]; for(const [name, kws] of TAGS){ if(kws.some(k=>text.includes(k))) out.push(name); } return out; }
 function commonLine(a,b){
   const ta=tagsOf(a), tb=tagsOf(b);
@@ -506,8 +518,12 @@ function pickPair(excludeKey){
   return {a,b,key:[a.id,b.id].sort().join("|")};
 }
 function questionFor(aText,bText){
-  const idx = hashStr(aText+"|"+bText) % QUESTIONS.length;
-  return QUESTIONS[idx](aText,bText);
+  const h = hashStr(aText+"|"+bText);
+  if(aText.length + bText.length > 20){
+    const idx = LONG_QUESTIONS[h % LONG_QUESTIONS.length];
+    return QUESTIONS[idx](aText,bText);
+  }
+  return QUESTIONS[h % QUESTIONS.length](aText,bText);
 }
 
 let mixTimers = [];
