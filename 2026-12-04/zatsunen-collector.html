@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>雑念コレクター — 雑念は、消すな。掛け合わせろ。</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F5F0E6; --ink:#1F1B2D; --yellow:#FFE08A; --orange:#FF6A3D; --orange-deep:#E84E1B;
+  --graypurp:#8A8399; --card:#FFFDF7; --line:rgba(31,27,45,.14);
+  --shadow-s:0 2px 6px rgba(31,27,45,.08), 0 6px 16px rgba(31,27,45,.06);
+  --shadow-m:0 4px 10px rgba(31,27,45,.10), 0 16px 32px rgba(31,27,45,.10);
+  --shadow-orange:0 6px 14px rgba(255,106,61,.35), 0 18px 34px rgba(255,106,61,.22);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+[hidden]{display:none !important;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:"Noto Sans JP", system-ui, sans-serif; color:var(--ink);
+  background-color:var(--paper);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.10 0 0 0 0 0.18 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  line-height:1.6; min-height:100vh;
+}
+button{font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+button:focus-visible, input:focus-visible{outline:3px solid var(--orange); outline-offset:2px;}
+.wrap{max-width:760px; margin:0 auto; padding:20px 20px 190px;}
+.eyebrow{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--graypurp); text-transform:uppercase; margin-bottom:10px;}
+.eyebrow .tag{display:inline-block; background:var(--ink); color:var(--paper); border-radius:999px; padding:3px 10px; letter-spacing:.08em; margin-right:8px;}
+h1{font-size:28px; font-weight:900; line-height:1.35; letter-spacing:-.01em;}
+h1 .u{position:relative; white-space:nowrap;}
+h1 .u svg{position:absolute; left:0; bottom:-6px; width:100%; height:8px;}
+.sub{margin-top:14px; font-size:15px; color:rgba(31,27,45,.78);}
+.tagline{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+.tagline span{font-size:12px; font-weight:700; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 12px; box-shadow:var(--shadow-s);}
+.tagline span.hot{background:var(--yellow); border-color:transparent;}
+
+/* hero — big numbers */
+.hero{margin-top:22px; background:var(--ink); color:var(--paper); border-radius:24px; padding:24px; box-shadow:var(--shadow-m);}
+.hero .label{font-size:11px; font-weight:700; letter-spacing:.12em; color:rgba(245,240,230,.65);}
+.hero .nums{display:flex; align-items:baseline; gap:14px; margin-top:6px; flex-wrap:wrap;}
+.hero .num{font-family:"IBM Plex Mono", ui-monospace, monospace; font-size:56px; font-weight:700; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums;}
+.hero .num.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1);}
+@keyframes pop{0%{transform:scale(1);}40%{transform:scale(1.18);}100%{transform:scale(1);}}
+.hero .cap{font-size:13px; font-weight:700;}
+.hero .arrow{font-family:"IBM Plex Mono", monospace; font-size:28px; color:var(--orange); font-weight:700;}
+.hero .note{margin-top:10px; font-size:12px; color:rgba(245,240,230,.65);}
+.hero .note b{color:var(--yellow);}
+
+/* mix control */
+.mix{margin-top:20px; background:var(--card); border-radius:20px; padding:20px; box-shadow:var(--shadow-s); border:1px solid var(--line);}
+.mix h2{font-size:16px; font-weight:700; margin-bottom:4px;}
+.mix .hint{font-size:12px; color:var(--graypurp); margin-bottom:14px;}
+.slots{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+.slot{flex:1; min-height:52px; border:2px dashed var(--line); border-radius:14px; display:flex; align-items:center; justify-content:center; padding:8px 10px; font-size:14px; font-weight:700; color:var(--graypurp); text-align:center; overflow:hidden; word-break:break-all;}
+.slot.filled{border-style:solid; border-color:var(--orange); background:var(--yellow); color:var(--ink); transform:rotate(-1deg);}
+.slot.filled:nth-child(3){transform:rotate(1deg);}
+.slot-x{font-size:20px; font-weight:900; color:var(--orange); flex:none;}
+.mixbtns{display:flex; gap:10px; flex-wrap:wrap;}
+.btn{border:none; border-radius:999px; min-height:48px; padding:12px 22px; font-size:15px; font-weight:700; transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg, var(--orange), var(--orange-deep)); color:#fff; box-shadow:var(--shadow-orange); flex:1; min-width:200px;}
+.btn-primary:disabled{background:#CFC9BD; color:#fff; box-shadow:none; cursor:not-allowed;}
+.btn-ghost{background:var(--card); border:1.5px solid var(--ink); color:var(--ink);}
+.btn-ghost:disabled{opacity:.4; cursor:not-allowed;}
+.mix .mini{margin-top:12px; font-size:12px; color:var(--graypurp);}
+
+/* sections */
+section{margin-top:28px;}
+.sec-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:4px;}
+.sec-head h2{font-size:20px; font-weight:700;}
+.sec-head .count{font-family:"IBM Plex Mono", monospace; font-size:13px; font-weight:700; color:var(--graypurp);}
+.sec-desc{font-size:12px; color:var(--graypurp); margin-bottom:14px;}
+
+/* thought cards */
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+@media (max-width:520px){ .grid{grid-template-columns:1fr;} }
+.tcard{position:relative; background:var(--yellow); border-radius:6px 6px 6px 6px; border-radius:16px; padding:14px 38px 12px 14px; min-height:64px; box-shadow:var(--shadow-s); cursor:pointer; transition:transform .18s ease, box-shadow .18s ease; text-align:left; border:2px solid transparent; width:100%; font-size:15px; line-height:1.5; color:var(--ink);}
+.tcard:hover{transform:translateY(-2px) rotate(0deg) !important; box-shadow:var(--shadow-m);}
+.tcard .time{font-size:11px; color:rgba(31,27,45,.55); font-weight:700; margin-top:6px; display:block;}
+.tcard .del{position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; border:none; background:rgba(31,27,45,.10); color:var(--ink); font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center;}
+.tcard .del:hover{background:rgba(31,27,45,.22);}
+.tcard.sel{border-color:var(--orange); box-shadow:var(--shadow-orange); transform:scale(1.02) !important;}
+.tcard.sel::after{content:"まぜる"; position:absolute; top:-11px; left:12px; background:var(--orange); color:#fff; font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px;}
+.tcard.flash{animation:flash 1.2s ease;}
+@keyframes flash{0%,100%{box-shadow:var(--shadow-s);}30%{box-shadow:0 0 0 4px var(--orange), var(--shadow-orange);}}
+
+/* empty state */
+.empty{background:var(--card); border:2px dashed var(--line); border-radius:20px; padding:28px 20px; text-align:center; box-shadow:var(--shadow-s);}
+.empty p{font-size:14px; margin-bottom:6px;}
+.empty .small{font-size:12px; color:var(--graypurp); margin-bottom:16px;}
+
+/* seed cards */
+.seed{background:var(--card); border-radius:20px; padding:18px 20px; box-shadow:var(--shadow-s); border:1px solid var(--line); margin-bottom:12px; position:relative;}
+.seed.starred{border-color:var(--orange); box-shadow:var(--shadow-orange);}
+.seed .pair{font-size:17px; font-weight:900; line-height:1.4; word-break:break-all;}
+.seed .pair .x{color:var(--orange); padding:0 4px;}
+.seed .q{margin-top:8px; font-size:14px; background:rgba(255,106,61,.08); border-left:3px solid var(--orange); border-radius:0 10px 10px 0; padding:8px 12px;}
+.seed .common{margin-top:8px; font-size:12px; color:var(--graypurp);}
+.seed .common b{color:var(--ink);}
+.seed .memo{margin-top:8px; font-size:14px;}
+.seed .memo .lbl{font-size:11px; font-weight:700; color:var(--graypurp); letter-spacing:.08em; display:block;}
+.seed .origins{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;}
+.seed .origins button{font-size:12px; font-weight:700; background:var(--yellow); border:none; border-radius:999px; padding:5px 11px; color:var(--ink);}
+.seed .seed-actions{display:flex; gap:8px; margin-top:12px;}
+.icon-btn{display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:8px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--card); font-size:13px; font-weight:700; color:var(--ink);}
+.icon-btn.on{background:var(--yellow); border-color:var(--orange);}
+.icon-btn.danger{color:#B3261E;}
+.seed .date{font-size:11px; color:var(--graypurp); margin-top:10px;}
+
+/* footer */
+.foot{margin-top:32px; font-size:12px; color:var(--graypurp); text-align:center;}
+.foot button{background:none; border:none; color:var(--graypurp); font-size:12px; text-decoration:underline; padding:8px;}
+.foot button.arm{color:#B3261E; font-weight:700; text-decoration:none; border:1px solid #B3261E; border-radius:999px; padding:8px 16px;}
+
+/* bottom input bar */
+.dock{position:fixed; left:0; right:0; bottom:0; background:rgba(245,240,230,.92); backdrop-filter:blur(10px); border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); z-index:30;}
+.dock-inner{max-width:760px; margin:0 auto;}
+.chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex:none; font-size:13px; font-weight:700; background:var(--card); border:1.5px solid var(--line); border-radius:999px; padding:8px 14px; min-height:40px; white-space:nowrap;}
+.chip:hover{border-color:var(--orange);}
+.dock-row{display:flex; gap:10px;}
+.dock-row input{flex:1; min-width:0; height:52px; border-radius:999px; border:2px solid var(--ink); background:#fff; padding:0 18px; font-size:15px; font-family:inherit; color:var(--ink);}
+.dock-row input::placeholder{color:var(--graypurp);}
+.dock-row .btn{flex:none;}
+
+/* overlay */
+.overlay{position:fixed; inset:0; background:rgba(31,27,45,.72); z-index:50; display:flex; align-items:center; justify-content:center; padding:16px;}
+.ov-card{background:var(--paper); border-radius:24px; width:100%; max-width:560px; max-height:92vh; overflow-y:auto; padding:24px; box-shadow:var(--shadow-m); position:relative;}
+.ov-stage{position:relative; height:150px; margin:6px 0 10px; transition:height .3s ease, margin .3s ease; overflow:hidden;}
+.ov-stage.collapsed{height:0; margin:0;}
+.fly{position:absolute; top:20px; width:44%; background:var(--yellow); border-radius:14px; padding:14px; font-size:15px; font-weight:700; box-shadow:var(--shadow-m); transition:transform .55s cubic-bezier(.3,1.2,.4,1), opacity .3s ease; word-break:break-all; line-height:1.5;}
+.fly.left{left:0; transform:rotate(-3deg);}
+.fly.right{right:0; transform:rotate(3deg);}
+.fly.go-left{transform:translateX(52%) rotate(0deg) scale(1.05);}
+.fly.go-right{transform:translateX(-52%) rotate(0deg) scale(1.05);}
+.fly.gone{opacity:0; transition:opacity .3s ease;}
+.fly.bump{animation:bump .22s ease 2;}
+@keyframes bump{0%{transform:translateX(52%) scale(1.05);}50%{transform:translateX(46%) scale(1.12);}100%{transform:translateX(52%) scale(1.05);}}
+.fly.bump-r{animation:bumpR .22s ease 2;}
+@keyframes bumpR{0%{transform:translateX(-52%) scale(1.05);}50%{transform:translateX(-46%) scale(1.12);}100%{transform:translateX(-52%) scale(1.05);}}
+.burst{position:absolute; left:50%; top:50%; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:4px solid var(--orange); opacity:0; pointer-events:none;}
+.burst.on{animation:burst .5s ease-out;}
+@keyframes burst{0%{opacity:.9; transform:scale(.3);}100%{opacity:0; transform:scale(1.6);}}
+.ov-stage .xmark{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:30px; font-weight:900; color:var(--orange); opacity:0; transition:opacity .2s ease;}
+.ov-stage .xmark.on{opacity:1;}
+.seed-result{opacity:0; transform:scale(.92) translateY(8px); transition:opacity .3s ease, transform .3s cubic-bezier(.2,1.4,.4,1);}
+.seed-result.on{opacity:1; transform:scale(1) translateY(0);}
+.seed-result .pair{font-size:20px; font-weight:900; line-height:1.4; word-break:break-all;}
+.seed-result .pair .x{color:var(--orange); padding:0 4px;}
+.seed-result .q{margin-top:10px; font-size:14px; background:rgba(255,106,61,.08); border-left:3px solid var(--orange); border-radius:0 10px 10px 0; padding:10px 12px;}
+.seed-result .common{margin-top:10px; font-size:12px; color:var(--graypurp);}
+.seed-result .common b{color:var(--ink);}
+.seed-result .ask{margin-top:10px; font-size:13px; font-weight:700;}
+.seed-result label{display:block; margin-top:14px; font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--graypurp);}
+.seed-result input{width:100%; height:48px; margin-top:6px; border-radius:12px; border:2px solid var(--line); background:#fff; padding:0 14px; font-size:15px; font-family:inherit; color:var(--ink);}
+.ov-btns{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
+.ov-close{position:absolute; top:12px; right:12px; width:40px; height:40px; border-radius:50%; border:none; background:rgba(31,27,45,.08); font-size:18px; line-height:1;}
+
+/* toast */
+.toast{position:fixed; left:50%; bottom:170px; transform:translateX(-50%) translateY(10px); background:var(--ink); color:var(--paper); font-size:13px; font-weight:700; border-radius:999px; padding:10px 18px; opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; z-index:60; max-width:90vw; text-align:center;}
+.toast.on{opacity:1; transform:translateX(-50%) translateY(0);}
+@media (max-width:520px){
+  h1{font-size:24px;}
+  .hero .num{font-size:44px;}
+  .wrap{padding:16px 16px 190px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow"><span class="tag">ざつ</span>切り口：雑念 — 第16回</p>
+    <h1>雑念は、消すな。<br><span class="u">掛け合わせろ。<svg viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 Q 25 1 50 5 T 100 5 T 150 5 T 198 5" fill="none" stroke="#FF6A3D" stroke-width="3" stroke-linecap="round"/></svg></span></h1>
+    <p class="sub">浮かんだ瞬間に1行。2つぶつければ、アイデアの種になる。<br>集中できない人ほど、アイデアが多い。</p>
+    <div class="tagline"><span class="hot">消さない。整理しない。混ぜてみる。</span><span>雑念が多いほど、種は増える</span></div>
+  </header>
+
+  <div class="hero" role="status" aria-label="集めた雑念と生まれた種の数">
+    <div class="label">ZATSUNEN → SEEDS</div>
+    <div class="nums">
+      <span><span class="num" id="heroThoughts">0</span><span class="cap"> 雑念</span></span>
+      <span class="arrow" aria-hidden="true">→</span>
+      <span><span class="num" id="heroSeeds">0</span><span class="cap"> 種</span></span>
+    </div>
+    <p class="note">雑念 <b>2つ</b>で、種が <b>1つ</b>生まれる。捨てた雑念は、もう戻らない。</p>
+  </div>
+
+  <div class="mix" id="mixBox">
+    <h2>2つの雑念を、ぶつける</h2>
+    <p class="hint">カードをタップして2つ選ぶか、おまかせで混ぜる。同じ組み合わせは続けて出ない。</p>
+    <div class="slots">
+      <div class="slot" id="slotA">1つめを選んでください</div>
+      <span class="slot-x" aria-hidden="true">×</span>
+      <div class="slot" id="slotB">2つめを選んでください</div>
+    </div>
+    <div class="mixbtns">
+      <button class="btn btn-primary" id="mixSelectedBtn" disabled>選んだ2つを混ぜる</button>
+      <button class="btn btn-ghost" id="mixRandomBtn" disabled>おまかせで混ぜる</button>
+    </div>
+    <p class="mini" id="mixMini">雑念が2つ以上あると、混ぜられます。</p>
+  </div>
+
+  <section aria-label="集めた雑念">
+    <div class="sec-head"><h2>集めた雑念</h2><span class="count" id="thoughtCount"></span></div>
+    <p class="sec-desc">タップで「混ぜる」に選ぶ。×で消す。消した雑念は種の元にも戻らない。</p>
+    <div class="grid" id="thoughtGrid"></div>
+    <div class="empty" id="emptyState" hidden>
+      <p><b>まだ雑念がありません。</b></p>
+      <p class="small">浮かんだことは、忘れる前に1行で書き留める。<br>下の入力欄からどうぞ。</p>
+      <button class="btn btn-ghost" id="demoBtn">見本の雑念を入れる</button>
+      <p class="small" style="margin:12px 0 0;">見本は「昼ごはん何食べよう」など10件。あとから1件ずつ消せます。</p>
+    </div>
+  </section>
+
+  <section aria-label="生まれた種">
+    <div class="sec-head"><h2>生まれた種</h2><span class="count" id="seedCount"></span></div>
+    <p class="sec-desc">★をつけた種は上に固定される。元の雑念のチップをタップすると、元のカードまで飛べる。</p>
+    <div id="seedList"></div>
+    <div class="empty" id="seedEmpty" hidden>
+      <p><b>まだ種がありません。</b></p>
+      <p class="small">2つの雑念をぶつけると、ここに種が生えます。</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>データはこのブラウザだけに保存されます。送信も共有もされません。</p>
+    <button id="resetBtn" type="button">すべての記録を消す</button>
+  </footer>
+</div>
+
+<div class="dock">
+  <div class="dock-inner">
+    <div class="chips" id="presetChips" aria-label="よくある雑念"></div>
+    <div class="dock-row">
+      <input id="thoughtInput" type="text" placeholder="雑念を1行で…" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="雑念を書き留める">
+      <button class="btn btn-primary" id="addBtn" type="button">書き留める</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="雑念を混ぜる">
+  <div class="ov-card">
+    <button class="ov-close" id="ovClose" type="button" aria-label="閉じる">×</button>
+    <div class="ov-stage" id="ovStage">
+      <div class="fly left" id="flyA"></div>
+      <div class="fly right" id="flyB"></div>
+      <div class="burst" id="burst"></div>
+      <div class="xmark" id="xmark">×</div>
+    </div>
+    <div class="seed-result" id="seedResult">
+      <p class="pair"><span id="resA"></span><span class="x">×</span><span id="resB"></span></p>
+      <p class="q" id="resQ"></p>
+      <p class="common" id="resCommon"></p>
+      <p class="ask">誰の、どんな困りごとを解決する？</p>
+      <label for="seedMemo">この種の一言メモ（任意）</label>
+      <input id="seedMemo" type="text" placeholder="例：揺れを楽しむ、持ち運べるデザート" maxlength="60" autocomplete="off">
+      <div class="ov-btns">
+        <button class="btn btn-primary" id="saveSeedBtn" type="button">種にする</button>
+        <button class="btn btn-ghost" id="remixBtn" type="button">もう一度混ぜる</button>
+        <button class="btn btn-ghost" id="cancelMixBtn" type="button">やめる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const KEY = "zatsunen-collector-v1";
+const PRESETS = ["昼ごはん何食べよう","冷蔵庫のブーンという音","あのメール、返してない","洗濯物、干さなきゃ","明日の天気、雨かな","肩こりがひどい","電車のつり革、冷たい","あの企画、どうしよう"];
+const DEMO_THOUGHTS = ["昼ごはん何食べよう","冷蔵庫のブーンという音","あのメール、返してない","洗濯物、干さなきゃ","明日の天気、雨かな","肩こりがひどい","電車のつり革、冷たい","あの企画、どうしよう","コーヒー、もう一杯","昨日の夢、変だった"];
+const QUESTIONS = [
+  (a,b)=>`「${a}」の仕組みで「${b}」を作ると、どうなる？`,
+  (a,b)=>`「${a}」を「${b}」のそばに置いたら、何が起きる？`,
+  (a,b)=>`「${a}」と「${b}」が出会う場所は、どこ？`,
+  (a,b)=>`「${a}」の困りごとを「${b}」で解決すると？`,
+  (a,b)=>`「${a}」が「${b}」になったら、誰が喜ぶ？`
+];
+const TAGS = [
+  ["食", ["食べ","ごはん","昼","夜","おやつ","プリン","カレー","ラーメン","コーヒー","お茶","パン","お腹","空腹","味","料理","冷蔵庫","買い物","スーパー","コンビニ","ご飯"]],
+  ["音", ["音","鳴る","うるさい","静か","声","音楽","歌","聞こ","電話","チャイム","アラーム","ブーン"]],
+  ["天気・空", ["天気","雨","晴れ","曇り","雪","風","寒い","暑い","洗濯","傘","空"]],
+  ["からだ", ["疲れ","眠い","寝","肩","腰","頭","痛い","歩く","走る","運動","体調","風邪","眠"]],
+  ["お金", ["お金","給料","貯金","値段","高い","安い","セール","家賃","請求","財布"]],
+  ["人", ["友達","先輩","上司","家族","母","父","彼","彼女","誰か","メール","連絡","返信","LINE","先生"]],
+  ["仕事・作業", ["仕事","締め切り","締切","会議","資料","企画","プレゼン","宿題","勉強","レポート","課題","原稿"]],
+  ["家", ["掃除","部屋","ゴミ","片付け","引っ越し","鍵","家"]],
+  ["移動", ["電車","バス","駅","道","渋滞","運転","自転車","タクシー","つり革","乗"]],
+  ["時間", ["時間","遅刻","待ち","予定","明日","今日","来週","今週","朝","夜中"]]
+];
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return Math.abs(h); }
+function tagsOf(text){ const out=[]; for(const [name, kws] of TAGS){ if(kws.some(k=>text.includes(k))) out.push(name); } return out; }
+function commonLine(a,b){
+  const ta=tagsOf(a), tb=tagsOf(b);
+  const shared=ta.filter(t=>tb.includes(t));
+  if(shared.length) return {html:null, text:`共通点：どちらも「${shared[0]}」にまつわる雑念。`, shared:shared[0]};
+  return {html:null, text:"共通点は、まだ見えない。だからこそ、ぶつけてみる価値がある。", shared:null};
+}
+function esc(s){ return s; } // textContent 経由で描くためエスケープ不要
+
+let state = {thoughts:[], seeds:[], lastPair:null};
+try{
+  const raw = localStorage.getItem(KEY);
+  if(raw){ const p = JSON.parse(raw); if(p && Array.isArray(p.thoughts) && Array.isArray(p.seeds)) state = p; }
+}catch(e){}
+let selected = new Set();
+let currentMix = null; // {aId,bId,aText,bText}
+let animating = false;
+
+const $ = id=>document.getElementById(id);
+const els = { grid:$("thoughtGrid"), seedList:$("seedList"), empty:$("emptyState"), seedEmpty:$("seedEmpty"),
+  heroT:$("heroThoughts"), heroS:$("heroSeeds"), tCount:$("thoughtCount"), sCount:$("seedCount"),
+  slotA:$("slotA"), slotB:$("slotB"), mixSel:$("mixSelectedBtn"), mixRnd:$("mixRandomBtn"), mixMini:$("mixMini"),
+  input:$("thoughtInput"), addBtn:$("addBtn"), toast:$("toast"), overlay:$("overlay"), flyA:$("flyA"), flyB:$("flyB"),
+  burst:$("burst"), xmark:$("xmark"), seedResult:$("seedResult"), resA:$("resA"), resB:$("resB"),
+  resQ:$("resQ"), resCommon:$("resCommon"), memo:$("seedMemo") };
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function fmtTime(ts){ const d=new Date(ts); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function fmtDate(ts){ const d=new Date(ts); return `${d.getMonth()+1}/${d.getDate()} ${fmtTime(ts)}`; }
+
+let toastTimer=null;
+function toast(msg){
+  els.toast.textContent = msg;
+  els.toast.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>els.toast.classList.remove("on"), 2200);
+}
+
+function renderHero(popSeeds){
+  els.heroT.textContent = state.thoughts.length;
+  els.heroS.textContent = state.seeds.length;
+  els.tCount.textContent = state.thoughts.length ? state.thoughts.length + "件" : "";
+  els.sCount.textContent = state.seeds.length ? state.seeds.length + "件" : "";
+  if(popSeeds){ els.heroS.classList.remove("pop"); void els.heroS.offsetWidth; els.heroS.classList.add("pop"); }
+}
+
+function renderThoughts(){
+  els.grid.innerHTML = "";
+  const sorted = [...state.thoughts].sort((a,b)=>b.ts-a.ts);
+  for(const t of sorted){
+    const btn = document.createElement("button");
+    btn.type="button"; btn.className="tcard";
+    btn.dataset.id=t.id;
+    const tilt = (hashStr(t.id)%5)-2; // -2..+2
+    btn.style.transform = `rotate(${tilt}deg)`;
+    if(selected.has(t.id)) btn.classList.add("sel");
+    const span = document.createElement("span"); span.textContent=t.text; btn.appendChild(span);
+    const time = document.createElement("span"); time.className="time"; time.textContent=fmtTime(t.ts); btn.appendChild(time);
+    const del = document.createElement("button"); del.type="button"; del.className="del"; del.setAttribute("aria-label","この雑念を消す"); del.textContent="×";
+    del.addEventListener("click", ev=>{ ev.stopPropagation(); deleteThought(t.id); });
+    btn.appendChild(del);
+    btn.addEventListener("click", ()=>toggleSelect(t.id));
+    els.grid.appendChild(btn);
+  }
+  els.empty.hidden = state.thoughts.length>0;
+  renderSlots(); updateMixButtons();
+}
+
+function renderSeeds(){
+  els.seedList.innerHTML = "";
+  const sorted = [...state.seeds].sort((a,b)=> (b.starred-a.starred) || (b.ts-a.ts));
+  for(const s of sorted){
+    const card = document.createElement("div");
+    card.className = "seed" + (s.starred ? " starred" : "");
+    const pair = document.createElement("p"); pair.className="pair";
+    const aSpan=document.createElement("span"); aSpan.textContent=s.aText; pair.appendChild(aSpan);
+    const x=document.createElement("span"); x.className="x"; x.textContent="×"; pair.appendChild(x);
+    const bSpan=document.createElement("span"); bSpan.textContent=s.bText; pair.appendChild(bSpan);
+    card.appendChild(pair);
+    const q=document.createElement("p"); q.className="q"; q.textContent=s.q; card.appendChild(q);
+    if(s.common){ const c=document.createElement("p"); c.className="common"; const b=document.createElement("b"); b.textContent=`共通点：どちらも「${s.common}」にまつわる雑念。`; c.appendChild(b); card.appendChild(c); }
+    if(s.memo){ const m=document.createElement("p"); m.className="memo"; const l=document.createElement("span"); l.className="lbl"; l.textContent="この種の一言"; m.appendChild(l); const t=document.createTextNode(s.memo); m.appendChild(t); card.appendChild(m); }
+    const origins=document.createElement("div"); origins.className="origins";
+    for(const [tid, ttext] of [[s.aId,s.aText],[s.bId,s.bText]]){
+      const chip=document.createElement("button"); chip.type="button"; chip.textContent="元："+ttext;
+      chip.addEventListener("click", ()=>{
+        const el = els.grid.querySelector(`[data-id="${tid}"]`);
+        if(el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+        else toast("元の雑念は、もう消えています");
+      });
+      origins.appendChild(chip);
+    }
+    card.appendChild(origins);
+    const acts=document.createElement("div"); acts.className="seed-actions";
+    const star=document.createElement("button"); star.type="button"; star.className="icon-btn"+(s.starred?" on":"");
+    star.setAttribute("aria-pressed", s.starred?"true":"false");
+    star.textContent = s.starred ? "★ 育てている" : "☆ 育てる";
+    star.addEventListener("click", ()=>{ s.starred=!s.starred; save(); renderSeeds(); });
+    const del=document.createElement("button"); del.type="button"; del.className="icon-btn danger"; del.textContent="種を捨てる";
+    del.addEventListener("click", ()=>{ state.seeds = state.seeds.filter(x=>x.id!==s.id); save(); renderSeeds(); renderHero(false); toast("種を捨てました"); });
+    acts.appendChild(star); acts.appendChild(del); card.appendChild(acts);
+    const date=document.createElement("p"); date.className="date"; date.textContent="生まれた日："+fmtDate(s.ts); card.appendChild(date);
+    els.seedList.appendChild(card);
+  }
+  els.seedEmpty.hidden = state.seeds.length>0;
+}
+
+function renderSlots(){
+  const sel = [...selected].map(id=>state.thoughts.find(t=>t.id===id)).filter(Boolean);
+  const [a,b]=sel;
+  els.slotA.textContent = a ? a.text : "1つめを選んでください";
+  els.slotB.textContent = b ? b.text : "2つめを選んでください";
+  els.slotA.classList.toggle("filled", !!a);
+  els.slotB.classList.toggle("filled", !!b);
+}
+function updateMixButtons(){
+  const n = state.thoughts.length;
+  els.mixSel.disabled = selected.size!==2 || animating;
+  els.mixRnd.disabled = n<2 || animating;
+  els.mixMini.textContent = n<2 ? "雑念が2つ以上あると、混ぜられます。" : (selected.size===2 ? "選んだ2つを混ぜられます。おまかせもできます。" : "カードをタップして2つ選ぶか、おまかせで混ぜる。");
+}
+
+function addThought(text){
+  const t = (text||"").trim();
+  if(!t){ return false; }
+  if(state.thoughts.some(x=>x.text===t)){
+    const ex = state.thoughts.find(x=>x.text===t);
+    const el = els.grid.querySelector(`[data-id="${ex.id}"]`);
+    if(el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    toast("その雑念は、もう集めています");
+    return false;
+  }
+  state.thoughts.push({id:uid(), text:t, ts:Date.now()});
+  save(); renderThoughts(); renderHero(false);
+  return true;
+}
+function deleteThought(id){
+  state.thoughts = state.thoughts.filter(t=>t.id!==id);
+  selected.delete(id);
+  save(); renderThoughts(); renderHero(false);
+  toast("雑念を消しました");
+}
+function toggleSelect(id){
+  if(selected.has(id)) selected.delete(id);
+  else{
+    if(selected.size>=2){ const first=[...selected][0]; selected.delete(first); }
+    selected.add(id);
+  }
+  renderThoughts();
+}
+
+function pickPair(excludeKey){
+  const ts = state.thoughts;
+  if(ts.length<2) return null;
+  for(let i=0;i<12;i++){
+    const a = ts[Math.floor(Math.random()*ts.length)];
+    let b = ts[Math.floor(Math.random()*ts.length)];
+    let guard=0; while(b.id===a.id && guard++<10) b = ts[Math.floor(Math.random()*ts.length)];
+    if(b.id===a.id) continue;
+    const key = [a.id,b.id].sort().join("|");
+    if(key!==excludeKey) return {a,b,key};
+  }
+  return null;
+}
+function questionFor(aText,bText){
+  const idx = hashStr(aText+"|"+bText) % QUESTIONS.length;
+  return QUESTIONS[idx](aText,bText);
+}
+
+function openMix(a,b){
+  if(animating) return;
+  animating = true; updateMixButtons();
+  currentMix = {aId:a.id, bId:b.id, aText:a.text, bText:b.text};
+  els.flyA.textContent=a.text; els.flyB.textContent=b.text;
+  els.flyA.className="fly left"; els.flyB.className="fly right";
+  $("ovStage").classList.remove("collapsed");
+  els.burst.classList.remove("on"); els.xmark.classList.remove("on");
+  els.seedResult.classList.remove("on");
+  els.memo.value="";
+  els.overlay.hidden=false;
+  document.body.style.overflow="hidden";
+  requestAnimationFrame(()=>{
+    setTimeout(()=>{ els.flyA.classList.add("go-left"); els.flyB.classList.add("go-right"); }, 60);
+    setTimeout(()=>{
+      els.flyA.classList.add("bump"); els.flyB.classList.add("bump-r");
+      els.burst.classList.remove("on"); void els.burst.offsetWidth; els.burst.classList.add("on");
+      els.xmark.classList.add("on");
+    }, 650);
+    setTimeout(()=>{
+      els.resA.textContent=a.text; els.resB.textContent=b.text;
+      els.resQ.textContent=questionFor(a.text,b.text);
+      const c = commonLine(a.text,b.text);
+      els.resCommon.textContent=c.text;
+      currentMix.common = c.shared;
+      currentMix.q = els.resQ.textContent;
+      els.flyA.classList.add("gone"); els.flyB.classList.add("gone"); els.xmark.classList.remove("on");
+      $("ovStage").classList.add("collapsed");
+      els.seedResult.classList.add("on");
+      animating=false; updateMixButtons();
+      $("saveSeedBtn").focus();
+    }, 1150);
+  });
+}
+function closeMix(){
+  els.overlay.hidden=true;
+  document.body.style.overflow="";
+  currentMix=null; animating=false; updateMixButtons();
+}
+function saveSeed(){
+  if(!currentMix) return;
+  const memo = els.memo.value.trim();
+  state.seeds.push({id:uid(), aId:currentMix.aId, bId:currentMix.bId, aText:currentMix.aText, bText:currentMix.bText,
+    q:currentMix.q, common:currentMix.common||null, memo, starred:false, ts:Date.now()});
+  state.lastPair = [currentMix.aId,currentMix.bId].sort().join("|");
+  selected.clear();
+  save(); renderSeeds(); renderHero(true); renderThoughts();
+  closeMix();
+  toast("種が生まれました");
+  document.getElementById("seedList").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+els.addBtn.addEventListener("click", ()=>{
+  if(addThought(els.input.value)){ els.input.value=""; els.input.focus(); }
+});
+els.input.addEventListener("keydown", e=>{
+  if(e.key==="Enter" && !e.isComposing){
+    e.preventDefault();
+    if(addThought(els.input.value)){ els.input.value=""; }
+  }
+});
+els.mixSel.addEventListener("click", ()=>{
+  const sel=[...selected].map(id=>state.thoughts.find(t=>t.id===id)).filter(Boolean);
+  if(sel.length===2) openMix(sel[0], sel[1]);
+});
+els.mixRnd.addEventListener("click", ()=>{
+  const p = pickPair(state.lastPair);
+  if(p) openMix(p.a, p.b); else toast("組み合わせが見つかりませんでした");
+});
+$("saveSeedBtn").addEventListener("click", saveSeed);
+$("remixBtn").addEventListener("click", ()=>{
+  if(animating) return;
+  const exclude = currentMix ? [currentMix.aId,currentMix.bId].sort().join("|") : state.lastPair;
+  const p = pickPair(exclude);
+  if(p) openMix(p.a, p.b); else toast("ほかの組み合わせがありません");
+});
+$("cancelMixBtn").addEventListener("click", closeMix);
+$("ovClose").addEventListener("click", closeMix);
+els.overlay.addEventListener("click", e=>{ if(e.target===els.overlay) closeMix(); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && !els.overlay.hidden) closeMix(); });
+
+$("demoBtn").addEventListener("click", ()=>{
+  if(state.thoughts.length>0) return;
+  const now=Date.now();
+  DEMO_THOUGHTS.forEach((t,i)=>state.thoughts.push({id:uid(), text:t, ts:now - (DEMO_THOUGHTS.length-i)*60000}));
+  // 見本の種2件（同じ組み合わせロジックで決定論的に生成）
+  const [t0,t1,t2] = state.thoughts;
+  const pairs=[[t0,t1],[t1,t2]];
+  for(const [a,b] of pairs){
+    const c = commonLine(a.text,b.text);
+    state.seeds.push({id:uid(), aId:a.id, bId:b.id, aText:a.text, bText:b.text,
+      q:questionFor(a.text,b.text), common:c.shared, memo:"", starred:false, ts:now});
+  }
+  save(); renderThoughts(); renderSeeds(); renderHero(false);
+  toast("見本の雑念と種を入れました");
+});
+
+let resetArmed=false, resetTimer=null;
+$("resetBtn").addEventListener("click", ()=>{
+  if(!resetArmed){
+    resetArmed=true;
+    $("resetBtn").textContent="本当にすべて消しますか？";
+    $("resetBtn").classList.add("arm");
+    resetTimer=setTimeout(()=>{ resetArmed=false; $("resetBtn").textContent="すべての記録を消す"; $("resetBtn").classList.remove("arm"); }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer); resetArmed=false;
+  state={thoughts:[], seeds:[], lastPair:null};
+  selected.clear();
+  save(); renderThoughts(); renderSeeds(); renderHero(false);
+  $("resetBtn").textContent="すべての記録を消す"; $("resetBtn").classList.remove("arm");
+  toast("すべての記録を消しました");
+});
+
+// preset chips
+const chipWrap=$("presetChips");
+for(const p of PRESETS){
+  const c=document.createElement("button");
+  c.type="button"; c.className="chip"; c.textContent="＋ "+p;
+  c.addEventListener("click", ()=>{ addThought(p); });
+  chipWrap.appendChild(c);
+}
+
+// expose for testing
+window.__app = { addThought, get state(){return state;}, get selected(){return selected;}, pickPair, commonLine, questionFor };
+
+// init
+renderThoughts(); renderSeeds(); renderHero(false);
+</script>
+</body>
+</html>
