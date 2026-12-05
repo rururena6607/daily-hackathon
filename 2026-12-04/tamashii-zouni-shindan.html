@@ -123,6 +123,14 @@ h1 .accent{color:var(--shu)}
 .life .life-label{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--yuzu);margin:0 0 4px}
 .life p{margin:0;font-size:15px;color:#FFF6DC}
 
+/* ---- reaction（ツッコミ） ---- */
+.reaction{
+  margin-top:16px;padding:18px 20px;border-radius:16px;background:var(--card);
+  box-shadow:var(--shadow);border-left:4px solid var(--shu);
+}
+.reaction-main{font-size:16px;font-weight:700;margin:0}
+.reaction-sub{font-size:14px;color:var(--muted);margin:8px 0 0}
+
 /* ---- score breakdown ---- */
 .break{margin-top:20px}
 .break h3{font-size:13px;font-weight:700;letter-spacing:.08em;margin:0 0 12px;color:var(--muted)}
@@ -215,6 +223,7 @@ footer a{color:var(--shu)}
     <div class="step on" data-step="1">1 餅</div>
     <div class="step" data-step="2">2 汁</div>
     <div class="step" data-step="3">3 具材</div>
+    <div class="step" data-step="4">4 焼き方</div>
   </div>
 
   <div id="step1" class="qstep">
@@ -243,6 +252,16 @@ footer a{color:var(--shu)}
     <div class="opts cols2" id="ingOpts" role="group" aria-label="具材"></div>
     <div class="navrow">
       <button class="btn btn-ghost" type="button" id="backTo2">もどる</button>
+      <button class="btn btn-primary" type="button" id="toStep4" disabled>次へ</button>
+    </div>
+  </div>
+
+  <div id="step4" class="qstep" hidden>
+    <p class="q-title serif">Q4. 餅は、焼く？煮る？</p>
+    <p class="q-hint">お正月の雑煮の餅をどう入れるかで選んでください。</p>
+    <div class="opts" id="yakiOpts" role="group" aria-label="餅の焼き方"></div>
+    <div class="navrow">
+      <button class="btn btn-ghost" type="button" id="backTo3">もどる</button>
       <button class="btn btn-primary" type="button" id="diagnoseBtn" disabled>診断する</button>
     </div>
   </div>
@@ -276,13 +295,18 @@ footer a{color:var(--shu)}
     </div>
   </div>
 
+  <div class="reaction">
+    <p class="reaction-main" id="resMessage"></p>
+    <p class="reaction-sub" id="resReaction"></p>
+  </div>
+
   <div class="break">
     <h3>なぜ、ここが出たのか — あなたの選択との一致度</h3>
     <div id="scoreList"></div>
     <p class="reasons" id="tiedNote" hidden></p>
     <button class="linkbtn" type="button" id="moreScoresBtn" hidden>4位〜6位を見る</button>
     <div id="scoreListMore" hidden></div>
-    <p class="reasons" style="margin-top:10px">一致度は、餅・汁・具材の選択が各県の代表的な雑煮とどれだけ重なったかで計算しています。★は、その土地ならではの具材です。同じ県でも家庭によって雑煮は違います。ここに出るのは代表的な一例です。</p>
+    <p class="reasons" style="margin-top:10px">一致度は、餅・汁・具材・焼き方の選択が各県の代表的な雑煮とどれだけ重なったかで計算しています。★は、その土地ならではの具材です。同じ県でも家庭によって雑煮は違います。ここに出るのは代表的な一例です。</p>
   </div>
 
   <div class="actions">
@@ -372,6 +396,11 @@ const SOUP_OPTS=[
   {id:"ago",label:"あごだし",note:"干したとびうおのだし"},
   {id:"azuki",label:"小豆（ぜんざい風）",note:"甘い小豆の汁"}
 ];
+const YAKI_OPTS=[
+  {id:"yaku",label:"焼く",note:"香ばしく焼いてから汁に入れる"},
+  {id:"niru",label:"煮る",note:"焼かずに汁で煮る"},
+  {id:"any",label:"こだわらない",note:"焼く・煮るは気にしない"}
+];
 const ING_OPTS=[
   {id:"tori",label:"鶏肉"},{id:"buri",label:"ブリ"},
   {id:"kaki",label:"牡蠣"},{id:"sake",label:"鮭・いくら"},
@@ -385,53 +414,53 @@ const ING_OPTS=[
 ];
 /* 47都道府県の代表的な雑煮（文科省「全国の雑煮」・旅Pocket「ご当地お雑煮図鑑」・Weblio「雑煮」を参考に代表例としてまとめたもの。ingは説明文に裏付けのある具材だけ） */
 const PREFS=[
-{id:"hokkaido",name:"北海道",region:"北海道",mochi:["kaku"],soup:"sumashi",ing:["tori"],dish:"鶏肉と三つ葉のすまし雑煮",desc:"角餅を焼いて、鶏肉・三つ葉・かまぼこ・なるとをすまし汁で。開拓の歴史とともに、各地の雑煮が混ざり合った土地です。",life:"鶏肉も三つ葉もなるとも、みんな仲間。広い器で受け止める生き方"},
-{id:"aomori",name:"青森県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["kujira","daikon"],dish:"くじら雑煮",desc:"八戸の郷土食。すまし汁に角餅、くじら・大根・にんじん・ごぼう・じゃがいも。くじらが貴重なごちそうだった時代の味です。",life:"くじらのように、でっかいものを一度に味わう生き方"},
-{id:"iwate",name:"岩手県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["kurumi","sake"],dish:"クルミ雑煮",desc:"すまし汁に角餅、ひき菜（凍らせた野菜）と、いくら。餅を取り出して甘いクルミのタレにつけて食べると、二度おいしい。",life:"クルミのタレで二度おいしい。ひとつのものを二通りに楽しむ生き方"},
-{id:"miyagi",name:"宮城県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["haze","seri"],dish:"焼きハゼ雑煮",desc:"仙台の名物。すまし汁に角餅、香ばしく焼いたハゼ（魚）とせり、かまぼこ。ハゼの香りが正月の食卓を決めます。",life:"焼きハゼの香ばしさが決め手。脇役を主役にする生き方"},
-{id:"akita",name:"秋田県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["wakame","negi"],dish:"男鹿雑煮",desc:"男鹿半島の雑煮。すまし汁に角餅、ごぼう・長ねぎ・わかめなどの海草。海の恵みを素直にいただく味です。",life:"男鹿の海の恵みを素直にいただく、飾らない生き方"},
-{id:"yamagata",name:"山形県",region:"東北",mochi:["maru"],soup:"sumashi",ing:["natto"],dish:"庄内雑煮・納豆雑煮",desc:"角餅が一般的な東日本で珍しく丸餅を使う庄内雑煮。西日本との交易の名残です。納豆を入れる納豆雑煮も山形ならでは。",life:"庄内の丸餅のように、東の土地で西の心を守る生き方"},
-{id:"fukushima",name:"福島県",region:"東北",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"こづゆ雑煮",desc:"会津のこづゆを思わせる、具だくさんのすまし雑煮。角餅に鶏肉・里芋・大根など、たくさんの具を煮込みます。",life:"こづゆのように、具だくさんでみんなをまかなう生き方"},
-{id:"ibaraki",name:"茨城県",region:"関東",mochi:["kaku"],soup:"shiromiso",ing:["tofu"],dish:"白和え雑煮",desc:"豆腐ペーストと白みその甘めのスープに、焼いた角餅。ちょっと変わった組み合わせを、堂々と真ん中に置く雑煮です。",life:"白和えのように、変わり種を堂々と真ん中に置く生き方"},
-{id:"tochigi",name:"栃木県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と里芋のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・にんじん。定番の組み合わせで、ぶれない味です。",life:"定番の安心感を大事にする、ぶれない生き方"},
-{id:"gunma",name:"群馬県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と根菜のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・にんじん。根菜の力強さが冬の体をあたためます。",life:"根菜の力強さで、冬を乗り切る生き方"},
-{id:"saitama",name:"埼玉県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori"],dish:"鶏肉と小松菜のすまし雑煮",desc:"すまし汁に角餅、鶏肉・小松菜・かまぼこ。関東の定番をちょうどよくまとめた雑煮です。",life:"鶏肉と小松菜のバランスで、ちょうどよく暮らす生き方"},
-{id:"chiba",name:"千葉県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["haba"],dish:"はば雑煮",desc:"房総・九十九里の郷土食。すまし汁に角餅、炙った「はば海苔」をのせます。磯の香りが高く、具はほぼ海苔だけの潔い雑煮です。",life:"はば海苔の磯の香りで、幅を利かせる生き方"},
-{id:"tokyo",name:"東京都",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori"],dish:"菜鶏雑煮",desc:"江戸の雑煮。すまし汁に焼いた角餅、鶏肉・かまぼこ・小松菜・柚子・海苔。野菜と鶏肉のバランスが江戸っ子の味です。",life:"菜鶏雑煮のように、野菜も肉もバランスよく取り入れる生き方"},
-{id:"kanagawa",name:"神奈川県",region:"関東",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"鶏肉と里芋のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根。港町の雑煮らしく、関東の定番に少しだけ新しい風が混ざります。",life:"港町の雑煮のように、新しいものも古いものも混ぜる生き方"},
-{id:"niigata",name:"新潟県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["sake","daikon"],dish:"鮭といくらの雑煮",desc:"すまし汁に角餅、鮭といくら。大根・人参・牛蒡・長ネギ・コンニャク・銀杏も入る越後雑煮は、赤い輝きが正月の食卓を華やかにします。",life:"鮭といくらの赤い輝きで、年始を派手に祝う生き方"},
-{id:"toyama",name:"富山県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["buri"],dish:"ブリ雑煮",desc:"すまし汁に角餅、冬のごちそう・ブリ。富山湾のブリは年始の主役です。",life:"ブリのように、冬のごちそうをど真ん中に置く生き方"},
-{id:"ishikawa",name:"石川県",region:"中部",mochi:["maru"],soup:"sumashi",ing:["negi"],dish:"ねぎ雑煮",desc:"加賀の雑煮。すまし汁に丸餅、ねぎの香りが全体を引き締めます。ねぎがさりげない主役です。",life:"ねぎの香りで全体を引き締める、さりげない主役の生き方"},
-{id:"fukui",name:"福井県",region:"中部",mochi:["maru"],soup:"akamiso",ing:["kabura"],dish:"かぶら雑煮",desc:"赤みそ汁に丸餅、かぶら（かぶ）。赤みその雑煮は全国でも珍しく、福井の個性が光ります。",life:"赤みそのかぶら雑煮のように、珍しい組み合わせを楽しむ生き方"},
-{id:"yamanashi",name:"山梨県",region:"中部",mochi:["kaku"],soup:"azuki",ing:[],dish:"小豆雑煮",desc:"小豆の甘い汁に角餅。甘い雑煮は山梨の個性です。正月から甘いものを堂々と食べる土地です。",life:"小豆雑煮のように、甘いものと向き合って生きる生き方"},
-{id:"nagano",name:"長野県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["shioburi","daikon"],dish:"塩ぶりの雑煮",desc:"松本の雑煮。すまし汁に角餅、保存食の塩ぶり・にんじん・大根・小松菜。山の国の知恵が詰まっています。",life:"塩ぶりの保存食の知恵で、長く備える生き方"},
-{id:"gifu",name:"岐阜県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:[],dish:"すましの角餅雑煮",desc:"すまし汁に角餅を煮て入れる、岐阜の雑煮。東海の境目にあって、すましの澄んだ味を楽しみます。",life:"すましの澄んだ味で、境目の土地を楽しむ生き方"},
-{id:"shizuoka",name:"静岡県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["daikon"],dish:"すましの角餅雑煮",desc:"かつお出汁に薄口しょうゆのすまし汁に角餅。県東部は餅を焼き、県西部は焼かない、東西の境目の雑煮です。具材には大根・白菜・水菜などが使われます。",life:"東西の境目で、両方のやり方を楽しむ生き方"},
-{id:"aichi",name:"愛知県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:["tori"],dish:"もち菜のすまし雑煮",desc:"醤油味のすまし汁に角餅を焼かずに入れ、具材には鶏肉と餅菜（もちな）。名古屋市周辺では鶏肉を入れず餅と餅菜だけの、よりシンプルな雑煮（名古屋雑煮）になります。",life:"もち菜のように、地元の葉っぱを大事にする生き方"},
-{id:"mie",name:"三重県",region:"中部",mochi:["kaku"],soup:"sumashi",ing:[],dish:"すましの角餅雑煮",desc:"すまし汁に角餅（地域によっては丸餅）。東と西の餅文化が混ざり合う土地で、「金銀餅」と呼ばれる白餅と栗餅を入れる地域もあります。",life:"東と西の境目で、両方の文化を楽しむ生き方"},
-{id:"shiga",name:"滋賀県",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:[],dish:"白みその丸餅雑煮",desc:"湖南・湖西は白みそに丸餅、湖北はすましに丸餅。琵琶湖を囲んで、雑煮の分岐点が県の中にあります。",life:"琵琶湖のように、すましと白みその両方を抱える生き方"},
-{id:"kyoto",name:"京都府",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"京雑煮",desc:"白みそ汁に丸餅、頭芋（かしらいも）・雑煮大根・金時にんじん。芋は縁起物なので切らずに丸ごと使います。",life:"白みその甘さと丸餅の円満で、角を立てない生き方"},
-{id:"osaka",name:"大阪府",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:["daikon","tori"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、雑煮大根・金時にんじん・鶏肉。こんぶとかつお節のだしで、具は縁起をかついで輪切りにします。",life:"白みそのとろみで、みんなをまとめる生き方"},
-{id:"hyogo",name:"兵庫県",region:"近畿",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・かまぼこ・里芋・大根・金時にんじん。県内ではすましとみそが混在する、決めつけない土地です。",life:"すましとみその混在のように、決めつけずに混ぜる生き方"},
-{id:"nara",name:"奈良県",region:"近畿",mochi:["maru","kinako"],soup:"shiromiso",ing:["daikon","tofu"],dish:"きな粉雑煮",desc:"白みそ汁に丸餅、里芋・大根・金時にんじん・豆腐。取り出した餅をきな粉につけて食べるのが奈良の流儀です。",life:"きな粉で食べるように、決まりをちょっとずらす生き方"},
-{id:"wakayama",name:"和歌山県",region:"近畿",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、青味大根・金時にんじん・里芋・まな（白菜の一種）・油揚げ。紀州の味を静かに守っています。",life:"まなの葉のように、地元の味を静かに守る生き方"},
-{id:"tottori",name:"鳥取県",region:"中国",mochi:["maru"],soup:"azuki",ing:[],dish:"あずき雑煮",desc:"海岸部に伝わる、全国でも珍しいあずき雑煮。丸餅にあずき・砂糖・塩。甘い正月を堂々と祝う土地です。",life:"あずき雑煮のように、甘い正月を堂々と祝う生き方"},
-{id:"shimane",name:"島根県",region:"中国",mochi:["maru"],soup:"azuki",ing:[],dish:"あずき雑煮",desc:"出雲地方のあずき雑煮。丸餅にあずきをのせ、砂糖ものせます。昔は三が日はあずき雑煮、その後みそ・すましと日替わりでした。",life:"出雲のあずきのように、縁を結ぶ甘さで生きる生き方"},
-{id:"okayama",name:"岡山県",region:"中国",mochi:["maru"],soup:"sumashi",ing:["buri","kaki"],dish:"ブリとかきの雑煮",desc:"すまし汁に丸餅、焼きブリ・かき・紅かまぼこ。県内にブリ市が立つほど、ブリ雑煮は年に一度の贅沢でした。",life:"ブリとかきの両方で、海の幸をぜいたくに使う生き方"},
-{id:"hiroshima",name:"広島県",region:"中国",mochi:["maru"],soup:"sumashi",ing:["kaki"],dish:"かき雑煮",desc:"すまし汁に丸餅、かき・はまぐり・かまぼこ・白菜。山海の食材が豊かで、はまぐり・あなご・ブリなど変化に富みます。",life:"かきのうまみで、寒い冬を乗り切る生き方"},
-{id:"yamaguchi",name:"山口県",region:"中国",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"瀬戸貝の雑煮",desc:"すまし汁に丸餅、瀬戸貝（瀬戸内の貝）・鶏肉・里芋。いりことこんぶのだしに季節の野菜を入れます。",life:"瀬戸貝のように、瀬戸内の恵みを静かに味わう生き方"},
-{id:"tokushima",name:"徳島県",region:"四国",mochi:["maru"],soup:"shiromiso",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、大根・里芋・にんじん。煮干しのだしで、地域によっては赤みそになることもあります。",life:"白みその甘さで、阿波おどりのように軽やかに生きる生き方"},
-{id:"kagawa",name:"香川県",region:"四国",mochi:["maru","anko"],soup:"shiromiso",ing:["daikon"],dish:"あん餅雑煮",desc:"白みそ汁に、あん入りの丸餅。大根やにんじんを添えて、甘いあんと白みその塩気の「甘じょっぱさ」が讃岐の正月です。",life:"あん餅と白みその甘じょっぱさで、矛盾を楽しむ生き方"},
-{id:"ehime",name:"愛媛県",region:"四国",mochi:["maru"],soup:"sumashi",ing:["daikon"],dish:"伊予雑煮",desc:"すまし汁に丸餅、里芋・大根。もちは円満を願って丸もちを使い、いりこやかつおのだしでいただきます。",life:"丸餅の円満で、伊予の穏やかさを守る生き方"},
-{id:"kochi",name:"高知県",region:"四国",mochi:["kaku"],soup:"sumashi",ing:["tori","daikon"],dish:"土佐の角餅雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・かまぼこを煮込みます。土佐藩・山内家の風習に由来します。四国で角餅を使う、まっすぐな土地です。",life:"土佐の角餅のように、まっすぐ生きる生き方"},
-{id:"fukuoka",name:"福岡県",region:"九州・沖縄",mochi:["maru"],soup:"ago",ing:["buri"],dish:"博多雑煮",desc:"あご（干したとびうお）のだしに丸餅、出世魚のブリ・えび・鶏肉・里芋・かまぼこ・かつお菜。博多のごちそうです。",life:"あごだしとブリで、出世を願う生き方"},
-{id:"saga",name:"佐賀県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・里芋・大根。飾らない、透明な味です。",life:"すまし汁の透明さで、飾らずに生きる生き方"},
-{id:"nagasaki",name:"長崎県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"島原具雑煮",desc:"すまし汁に丸餅、鶏肉・魚・白菜・大根・にんじん・ごぼう・れんこん・かまぼこ・凍り豆腐・しいたけ・春菊。具だくさんが島原の流儀です。",life:"具雑煮のように、たくさんの具を一度に楽しむ欲張りな生き方"},
-{id:"kumamoto",name:"熊本県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["natto","tori"],dish:"納豆雑煮",desc:"すまし汁に丸餅、鶏肉・かぶ・にんじん・れんこん・里芋、そして納豆。クセのある組み合わせを愛する土地です。",life:"納豆雑煮のように、クセのあるものを愛する生き方"},
-{id:"oita",name:"大分県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["buri"],dish:"ブリ雑煮",desc:"すまし汁に丸餅、ブリ。豊後の海の恵みを正月の主役にする土地です。",life:"ブリのように、豊後の海の恵みを大切にする生き方"},
-{id:"miyazaki",name:"宮崎県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・里芋・大根。南国の陽気さで、寒い正月も明るく過ごします。",life:"南国の陽気さで、寒い正月も明るく過ごす生き方"},
-{id:"kagoshima",name:"鹿児島県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",ing:["ebi"],dish:"さつまえび雑煮",desc:"すまし汁に丸餅、焼きえび・里芋・にんじん・しいたけ・小松菜・豆もやし。薩摩の心意気が香ばしく香ります。",life:"焼きえびの香ばしさで、薩摩の心意気を表す生き方"},
-{id:"okinawa",name:"沖縄県",region:"九州・沖縄",mochi:["kaku"],soup:"sumashi",ing:[],dish:"すましの角餅雑煮",desc:"沖縄には雑煮の習慣があまりなく、お正月は豚の内臓を使った「中身汁」を食べる家も多い土地です。雑煮の枠を超えた正月のかたちです。",life:"中身汁のように、雑煮の枠を超えて生きる生き方",noScore:true}
+{id:"hokkaido",name:"北海道",region:"北海道",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["tori"],dish:"鶏肉と三つ葉のすまし雑煮",desc:"角餅を焼いて、鶏肉・三つ葉・かまぼこ・なるとをすまし汁で。開拓の歴史とともに、各地の雑煮が混ざり合った土地です。",life:"鶏肉も三つ葉もなるとも、みんな仲間。広い器で受け止める生き方"},
+{id:"aomori",name:"青森県",region:"東北",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["kujira","daikon"],dish:"くじら雑煮",desc:"八戸の郷土食。すまし汁に角餅、くじら・大根・にんじん・ごぼう・じゃがいも。くじらが貴重なごちそうだった時代の味です。",life:"くじらのように、でっかいものを一度に味わう生き方",reaction:"くじら雑煮を出すと、他県の人が『くじら！？』とざわつく。八戸の人は『昔のごちそうだ』と笑う。"},
+{id:"iwate",name:"岩手県",region:"東北",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["kurumi","sake"],dish:"クルミ雑煮",desc:"すまし汁に角餅、ひき菜（凍らせた野菜）と、いくら。餅を取り出して甘いクルミのタレにつけて食べると、二度おいしい。",life:"クルミのタレで二度おいしい。ひとつのものを二通りに楽しむ生き方",reaction:"クルミ雑煮を出すと、他県の人が『タレにつけるの！？』とざわつく。岩手の人は『二度おいしい』と笑う。"},
+{id:"miyagi",name:"宮城県",region:"東北",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["haze","seri"],dish:"焼きハゼ雑煮",desc:"仙台の名物。すまし汁に角餅、香ばしく焼いたハゼ（魚）とせり、かまぼこ。ハゼの香りが正月の食卓を決めます。",life:"焼きハゼの香ばしさが決め手。脇役を主役にする生き方",reaction:"焼きハゼ雑煮を出すと、他県の人が『ハゼ！？』とざわつく。仙台の人は『香りが命だ』と笑う。"},
+{id:"akita",name:"秋田県",region:"東北",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["wakame","negi"],dish:"男鹿雑煮",desc:"男鹿半島の雑煮。すまし汁に角餅、ごぼう・長ねぎ・わかめなどの海草。海の恵みを素直にいただく味です。",life:"男鹿の海の恵みを素直にいただく、飾らない生き方"},
+{id:"yamagata",name:"山形県",region:"東北",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["natto"],dish:"庄内雑煮・納豆雑煮",desc:"角餅が一般的な東日本で珍しく丸餅を使う庄内雑煮。西日本との交易の名残です。納豆を入れる納豆雑煮も山形ならでは。",life:"庄内の丸餅のように、東の土地で西の心を守る生き方",reaction:"納豆雑煮を出すと、他県の人が『納豆！？』とざわつく。山形の人は『これがうまいんだ』と笑う。"},
+{id:"fukushima",name:"福島県",region:"東北",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["tori","daikon"],dish:"こづゆ雑煮",desc:"会津のこづゆを思わせる、具だくさんのすまし雑煮。角餅に鶏肉・里芋・大根など、たくさんの具を煮込みます。",life:"こづゆのように、具だくさんでみんなをまかなう生き方"},
+{id:"ibaraki",name:"茨城県",region:"関東",mochi:["kaku"],soup:"shiromiso",yaki:"yaku",ing:["tofu"],dish:"白和え雑煮",desc:"豆腐ペーストと白みその甘めのスープに、焼いた角餅。ちょっと変わった組み合わせを、堂々と真ん中に置く雑煮です。",life:"白和えのように、変わり種を堂々と真ん中に置く生き方",reaction:"白和え雑煮を出すと、他県の人が『豆腐！？』とざわつく。茨城の人は『甘くてうまい』と笑う。"},
+{id:"tochigi",name:"栃木県",region:"関東",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["tori","daikon"],dish:"鶏肉と里芋のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・にんじん。定番の組み合わせで、ぶれない味です。",life:"定番の安心感を大事にする、ぶれない生き方"},
+{id:"gunma",name:"群馬県",region:"関東",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["tori","daikon"],dish:"鶏肉と根菜のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・にんじん。根菜の力強さが冬の体をあたためます。",life:"根菜の力強さで、冬を乗り切る生き方"},
+{id:"saitama",name:"埼玉県",region:"関東",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["tori"],dish:"鶏肉と小松菜のすまし雑煮",desc:"すまし汁に角餅、鶏肉・小松菜・かまぼこ。関東の定番をちょうどよくまとめた雑煮です。",life:"鶏肉と小松菜のバランスで、ちょうどよく暮らす生き方"},
+{id:"chiba",name:"千葉県",region:"関東",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["haba"],dish:"はば雑煮",desc:"房総・九十九里の郷土食。すまし汁に角餅、炙った「はば海苔」をのせます。磯の香りが高く、具はほぼ海苔だけの潔い雑煮です。",life:"はば海苔の磯の香りで、幅を利かせる生き方",reaction:"はば雑煮を出すと、他県の人が『海苔だけ！？』とざわつく。房総の人は『はばを利かせろ』と笑う。"},
+{id:"tokyo",name:"東京都",region:"関東",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["tori"],dish:"菜鶏雑煮",desc:"江戸の雑煮。すまし汁に焼いた角餅、鶏肉・かまぼこ・小松菜・柚子・海苔。野菜と鶏肉のバランスが江戸っ子の味です。",life:"菜鶏雑煮のように、野菜も肉もバランスよく取り入れる生き方"},
+{id:"kanagawa",name:"神奈川県",region:"関東",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["tori","daikon"],dish:"鶏肉と里芋のすまし雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根。港町の雑煮らしく、関東の定番に少しだけ新しい風が混ざります。",life:"港町の雑煮のように、新しいものも古いものも混ぜる生き方"},
+{id:"niigata",name:"新潟県",region:"中部",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["sake","daikon"],dish:"鮭といくらの雑煮",desc:"すまし汁に角餅、鮭といくら。大根・人参・牛蒡・長ネギ・コンニャク・銀杏も入る越後雑煮は、赤い輝きが正月の食卓を華やかにします。",life:"鮭といくらの赤い輝きで、年始を派手に祝う生き方",reaction:"鮭といくらの雑煮を出すと、他県の人が『豪華！』とざわつく。新潟の人は『正月くらい派手に』と笑う。"},
+{id:"toyama",name:"富山県",region:"中部",mochi:["kaku"],soup:"sumashi",yaki:"yaku",ing:["buri"],dish:"ブリ雑煮",desc:"すまし汁に角餅、冬のごちそう・ブリ。富山湾のブリは年始の主役です。",life:"ブリのように、冬のごちそうをど真ん中に置く生き方",reaction:"ブリ雑煮を出すと、他県の人が『ブリ！？』とざわつく。富山の人は『冬のごちそうだ』と笑う。"},
+{id:"ishikawa",name:"石川県",region:"中部",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["negi"],dish:"ねぎ雑煮",desc:"加賀の雑煮。すまし汁に丸餅、ねぎの香りが全体を引き締めます。ねぎがさりげない主役です。",life:"ねぎの香りで全体を引き締める、さりげない主役の生き方"},
+{id:"fukui",name:"福井県",region:"中部",mochi:["maru"],soup:"akamiso",yaki:"niru",ing:["kabura"],dish:"かぶら雑煮",desc:"赤みそ汁に丸餅、かぶら（かぶ）。赤みその雑煮は全国でも珍しく、福井の個性が光ります。",life:"赤みそのかぶら雑煮のように、珍しい組み合わせを楽しむ生き方",reaction:"かぶら雑煮を出すと、他県の人が『赤みそ！？』とざわつく。福井の人は『これがうちの味』と笑う。"},
+{id:"yamanashi",name:"山梨県",region:"中部",mochi:["kaku"],soup:"azuki",yaki:"yaku",ing:[],dish:"小豆雑煮",desc:"小豆の甘い汁に角餅。甘い雑煮は山梨の個性です。正月から甘いものを堂々と食べる土地です。",life:"小豆雑煮のように、甘いものと向き合って生きる生き方",reaction:"小豆雑煮を出すと、他県の人が『ぜんざい！？』とざわつく。山梨の人は『正月は甘いもんだ』と笑う。"},
+{id:"nagano",name:"長野県",region:"中部",mochi:["kaku"],soup:"sumashi",yaki:"both",ing:["shioburi","daikon"],dish:"塩ぶりの雑煮",desc:"松本の雑煮。すまし汁に角餅、保存食の塩ぶり・にんじん・大根・小松菜。山の国の知恵が詰まっています。",life:"塩ぶりの保存食の知恵で、長く備える生き方"},
+{id:"gifu",name:"岐阜県",region:"中部",mochi:["kaku"],soup:"sumashi",yaki:"niru",ing:[],dish:"すましの角餅雑煮",desc:"すまし汁に角餅を煮て入れる、岐阜の雑煮。東海の境目にあって、すましの澄んだ味を楽しみます。",life:"すましの澄んだ味で、境目の土地を楽しむ生き方"},
+{id:"shizuoka",name:"静岡県",region:"中部",mochi:["kaku"],soup:"sumashi",yaki:"both",ing:["daikon"],dish:"すましの角餅雑煮",desc:"かつお出汁に薄口しょうゆのすまし汁に角餅。県東部は餅を焼き、県西部は焼かない、東西の境目の雑煮です。具材には大根・白菜・水菜などが使われます。",life:"東西の境目で、両方のやり方を楽しむ生き方"},
+{id:"aichi",name:"愛知県",region:"中部",mochi:["kaku"],soup:"sumashi",yaki:"niru",ing:["tori"],dish:"もち菜のすまし雑煮",desc:"醤油味のすまし汁に角餅を焼かずに入れ、具材には鶏肉と餅菜（もちな）。名古屋市周辺では鶏肉を入れず餅と餅菜だけの、よりシンプルな雑煮（名古屋雑煮）になります。",life:"もち菜のように、地元の葉っぱを大事にする生き方"},
+{id:"mie",name:"三重県",region:"中部",mochi:["kaku"],soup:"sumashi",yaki:"niru",ing:[],dish:"すましの角餅雑煮",desc:"すまし汁に角餅（地域によっては丸餅）。東と西の餅文化が混ざり合う土地で、「金銀餅」と呼ばれる白餅と栗餅を入れる地域もあります。",life:"東と西の境目で、両方の文化を楽しむ生き方"},
+{id:"shiga",name:"滋賀県",region:"近畿",mochi:["maru"],soup:"shiromiso",yaki:"niru",ing:[],dish:"白みその丸餅雑煮",desc:"湖南・湖西は白みそに丸餅、湖北はすましに丸餅。琵琶湖を囲んで、雑煮の分岐点が県の中にあります。",life:"琵琶湖のように、すましと白みその両方を抱える生き方"},
+{id:"kyoto",name:"京都府",region:"近畿",mochi:["maru"],soup:"shiromiso",yaki:"niru",ing:["daikon"],dish:"京雑煮",desc:"白みそ汁に丸餅、頭芋（かしらいも）・雑煮大根・金時にんじん。芋は縁起物なので切らずに丸ごと使います。",life:"白みその甘さと丸餅の円満で、角を立てない生き方"},
+{id:"osaka",name:"大阪府",region:"近畿",mochi:["maru"],soup:"shiromiso",yaki:"niru",ing:["daikon","tori"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、雑煮大根・金時にんじん・鶏肉。こんぶとかつお節のだしで、具は縁起をかついで輪切りにします。",life:"白みそのとろみで、みんなをまとめる生き方"},
+{id:"hyogo",name:"兵庫県",region:"近畿",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・かまぼこ・里芋・大根・金時にんじん。県内ではすましとみそが混在する、決めつけない土地です。",life:"すましとみその混在のように、決めつけずに混ぜる生き方"},
+{id:"nara",name:"奈良県",region:"近畿",mochi:["maru","kinako"],soup:"shiromiso",yaki:"yaku",ing:["daikon","tofu"],dish:"きな粉雑煮",desc:"白みそ汁に丸餅、里芋・大根・金時にんじん・豆腐。取り出した餅をきな粉につけて食べるのが奈良の流儀です。",life:"きな粉で食べるように、決まりをちょっとずらす生き方",reaction:"きな粉雑煮を出すと、他県の人が『きな粉！？』とざわつく。奈良の人は『餅はきな粉で食べるもんだ』と笑う。"},
+{id:"wakayama",name:"和歌山県",region:"近畿",mochi:["maru"],soup:"shiromiso",yaki:"niru",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、青味大根・金時にんじん・里芋・まな（白菜の一種）・油揚げ。紀州の味を静かに守っています。",life:"まなの葉のように、地元の味を静かに守る生き方"},
+{id:"tottori",name:"鳥取県",region:"中国",mochi:["maru"],soup:"azuki",yaki:"niru",ing:[],dish:"あずき雑煮",desc:"海岸部に伝わる、全国でも珍しいあずき雑煮。丸餅にあずき・砂糖・塩。甘い正月を堂々と祝う土地です。",life:"あずき雑煮のように、甘い正月を堂々と祝う生き方",reaction:"あずき雑煮を出すと、他県の人が『ぜんざい！？』とざわつく。鳥取の人は『正月は甘いもんだ』と笑う。"},
+{id:"shimane",name:"島根県",region:"中国",mochi:["maru"],soup:"azuki",yaki:"niru",ing:[],dish:"あずき雑煮",desc:"出雲地方のあずき雑煮。丸餅にあずきをのせ、砂糖ものせます。昔は三が日はあずき雑煮、その後みそ・すましと日替わりでした。",life:"出雲のあずきのように、縁を結ぶ甘さで生きる生き方",reaction:"あずき雑煮を出すと、他県の人が『ぜんざい！？』とざわつく。出雲の人は『縁を結ぶ甘さだ』と笑う。"},
+{id:"okayama",name:"岡山県",region:"中国",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["buri","kaki"],dish:"ブリとかきの雑煮",desc:"すまし汁に丸餅、焼きブリ・かき・紅かまぼこ。県内にブリ市が立つほど、ブリ雑煮は年に一度の贅沢でした。",life:"ブリとかきの両方で、海の幸をぜいたくに使う生き方"},
+{id:"hiroshima",name:"広島県",region:"中国",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["kaki"],dish:"かき雑煮",desc:"すまし汁に丸餅、かき・はまぐり・かまぼこ・白菜。山海の食材が豊かで、はまぐり・あなご・ブリなど変化に富みます。",life:"かきのうまみで、寒い冬を乗り切る生き方"},
+{id:"yamaguchi",name:"山口県",region:"中国",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["tori","daikon"],dish:"瀬戸貝の雑煮",desc:"すまし汁に丸餅、瀬戸貝（瀬戸内の貝）・鶏肉・里芋。いりことこんぶのだしに季節の野菜を入れます。",life:"瀬戸貝のように、瀬戸内の恵みを静かに味わう生き方"},
+{id:"tokushima",name:"徳島県",region:"四国",mochi:["maru"],soup:"shiromiso",yaki:"niru",ing:["daikon"],dish:"白みその丸餅雑煮",desc:"白みそ汁に丸餅、大根・里芋・にんじん。煮干しのだしで、地域によっては赤みそになることもあります。",life:"白みその甘さで、阿波おどりのように軽やかに生きる生き方"},
+{id:"kagawa",name:"香川県",region:"四国",mochi:["maru","anko"],soup:"shiromiso",yaki:"niru",ing:["daikon"],dish:"あん餅雑煮",desc:"白みそ汁に、あん入りの丸餅。大根やにんじんを添えて、甘いあんと白みその塩気の「甘じょっぱさ」が讃岐の正月です。",life:"あん餅と白みその甘じょっぱさで、矛盾を楽しむ生き方",reaction:"あん餅雑煮を出すと、他県の人が『甘いの！？』とざわつく。香川県民は『うちの正月や』と笑う。"},
+{id:"ehime",name:"愛媛県",region:"四国",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["daikon"],dish:"伊予雑煮",desc:"すまし汁に丸餅、里芋・大根。もちは円満を願って丸もちを使い、いりこやかつおのだしでいただきます。",life:"丸餅の円満で、伊予の穏やかさを守る生き方"},
+{id:"kochi",name:"高知県",region:"四国",mochi:["kaku"],soup:"sumashi",yaki:"niru",ing:["tori","daikon"],dish:"土佐の角餅雑煮",desc:"すまし汁に角餅、鶏肉・里芋・大根・かまぼこを煮込みます。土佐藩・山内家の風習に由来します。四国で角餅を使う、まっすぐな土地です。",life:"土佐の角餅のように、まっすぐ生きる生き方"},
+{id:"fukuoka",name:"福岡県",region:"九州・沖縄",mochi:["maru"],soup:"ago",yaki:"yaku",ing:["buri"],dish:"博多雑煮",desc:"あご（干したとびうお）のだしに丸餅、出世魚のブリ・えび・鶏肉・里芋・かまぼこ・かつお菜。博多のごちそうです。",life:"あごだしとブリで、出世を願う生き方",reaction:"博多雑煮を出すと、他県の人が『あごだし！？』とざわつく。博多の人は『出世するけん』と笑う。"},
+{id:"saga",name:"佐賀県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・里芋・大根。飾らない、透明な味です。",life:"すまし汁の透明さで、飾らずに生きる生き方"},
+{id:"nagasaki",name:"長崎県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["tori","daikon"],dish:"島原具雑煮",desc:"すまし汁に丸餅、鶏肉・魚・白菜・大根・にんじん・ごぼう・れんこん・かまぼこ・凍り豆腐・しいたけ・春菊。具だくさんが島原の流儀です。",life:"具雑煮のように、たくさんの具を一度に楽しむ欲張りな生き方",reaction:"島原具雑煮を出すと、他県の人が『具が多すぎ！』とざわつく。島原の人は『具だくさんがうちの流儀』と笑う。"},
+{id:"kumamoto",name:"熊本県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["natto","tori"],dish:"納豆雑煮",desc:"すまし汁に丸餅、鶏肉・かぶ・にんじん・れんこん・里芋、そして納豆。クセのある組み合わせを愛する土地です。",life:"納豆雑煮のように、クセのあるものを愛する生き方",reaction:"納豆雑煮を出すと、他県の人が『また納豆！？』とざわつく。熊本の人は『クセになる』と笑う。"},
+{id:"oita",name:"大分県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["buri"],dish:"ブリ雑煮",desc:"すまし汁に丸餅、ブリ。豊後の海の恵みを正月の主役にする土地です。",life:"ブリのように、豊後の海の恵みを大切にする生き方"},
+{id:"miyazaki",name:"宮崎県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",yaki:"niru",ing:["tori","daikon"],dish:"すましの丸餅雑煮",desc:"すまし汁に丸餅、鶏肉・里芋・大根。南国の陽気さで、寒い正月も明るく過ごします。",life:"南国の陽気さで、寒い正月も明るく過ごす生き方"},
+{id:"kagoshima",name:"鹿児島県",region:"九州・沖縄",mochi:["maru"],soup:"sumashi",yaki:"yaku",ing:["ebi"],dish:"さつまえび雑煮",desc:"すまし汁に丸餅、焼きえび・里芋・にんじん・しいたけ・小松菜・豆もやし。薩摩の心意気が香ばしく香ります。",life:"焼きえびの香ばしさで、薩摩の心意気を表す生き方",reaction:"さつまえび雑煮を出すと、他県の人が『えび！？』とざわつく。薩摩の人は『焼きえびが香る』と笑う。"},
+{id:"okinawa",name:"沖縄県",region:"九州・沖縄",mochi:["kaku"],soup:"sumashi",yaki:"niru",ing:[],dish:"すましの角餅雑煮",desc:"沖縄には雑煮の習慣があまりなく、お正月は豚の内臓を使った「中身汁」を食べる家も多い土地です。雑煮の枠を超えた正月のかたちです。",life:"中身汁のように、雑煮の枠を超えて生きる生き方",noScore:true}
 ];
 const REGIONS=["北海道","東北","関東","中部","近畿","中国","四国","九州・沖縄"];
 /* 診断対象（沖縄は雑煮の習慣が薄いため、全国めぐりでのみ紹介し診断対象から外す） */
@@ -448,10 +477,11 @@ const ING_COUNT={};
 for(const p of SCORED_PREFS)for(const id of p.ing)ING_COUNT[id]=(ING_COUNT[id]||0)+1;
 function ingPoints(id){return (ING_COUNT[id]||0)<=2?3:2;}
 function isRareIng(id){return (ING_COUNT[id]||0)<=2;}
-/* この回答で取りうる最大点（一致度の分母。選んだ具材の点数で変わる） */
+/* この回答で取りうる最大点（一致度の分母。選んだ具材と焼き方の点数で変わる） */
 function maxPossible(a){
   let m=6;
   for(const id of a.ing)m+=ingPoints(id);
+  if(a.yaki==="yaku"||a.yaki==="niru")m+=2;
   return m;
 }
 /* 1県のスコアと一致した要素を返す。理由に挙げるのはスコア計算に使った要素だけ */
@@ -461,6 +491,10 @@ function scorePref(p,a){
   if(p.soup===a.soup){s+=3;reasons.push({label:labelOf(SOUP_OPTS,a.soup),rare:false});}
   for(const id of a.ing){
     if(p.ing.includes(id)){s+=ingPoints(id);reasons.push({label:labelOf(ING_OPTS,id),rare:isRareIng(id)});}
+  }
+  if(a.yaki==="yaku"||a.yaki==="niru"){
+    if(p.yaki===a.yaki){s+=2;reasons.push({label:a.yaki==="yaku"?"餅は焼く":"餅は煮る",rare:false});}
+    else if(p.yaki==="both"){s+=1;reasons.push({label:a.yaki==="yaku"?"餅は焼く":"餅は煮る",rare:false});}
   }
   return {score:s,reasons};
 }
@@ -478,7 +512,7 @@ function diagnose(a){
   return {top:rows.slice(0,6),tied,maxPossible:maxPossible(a)};
 }
 /* Nodeハーネス用に公開 */
-if(typeof module!=="undefined"){module.exports={PREFS,SCORED_PREFS,MOCHI_OPTS,SOUP_OPTS,ING_OPTS,scorePref,diagnose,fnv1a,maxPossible,ingPoints,isRareIng};}
+if(typeof module!=="undefined"){module.exports={PREFS,SCORED_PREFS,MOCHI_OPTS,SOUP_OPTS,YAKI_OPTS,ING_OPTS,scorePref,diagnose,fnv1a,maxPossible,ingPoints,isRareIng};}
 </script>
 <script>
 "use strict";
@@ -501,7 +535,7 @@ function toast(msg,undoFn){
 function hideToast(){const t=$("#toast");t.classList.remove("show");if(toastTimer){clearTimeout(toastTimer);toastTimer=null;}}
 
 /* --- 診断の状態 --- */
-const answers={mochi:null,soup:null,ing:[]};
+const answers={mochi:null,soup:null,ing:[],yaki:null};
 let lastResult=null;
 
 function optButton(o,pressed,onClick){
@@ -538,15 +572,24 @@ function renderIng(){
       else if(answers.ing.length<3){answers.ing.push(o.id);}
       else{toast("具材は3つまでです");return;}
       renderIng();
-      $("#diagnoseBtn").disabled=answers.ing.length===0;
+      $("#toStep4").disabled=answers.ing.length===0;
     });
     if(!on&&answers.ing.length>=3){b.style.opacity=.45;b.setAttribute("aria-disabled","true");}
     else{b.removeAttribute("aria-disabled");}
     box.appendChild(b);
   }
 }
+function renderYaki(){
+  const box=$("#yakiOpts");box.innerHTML="";
+  for(const o of YAKI_OPTS){
+    box.appendChild(optButton(o,answers.yaki===o.id,()=>{
+      answers.yaki=o.id;renderYaki();
+      $("#diagnoseBtn").disabled=false;
+    }));
+  }
+}
 function showStep(n){
-  [1,2,3].forEach(i=>{$("#step"+i).hidden=i!==n;});
+  [1,2,3,4].forEach(i=>{$("#step"+i).hidden=i!==n;});
   $$("#steps .step").forEach(el=>{
     const i=+el.dataset.step;
     el.classList.toggle("on",i===n);
@@ -558,6 +601,8 @@ $("#toStep2").addEventListener("click",()=>showStep(2));
 $("#backTo1").addEventListener("click",()=>showStep(1));
 $("#toStep3").addEventListener("click",()=>showStep(3));
 $("#backTo2").addEventListener("click",()=>showStep(2));
+$("#toStep4").addEventListener("click",()=>showStep(4));
+$("#backTo3").addEventListener("click",()=>showStep(3));
 $("#randomBtn").addEventListener("click",()=>{
   const pick=a=>a[Math.floor(Math.random()*a.length)].id;
   answers.mochi=pick(MOCHI_OPTS);
@@ -565,19 +610,21 @@ $("#randomBtn").addEventListener("click",()=>{
   const pool=[...ING_OPTS];answers.ing=[];
   const n=1+Math.floor(Math.random()*3);
   for(let i=0;i<n;i++){answers.ing.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].id);}
-  renderMochi();renderSoup();renderIng();
-  $("#toStep2").disabled=false;$("#toStep3").disabled=false;$("#diagnoseBtn").disabled=false;
+  answers.yaki=pick(YAKI_OPTS);
+  renderMochi();renderSoup();renderIng();renderYaki();
+  $("#toStep2").disabled=false;$("#toStep3").disabled=false;$("#toStep4").disabled=false;$("#diagnoseBtn").disabled=false;
   runDiagnose();
 });
 
 /* --- 診断実行と結果表示 --- */
-function scoreRowHTML(row,maxPossible,isTop){
+function scoreRowHTML(row,maxPossible,isTop,isTied){
   const pct=Math.round(row.score/maxPossible*100);
+  const pctLabel=pct+"% 一致"+(isTied?"・同率1位":"");
   const reasons=row.reasons.length
     ? "一致した要素：<b>"+row.reasons.map(r=>(r.rare?"★":"")+esc(r.label)).join("</b>・<b>")+"</b>"
     : "一致した要素は、まだ見えません。だからこそ、意外な故郷です。";
   return '<div class="score-row'+(isTop?" top":"")+'">'+
-    '<div class="score-head"><b>'+esc(row.pref.name)+'</b><span class="pct">'+pct+'% 一致</span></div>'+
+    '<div class="score-head"><b>'+esc(row.pref.name)+'</b><span class="pct">'+pctLabel+'</span></div>'+
     '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
     '<p class="reasons">'+reasons+"</p></div>";
 }
@@ -590,15 +637,19 @@ function runDiagnose(){
   $("#resDesc").textContent=win.pref.desc;
   $("#resLifeLabel").textContent=win.pref.name+"雑煮型の生き方";
   $("#resLife").textContent=win.pref.life;
+  $("#resMessage").textContent="あなたの当たり前は、"+win.pref.name+"では当たり前です。";
+  $("#resReaction").textContent=win.pref.reaction||("「"+win.pref.dish+"」を出すと、"+win.pref.name+"の人が『懐かしい！』と笑います。");
   const list=$("#scoreList");
-  list.innerHTML=res.top.slice(0,3).map((row,i)=>scoreRowHTML(row,res.maxPossible,i===0)).join("");
+  const tiedSet=new Set(res.tied);
+  const isTiedRow=row=>res.tied.length>1&&tiedSet.has(row.pref.name);
+  list.innerHTML=res.top.slice(0,3).map((row,i)=>scoreRowHTML(row,res.maxPossible,i===0,isTiedRow(row))).join("");
   const tiedEl=$("#tiedNote");
   if(res.tied.length>1){
     tiedEl.hidden=false;
     tiedEl.innerHTML="同じ点数の県があと<b>"+(res.tied.length-1)+"県</b>ありました："+res.tied.filter(n=>n!==win.pref.name).map(esc).join("・")+"。同点の場合は、回答の組み合わせで決めています。";
   }else{tiedEl.hidden=true;}
   const moreBtn=$("#moreScoresBtn"),moreList=$("#scoreListMore");
-  moreList.innerHTML=res.top.slice(3,6).map(row=>scoreRowHTML(row,res.maxPossible,false)).join("");
+  moreList.innerHTML=res.top.slice(3,6).map(row=>scoreRowHTML(row,res.maxPossible,false,isTiedRow(row))).join("");
   moreList.hidden=true;
   moreBtn.hidden=false;moreBtn.textContent="4位〜6位を見る";
   moreBtn.onclick=()=>{
@@ -613,9 +664,9 @@ function runDiagnose(){
 }
 $("#diagnoseBtn").addEventListener("click",runDiagnose);
 $("#againBtn").addEventListener("click",()=>{
-  answers.mochi=null;answers.soup=null;answers.ing=[];
-  renderMochi();renderSoup();renderIng();
-  $("#toStep2").disabled=true;$("#toStep3").disabled=true;$("#diagnoseBtn").disabled=true;
+  answers.mochi=null;answers.soup=null;answers.ing=[];answers.yaki=null;
+  renderMochi();renderSoup();renderIng();renderYaki();
+  $("#toStep2").disabled=true;$("#toStep3").disabled=true;$("#toStep4").disabled=true;$("#diagnoseBtn").disabled=true;
   $("#resultSec").hidden=true;$("#quizSec").hidden=false;showStep(1);
 });
 
@@ -760,12 +811,14 @@ function renderDiary(){
 }
 function fillDiarySelects(){
   const sel=$("#dPref");sel.innerHTML="";
+  const ph=document.createElement("option");ph.value="";ph.textContent="— 都道府県を選ぶ —";sel.appendChild(ph);
   for(const p of PREFS){
     const o=document.createElement("option");o.value=p.name;o.textContent=p.name;sel.appendChild(o);
   }
 }
 $("#diaryForm").addEventListener("submit",e=>{
   e.preventDefault();
+  if(!$("#dPref").value){toast("都道府県を選んでください");$("#dPref").focus();return;}
   const item={
     id:"d"+Date.now(),
     pref:$("#dPref").value,
@@ -802,7 +855,7 @@ $("#toTourBtn").addEventListener("click",()=>{
 });
 
 /* --- 初期化 --- */
-renderMochi();renderSoup();renderIng();renderTour();fillDiarySelects();renderDiary();
+renderMochi();renderSoup();renderIng();renderYaki();renderTour();fillDiarySelects();renderDiary();
 </script>
 </body>
 </html>
