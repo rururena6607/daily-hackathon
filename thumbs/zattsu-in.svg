@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#F4EFE6"/>
+  <!-- faint paper dots -->
+  <g fill="rgba(28,27,25,0.05)">
+    <circle cx="80" cy="80" r="3"/><circle cx="240" cy="60" r="3"/><circle cx="1120" cy="90" r="3"/>
+    <circle cx="1080" cy="560" r="3"/><circle cx="120" cy="560" r="3"/><circle cx="960" cy="60" r="3"/>
+  </g>
+  <!-- ledger card -->
+  <g transform="translate(600,300)">
+    <rect x="-360" y="-150" width="720" height="300" rx="4" fill="#FCFAF4" stroke="#E2DAC8" stroke-width="2"/>
+    <rect x="-360" y="-150" width="6" height="300" fill="#C8322B"/>
+    <!-- struck-through entries -->
+    <g font-family="Hiragino Mincho ProN, Yu Mincho, serif" font-size="30" fill="#6B6459" font-weight="700">
+      <text x="-330" y="-78">返信しそびれたままの連絡</text>
+      <text x="-330" y="6">読みかけの本が積まれたまま</text>
+      <text x="-330" y="90">去年の今頃から先送りの掃除</text>
+    </g>
+    <g stroke="#6B6459" stroke-width="2">
+      <line x1="-332" y1="-88" x2="130" y2="-88"/>
+      <line x1="-332" y1="-4" x2="110" y2="-4"/>
+      <line x1="-332" y1="80" x2="150" y2="80"/>
+    </g>
+    <!-- mini 終 stamps -->
+    <g font-family="Hiragino Mincho ProN, Yu Mincho, serif" font-weight="700" fill="#C8322B" text-anchor="middle">
+      <g transform="translate(220,-88) rotate(-6)">
+        <rect x="-24" y="-24" width="48" height="48" fill="none" stroke="#C8322B" stroke-width="3"/>
+        <rect x="-19" y="-19" width="38" height="38" fill="none" stroke="#C8322B" stroke-width="1.5"/>
+        <text x="0" y="11" font-size="26">終</text>
+      </g>
+      <g transform="translate(220,-4) rotate(5)">
+        <rect x="-24" y="-24" width="48" height="48" fill="none" stroke="#C8322B" stroke-width="3"/>
+        <rect x="-19" y="-19" width="38" height="38" fill="none" stroke="#C8322B" stroke-width="1.5"/>
+        <text x="0" y="11" font-size="26">終</text>
+      </g>
+      <g transform="translate(220,80) rotate(-4)">
+        <rect x="-24" y="-24" width="48" height="48" fill="none" stroke="#C8322B" stroke-width="3"/>
+        <rect x="-19" y="-19" width="38" height="38" fill="none" stroke="#C8322B" stroke-width="1.5"/>
+        <text x="0" y="11" font-size="26">終</text>
+      </g>
+    </g>
+  </g>
+  <!-- big 終 stamp overlapping the card -->
+  <g transform="translate(880,330) rotate(-8)">
+    <rect x="-78" y="-78" width="156" height="156" fill="none" stroke="#C8322B" stroke-width="5"/>
+    <rect x="-64" y="-64" width="128" height="128" fill="none" stroke="#C8322B" stroke-width="2.5"/>
+    <text x="0" y="32" text-anchor="middle" font-family="Hiragino Mincho ProN, Yu Mincho, serif" font-size="86" font-weight="700" fill="#C8322B">終</text>
+  </g>
+  <text x="600" y="72" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="34" letter-spacing="10" fill="#1C1B19" font-weight="700">ざっつ印</text>
+  <text x="600" y="530" text-anchor="middle" font-family="Georgia, serif" font-size="44" font-style="italic" fill="#1C1B19" font-weight="700">That's all.</text>
+  <text x="600" y="606" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, sans-serif" font-size="32" fill="#C8322B" font-weight="800">考えるのは、ここまで。</text>
+</svg>

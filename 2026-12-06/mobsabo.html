@@ -151,7 +151,7 @@ footer{margin-top:22px;font-size:12px;color:var(--slate);line-height:1.9}
     </div>
   </div>
 
-  <p class="howto"><b>遊び方のコツ：</b>サボり段階が上がるほど得点は跳ね上がりますが、カメラの視野内では注目も一気に溜まります。人が密集した場所で段階を上げ、視野が近づいたらボタンを離して「普通に歩く人」に戻る。それが雑踏の作法です。30秒・45秒・60秒にカメラが1台ずつ増え、群衆も30秒ごとに減っていきます。段階3以上は視野の外でも少しずつ注目が溜まります。</p>
+  <p class="howto"><b>遊び方のコツ：</b>サボり段階が上がるほど得点は跳ね上がりますが、カメラの視野内では注目も一気に溜まります。人が密集した場所ほどカメラの視線を遮ってくれるので、混雑の中で段階を上げるのが攻略のカギです。視野が近づいたらボタンを離して「普通に歩く人」に戻る。それが雑踏の作法です。30秒・45秒・60秒にカメラが1台ずつ増え、群衆も30秒ごとに減っていきます。段階3以上は視野の外でも少しずつ注目が溜まります。</p>
   <footer>モブサボ — 1日2回ハッカソン第19回（テーマ「ざつ」）／ Gemini：解釈、Claude：設計、ChatGPT：別案・コピー、Muse：統括・実装。ハイスコアはこのブラウザにだけ保存されます。</footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -160,6 +160,7 @@ footer{margin-top:22px;font-size:12px;color:var(--slate);line-height:1.9}
 <script>
 "use strict";
 const W=960,H=600;
+const CAM_RANGE=350,CAM_HALF=.33; // 視野コーンの描画と判定で共用
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -266,8 +267,8 @@ function playerInCone(){
     c.hot=false;
     if(!c.on)continue;
     const dx=player.x-c.x,dy=player.y-c.y,dist=Math.hypot(dx,dy);
-    if(dist>350)continue;
-    if(Math.abs(angDiff(Math.atan2(dy,dx),cameraAngle(c,elapsed)))<.33){c.hot=true;any=true;}
+    if(dist>CAM_RANGE)continue;
+    if(Math.abs(angDiff(Math.atan2(dy,dx),cameraAngle(c,elapsed)))<CAM_HALF){c.hot=true;any=true;}
   }
   return any;
 }
@@ -297,6 +298,7 @@ function updatePlay(dt){
     const dx=dragTarget.x-player.x,dy=dragTarget.y-player.y,d=Math.hypot(dx,dy);
     if(d>14){mx=dx/d;my=dy/d;}else{dragTarget=null;}
   }
+  if(stage>=3)dragTarget=null;
   const mag=Math.hypot(mx,my);
   player.moving=mag>0&&stage<=2;
   if(player.moving){
@@ -331,7 +333,9 @@ function updatePlay(dt){
 
   inCone=playerInCone();
   if(stage>0&&inCone){
-    attnRate=Math.max(1.2,stage*stage*5.2-nearby*1.6);
+    // 遮蔽：まわりの人が多いほどカメラの視線が遮られ、注目が溜まりにくい
+    const shield=1-Math.min(.85,nearby*.07);
+    attnRate=Math.max(.8,stage*stage*5.2*shield-nearby*.5);
     attention+=attnRate*dt;
   }else if(stage>=3){
     // 視野外でも大胆なサボりは少しずつ目立つ（安全地帯の封じ）
@@ -398,6 +402,10 @@ function drawPose(t){
   ctx.save();ctx.translate(x,y);
   ctx.strokeStyle='#FFE3A8';ctx.lineWidth=3.4;ctx.lineCap='round';
   const sway=reduced?0:Math.sin(t*7)*4;
+  if(stage===1){ // 立ち止まる：小さな「…」で止まっていることを見せる
+    ctx.fillStyle='#FFE3A8';ctx.font='700 15px sans-serif';ctx.textAlign='center';
+    ctx.fillText('…',0,-24);
+  }
   if(stage===2){ // phone
     ctx.fillStyle='#1E2A33';ctx.strokeStyle='#F2B33D';ctx.lineWidth=2;
     rr(ctx,8,-20,11,18,2.5);ctx.fill();ctx.stroke();
@@ -451,7 +459,7 @@ function draw(t){
   // camera cones (the one glow)
   for(const c of cameras){
     if(!c.on)continue;
-    const a=cameraAngle(c,elapsed),len=350,half=.33;
+    const a=cameraAngle(c,elapsed),len=CAM_RANGE,half=CAM_HALF;
     const danger=c.hot&&stage>0;
     const grad=ctx.createRadialGradient(c.x,c.y,10,c.x,c.y,len);
     grad.addColorStop(0,danger?'rgba(217,72,59,.34)':'rgba(217,72,59,.20)');
@@ -512,6 +520,7 @@ function syncHud(){
   if(state!=='play'){note.textContent=state==='result'?(caught?'見つかった':'最後まで紛れ切った'):'カメラに見つかるな';note.classList.toggle('warn',state==='result'&&caught);}
   else if(stage>0&&inCone){note.textContent='見られてる…！ 離して紛れろ';note.classList.add('warn');}
   else if(stage>=3&&nearby<=1){note.textContent='人がいない場所では目立つ';note.classList.add('warn');}
+  else if(stage>0&&inCone){note.textContent=nearby>=8?'群衆に守られている（注目が上がりにくい）':'視野の中。人が多い場所へ';note.classList.toggle('warn',nearby<8);}
   else if(stage>0){note.textContent=nearby>=6?'群衆に守られている':'もう少し人の多い場所へ';note.classList.remove('warn');}
   else{note.textContent='普通の通行人。誰も見ていない';note.classList.remove('warn');}
   $('nearVal').textContent=nearby;
