@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>モブサボ — 群衆の中なら、誰もあなたを見ていない。</title>
+<meta name="description" content="真面目なあなたのための、90秒だけの匿名サボり体験。雑踏に紛れて、大胆にサボれ。">
+<style>
+:root{
+  --ink:#1E2A33; --paper:#E9E4DA; --amber:#F2B33D; --red:#D9483B; --slate:#6F8796;
+  --bg:#141D24; --card:#1E2A33; --line:rgba(233,228,218,.14);
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  --sans:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--paper);font-family:var(--sans);min-height:100vh;
+  background-image:radial-gradient(900px 500px at 50% -10%,#24333F 0%,var(--bg) 60%)}
+.wrap{max-width:1020px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 20px;margin-bottom:14px}
+h1{font-family:var(--serif);font-size:clamp(34px,6vw,52px);font-weight:700;letter-spacing:.06em;line-height:1.05}
+h1 .dot{color:var(--amber)}
+.copy{font-family:var(--serif);font-size:clamp(15px,2.6vw,19px);color:#CFC8B8;padding-bottom:6px}
+.sub{width:100%;font-size:13px;color:var(--slate);letter-spacing:.04em}
+.hud{display:grid;grid-template-columns:1.2fr .8fr 1.4fr 1fr;gap:10px;margin-bottom:10px}
+.hud .cell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;
+  box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.hud .label{font-size:11px;letter-spacing:.18em;color:var(--slate)}
+.hud .value{font-size:clamp(22px,4vw,32px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.hud .value small{font-size:13px;color:var(--slate);font-weight:400}
+#scoreVal{color:var(--amber)}
+.gauge{height:12px;border-radius:6px;background:rgba(233,228,218,.12);overflow:hidden;margin-top:7px}
+.gauge>i{display:block;height:100%;width:0%;border-radius:6px;background:var(--amber);
+  transition:width .15s linear,background .2s}
+.gauge>i.hot{background:var(--red)}
+#attnNote{font-size:12px;color:#CFC8B8;margin-top:5px;min-height:16px}
+#attnNote.warn{color:#FF9A8F;font-weight:700}
+.stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);
+  box-shadow:0 18px 44px rgba(0,0,0,.5);background:#22313D}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+#caption{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  font-family:var(--serif);font-size:clamp(26px,5.4vw,46px);font-weight:700;letter-spacing:.14em;
+  color:#FFF6E0;text-shadow:0 3px 18px rgba(0,0,0,.65);opacity:0;transition:opacity .45s ease}
+#caption.show{opacity:1}
+#stageChip{position:absolute;left:14px;top:12px;background:rgba(20,29,36,.82);border:1px solid var(--line);
+  border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;letter-spacing:.06em;pointer-events:none}
+#stageChip b{color:var(--amber)}
+.overlay{position:absolute;inset:0;background:rgba(16,23,30,.72);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.panel{background:#F4EFE3;color:var(--ink);border-radius:18px;max-width:520px;width:100%;
+  padding:26px 28px;box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:center}
+.panel h2{font-family:var(--serif);font-size:clamp(24px,4.6vw,34px);line-height:1.35;margin-bottom:10px}
+.panel p{font-size:14.5px;line-height:1.85;color:#3C4A55}
+.panel .rules{text-align:left;margin:14px auto 4px;max-width:400px;font-size:14px;line-height:2}
+.panel .rules b{color:#B5761A}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 30px;
+  border:none;border-radius:999px;background:var(--amber);color:#2A1D05;font-family:var(--sans);
+  font-size:17px;font-weight:700;letter-spacing:.05em;cursor:pointer;margin-top:16px;
+  box-shadow:0 8px 20px rgba(242,179,61,.35);transition:transform .12s ease,box-shadow .12s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 11px 24px rgba(242,179,61,.42)}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid #C9C0AA;box-shadow:none;font-size:14px;min-height:48px;padding:10px 22px}
+.resultScore{font-size:clamp(44px,9vw,64px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:#B5761A}
+.resultMeta{font-size:13.5px;color:#5A6A75;margin-top:6px;line-height:1.9}
+.controls{display:flex;gap:12px;align-items:stretch;margin-top:12px}
+#saboBtn{flex:1;min-width:0;min-height:76px;padding:10px 14px;border:none;border-radius:18px;cursor:pointer;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(180deg,#F7C25C,#EFA92E);color:#2A1D05;font-family:var(--sans);
+  box-shadow:0 12px 28px rgba(242,179,61,.30),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .1s ease;touch-action:none}
+#saboBtn .big{display:block;font-size:clamp(19px,3.6vw,24px);font-weight:800;letter-spacing:.08em}
+#saboBtn .small{display:block;font-size:12.5px;margin-top:3px;color:#5C430E}
+#saboBtn.pressing{transform:scale(.982)}
+#saboBtn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.sideBtns{display:flex;flex-direction:column;gap:8px}
+.sideBtns button{min-height:34px;padding:6px 16px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--paper);font-family:var(--sans);font-size:13px;cursor:pointer}
+.sideBtns button:hover{border-color:var(--slate)}
+.howto{margin-top:14px;font-size:13px;line-height:1.95;color:#A9B6BE}
+.howto b{color:var(--paper)}
+footer{margin-top:22px;font-size:12px;color:var(--slate);line-height:1.9}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);opacity:0;
+  background:#F4EFE3;color:var(--ink);border-radius:999px;padding:11px 22px;font-size:14px;font-weight:700;
+  box-shadow:0 14px 34px rgba(0,0,0,.45);transition:opacity .25s ease,transform .25s ease;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:640px){
+  .hud{grid-template-columns:1fr 1fr}
+  .panel{padding:20px 18px}
+  #saboBtn .big{font-size:18px}
+  #saboBtn .small{font-size:11.5px;line-height:1.5}
+}
+@media(prefers-reduced-motion:reduce){
+  #caption,.btn,.toast{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>モブサボ<span class="dot">。</span></h1>
+    <div class="copy">群衆の中なら、誰もあなたを見ていない。</div>
+    <div class="sub">テーマ「ざつ」／切り口「雑踏」— 真面目なあなたのための、90秒だけの匿名サボり体験。</div>
+  </header>
+
+  <div class="hud" aria-label="ゲーム状況">
+    <div class="cell"><div class="label">スコア</div><div class="value" id="scoreVal">0</div></div>
+    <div class="cell"><div class="label">残り時間</div><div class="value"><span id="timeVal">90</span><small> 秒</small></div></div>
+    <div class="cell"><div class="label">注目ゲージ</div>
+      <div class="gauge"><i id="attnBar"></i></div>
+      <div id="attnNote">カメラに見つかるな</div></div>
+    <div class="cell"><div class="label">まわりの人</div><div class="value"><span id="nearVal">0</span><small> 人</small></div></div>
+  </div>
+
+  <div class="stage" id="stageBox">
+    <canvas id="cv" width="960" height="600" aria-label="駅前の交差点。あなたは黄色い丸です"></canvas>
+    <div id="stageChip" hidden>サボり段階 <b id="stageName">—</b></div>
+    <div id="caption" aria-hidden="true"></div>
+
+    <div class="overlay" id="startOverlay">
+      <div class="panel">
+        <h2>満員の交差点で、<br>全力でサボれ。</h2>
+        <p>あなたは黄色い丸。群衆に紛れて長押しするほど、サボりは大胆になります。人が多い場所ほどバレにくく、得点も上がります。</p>
+        <div class="rules">
+          <div>🚶 <b>移動</b>：画面をドラッグ（キー：WASD／矢印）</div>
+          <div>😌 <b>サボる</b>：下のボタンを長押し（キー：Space）</div>
+          <div>📷 <b>注意</b>：カメラの視野で目立つと注目ゲージが溜まる</div>
+        </div>
+        <button class="btn" id="startBtn">90秒、紛れ込む</button>
+        <div class="resultMeta" id="bestLine"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="resultOverlay" hidden>
+      <div class="panel">
+        <h2 id="resultTitle">完全なるモブ</h2>
+        <div class="resultScore" id="resultScore">0</div>
+        <div class="resultMeta" id="resultMeta"></div>
+        <button class="btn" id="againBtn">もう一度、紛れ込む</button><br>
+        <button class="btn ghost" id="copyBtn">スコアをコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="saboBtn" disabled aria-label="長押しでサボる">
+      <span class="big" id="saboBig">長押しでサボる</span>
+      <span class="small" id="saboSmall">立ち止まる → スマホ → ストレッチ → 謎ダンス</span>
+    </button>
+    <div class="sideBtns">
+      <button id="soundBtn" aria-pressed="true">音：入</button>
+      <button id="pauseBtn" disabled>一時停止</button>
+    </div>
+  </div>
+
+  <p class="howto"><b>遊び方のコツ：</b>サボり段階が上がるほど得点は跳ね上がりますが、カメラの視野内では注目も一気に溜まります。人が密集した場所で段階を上げ、視野が近づいたらボタンを離して「普通に歩く人」に戻る。それが雑踏の作法です。30秒ごとにカメラが1台増え、群衆も少しずつ減っていきます。</p>
+  <footer>モブサボ — 1日2回ハッカソン第19回（テーマ「ざつ」）／ Gemini：解釈、Claude：設計、ChatGPT：別案・コピー、Muse：統括・実装。ハイスコアはこのブラウザにだけ保存されます。</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="sr" aria-live="polite" id="live" style="position:absolute;left:-9999px"></div>
+
+<script>
+"use strict";
+const W=960,H=600;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STAGES=[{t:0,name:'普通に歩く'},{t:.35,name:'立ち止まる'},{t:1.15,name:'スマホを見る'},{t:2.15,name:'ストレッチ'},{t:3.3,name:'謎ダンス'}];
+const MOB_COLORS=['#E9E4DA','#D8D2C2','#C9CFCE','#B9C4C6','#D9C6A5','#C4B49A','#AEBEC4','#E3D8C8'];
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;};
+
+let mobs=[],cameras=[],player=null;
+let state='title'; // title | play | pause | result
+let score=0,timeLeft=90,elapsed=0,attention=0,nearby=0,holdTime=0,stage=0,maxStage=0;
+let caught=false,liberationGiven=false,lastTs=0,soundOn=true,audioCtx=null;
+let keys={},dragTarget=null,holding=false,attnRate=0,inCone=false;
+let best=0,plays=0;
+try{best=+localStorage.getItem('mobsabo-best')||0;plays=+localStorage.getItem('mobsabo-plays')||0;}catch(e){}
+
+function makeMob(anywhere){
+  const horiz=Math.random()<.55;
+  const dir=Math.random()<.5?1:-1;
+  const lane=horiz?rand(70,H-70):rand(70,W-70);
+  let x,y;
+  if(anywhere){x=rand(20,W-20);y=rand(20,H-20);}
+  else if(horiz){x=dir>0?-20:W+20;y=lane;}
+  else{x=lane;y=dir>0?-20:H+20;}
+  return{x,y,horiz,dir,lane,speed:rand(30,58),r:rand(9,12.5),
+    color:MOB_COLORS[(Math.random()*MOB_COLORS.length)|0],
+    phase:rand(0,Math.PI*2),wob:rand(.6,1.6),alive:true};
+}
+function targetMobs(){return elapsed<45?112:Math.max(68,112-(elapsed-45)*1.1);}
+function resetWorld(){
+  mobs=[];for(let i=0;i<112;i++)mobs.push(makeMob(true));
+  player={x:W/2,y:H/2+40,r:12.5,dir:-Math.PI/2,moving:false};
+  cameras=[
+    {x:70,y:56,base:Math.PI/2.6,phase:0,on:true},
+    {x:W-70,y:56,base:Math.PI/1.55,phase:2.1,on:false},
+    {x:W/2,y:44,base:Math.PI/2,phase:4.2,on:false}
+  ];
+}
+function resetGame(){
+  resetWorld();
+  score=0;timeLeft=90;elapsed=0;attention=0;holdTime=0;stage=0;maxStage=0;
+  caught=false;liberationGiven=false;holding=false;dragTarget=null;attnRate=0;
+}
+resetWorld();
+
+function beep(freq,dur,type,vol){
+  if(!soundOn)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.06,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+let toastTimer=0;
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+let captionTimer=0;
+function caption(msg,ms){
+  const c=$('caption');c.textContent=msg;c.classList.add('show');
+  clearTimeout(captionTimer);captionTimer=setTimeout(()=>c.classList.remove('show'),ms||1800);
+}
+
+function updateMobs(dt){
+  const target=targetMobs();
+  let alive=0;for(const m of mobs)if(m.alive)alive++;
+  for(const m of mobs){
+    if(!m.alive)continue;
+    m.phase+=dt*m.wob*3;
+    const wobble=Math.sin(m.phase)*7;
+    if(m.horiz){m.x+=m.dir*m.speed*dt;m.y+=((m.lane+wobble)-m.y)*dt*1.6;}
+    else{m.y+=m.dir*m.speed*dt;m.x+=((m.lane+wobble)-m.x)*dt*1.6;}
+    if(m.x<-30||m.x>W+30||m.y<-30||m.y>H+30){
+      if(state==='play'&&alive>target){m.alive=false;alive--;}
+      else Object.assign(m,makeMob(false));
+    }
+  }
+  // separation (soft)
+  for(let i=0;i<mobs.length;i++){
+    const a=mobs[i];if(!a.alive)continue;
+    for(let j=i+1;j<mobs.length;j++){
+      const b=mobs[j];if(!b.alive)continue;
+      const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,min=a.r+b.r+2;
+      if(d2<min*min&&d2>.01){
+        const d=Math.sqrt(d2),push=(min-d)/d*.28;
+        a.x-=dx*push;a.y-=dy*push;b.x+=dx*push;b.y+=dy*push;
+      }
+    }
+  }
+}
+function cameraAngle(c,t){return c.base+Math.sin(t*.55+c.phase)*.62;}
+function playerInCone(){
+  for(const c of cameras){
+    if(!c.on)continue;
+    const dx=player.x-c.x,dy=player.y-c.y,dist=Math.hypot(dx,dy);
+    if(dist>350)continue;
+    if(Math.abs(angDiff(Math.atan2(dy,dx),cameraAngle(c,elapsed)))<.33)return true;
+  }
+  return false;
+}
+function countNearby(){
+  let n=0;
+  for(const m of mobs){
+    if(!m.alive)continue;
+    const dx=m.x-player.x,dy=m.y-player.y;
+    if(dx*dx+dy*dy<90*90)n++;
+  }
+  return n;
+}
+
+function updatePlay(dt){
+  elapsed+=dt;timeLeft=Math.max(0,90-elapsed);
+  cameras[1].on=elapsed>=30;cameras[2].on=elapsed>=60;
+
+  // movement (not while sabotaging beyond stage 0)
+  let mx=0,my=0;
+  if(keys.left)mx-=1;if(keys.right)mx+=1;if(keys.up)my-=1;if(keys.down)my+=1;
+  if(dragTarget){
+    const dx=dragTarget.x-player.x,dy=dragTarget.y-player.y,d=Math.hypot(dx,dy);
+    if(d>14){mx=dx/d;my=dy/d;}else{dragTarget=null;}
+  }
+  const mag=Math.hypot(mx,my);
+  player.moving=mag>0&&stage===0;
+  if(player.moving){
+    const sp=150;
+    player.x=clamp(player.x+mx/mag*sp*dt,24,W-24);
+    player.y=clamp(player.y+my/mag*sp*dt,24,H-24);
+    player.dir=Math.atan2(my,mx);
+  }
+
+  // sabotage stage from hold duration
+  const prevStage=stage;
+  if(holding){holdTime+=dt;}else{holdTime=0;liberationGiven=false;}
+  stage=0;for(let i=1;i<STAGES.length;i++)if(holdTime>=STAGES[i].t)stage=i;
+  if(stage>prevStage){
+    maxStage=Math.max(maxStage,stage);
+    beep(420+stage*140,.16,'triangle',.07);
+    if(navigator.vibrate)navigator.vibrate(18);
+    $('live').textContent='サボり段階'+stage+'：'+STAGES[stage].name;
+    if(stage===4&&nearby>=6&&!liberationGiven){
+      liberationGiven=true;score+=150;
+      caption('誰も、見ていない。',2000);
+      beep(880,.35,'sine',.06);setTimeout(()=>beep(1174,.4,'sine',.05),140);
+      toast('解放ボーナス +150');
+    }
+  }
+
+  nearby=countNearby();
+  if(stage>0){
+    score+=dt*(stage*stage)*(2+nearby)*(stage===4?1.6:1);
+  }
+
+  inCone=playerInCone();
+  if(stage>0&&inCone){
+    attnRate=Math.max(1.2,stage*stage*5.2-nearby*1.6);
+    attention+=attnRate*dt;
+  }else if(stage>=3&&nearby<=1){
+    attnRate=2.2;attention+=attnRate*dt; // 孤立した大胆さは目立つ
+  }else{
+    attnRate=stage===0?-9:-5.5;
+    attention+=attnRate*dt;
+  }
+  attention=clamp(attention,0,100);
+
+  if(attention>=100){caught=true;finish();}
+  else if(timeLeft<=0){finish();}
+}
+
+function titleFor(){
+  if(caught&&score<600)return'早々に見つかった人';
+  if(caught)return'大胆すぎたモブ';
+  if(maxStage===4&&score>=2600)return'完全なるモブ';
+  if(maxStage===4)return'匿名の自由人';
+  if(maxStage===3)return'そこそこ自由なモブ';
+  if(maxStage>=1)return'慎重なモブ';
+  return'ただの通行人';
+}
+function finish(){
+  state='result';holding=false;
+  const finalScore=Math.floor(score);
+  plays++;
+  const isBest=finalScore>best;
+  if(isBest)best=finalScore;
+  try{localStorage.setItem('mobsabo-best',best);localStorage.setItem('mobsabo-plays',plays);}catch(e){}
+  $('resultTitle').textContent=titleFor();
+  $('resultScore').textContent=finalScore.toLocaleString('ja-JP');
+  $('resultMeta').innerHTML=
+    (caught?'監視カメラに見つかって終了。':'90秒、最後まで紛れ切りました。')+'<br>'+
+    '最大サボり段階：'+maxStage+'（'+STAGES[maxStage].name+'）／ ハイスコア：'+best.toLocaleString('ja-JP')+(isBest?'（更新！）':'')+'／ 通算'+plays+'回目';
+  $('resultOverlay').hidden=false;
+  $('saboBtn').disabled=true;$('pauseBtn').disabled=true;
+  $('stageChip').hidden=true;
+  if(caught){beep(196,.5,'sawtooth',.07);caption('見つかった。',1600);}
+  else{beep(659,.3,'sine',.06);setTimeout(()=>beep(988,.45,'sine',.06),160);}
+  $('live').textContent='終了。称号は'+titleFor()+'、スコア'+finalScore;
+}
+
+function drawPerson(x,y,r,color,dir,isPlayer,t){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='rgba(0,0,0,.32)';
+  ctx.beginPath();ctx.ellipse(2.5,4.5,r*1.02,r*.8,0,0,Math.PI*2);ctx.fill();
+  // shoulders
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.ellipse(0,0,r*1.12,r*.92,dir,0,Math.PI*2);ctx.fill();
+  // head
+  ctx.fillStyle=isPlayer?'#7A4A12':'#4A4038';
+  ctx.beginPath();ctx.arc(Math.cos(dir)*r*.18,Math.sin(dir)*r*.18,r*.52,0,Math.PI*2);ctx.fill();
+  if(isPlayer){
+    ctx.strokeStyle='#F2B33D';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,0,r+5+Math.sin(t*4)*1.2,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawPose(t){
+  if(stage===0)return;
+  const x=player.x,y=player.y;
+  ctx.save();ctx.translate(x,y);
+  ctx.strokeStyle='#FFE3A8';ctx.lineWidth=3.4;ctx.lineCap='round';
+  const sway=reduced?0:Math.sin(t*7)*4;
+  if(stage===2){ // phone
+    ctx.fillStyle='#1E2A33';ctx.strokeStyle='#F2B33D';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(8,-20,11,18,2.5);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#F2B33D';ctx.beginPath();ctx.arc(13.5,-11,2.2,0,Math.PI*2);ctx.fill();
+  }else if(stage===3){ // stretch arms up
+    ctx.beginPath();
+    ctx.moveTo(-6,-4);ctx.lineTo(-17,-22+sway*.4);
+    ctx.moveTo(6,-4);ctx.lineTo(17,-22-sway*.4);
+    ctx.stroke();
+  }else if(stage===4){ // dance
+    ctx.rotate(reduced?0:Math.sin(t*9)*.22);
+    ctx.beginPath();
+    ctx.moveTo(-6,-3);ctx.lineTo(-19,-14+sway);
+    ctx.moveTo(6,-3);ctx.lineTo(19,-20-sway);
+    ctx.stroke();
+    ctx.fillStyle='#F2B33D';ctx.font='700 17px sans-serif';ctx.textAlign='center';
+    ctx.fillText('♪',24,-26+sway*.7);
+    ctx.font='700 13px sans-serif';
+    ctx.fillText('♪',-26,-18-sway*.7);
+  }
+  ctx.restore();
+  // stage label above player
+  ctx.save();
+  ctx.font='700 13px sans-serif';ctx.textAlign='center';
+  const label=STAGES[stage].name;
+  const w=ctx.measureText(label).width+22;
+  ctx.fillStyle='rgba(20,29,36,.85)';
+  ctx.beginPath();ctx.roundRect(x-w/2,y-52,w,24,12);ctx.fill();
+  ctx.fillStyle='#F2B33D';ctx.fillText(label,x,y-36);
+  ctx.restore();
+}
+function draw(t){
+  // pavement
+  ctx.fillStyle='#26333F';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#22303C';
+  for(let x=0;x<W;x+=80)for(let y=0;y<H;y+=80)if(((x+y)/80)%2===0)ctx.fillRect(x,y,80,80);
+  // crosswalks
+  ctx.fillStyle='rgba(233,228,218,.20)';
+  for(let i=0;i<7;i++){ctx.fillRect(150+i*24,18,13,74);ctx.fillRect(150+i*24,H-92,13,74);}
+  for(let i=0;i<6;i++){ctx.fillRect(18,150+i*24,74,13);ctx.fillRect(W-92,150+i*24,74,13);}
+  // corner buildings
+  ctx.fillStyle='#1A252F';
+  ctx.fillRect(0,0,132,108);ctx.fillRect(W-132,0,132,108);
+  ctx.fillRect(0,H-108,132,108);ctx.fillRect(W-132,H-108,132,108);
+  ctx.strokeStyle='rgba(233,228,218,.10)';ctx.lineWidth=2;
+  ctx.strokeRect(1,1,130,106);ctx.strokeRect(W-131,1,130,106);
+  ctx.strokeRect(1,H-107,130,106);ctx.strokeRect(W-131,H-107,130,106);
+  ctx.fillStyle='rgba(242,179,61,.5)';
+  for(let i=0;i<4;i++){ctx.fillRect(18+i*28,22,14,10);ctx.fillRect(W-116+i*28,22,14,10);}
+
+  // camera cones (the one glow)
+  for(const c of cameras){
+    if(!c.on)continue;
+    const a=cameraAngle(c,elapsed),len=350,half=.33;
+    const danger=inCone&&stage>0;
+    const grad=ctx.createRadialGradient(c.x,c.y,10,c.x,c.y,len);
+    grad.addColorStop(0,danger?'rgba(217,72,59,.34)':'rgba(217,72,59,.20)');
+    grad.addColorStop(1,'rgba(217,72,59,0)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();ctx.moveTo(c.x,c.y);
+    ctx.arc(c.x,c.y,len,a-half,a+half);ctx.closePath();ctx.fill();
+  }
+
+  // density ring around player
+  if(state==='play'){
+    ctx.strokeStyle=nearby>=6?'rgba(242,179,61,.35)':'rgba(233,228,218,.16)';
+    ctx.lineWidth=1.6;ctx.setLineDash([5,7]);
+    ctx.beginPath();ctx.arc(player.x,player.y,90,0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const sorted=mobs.filter(m=>m.alive).sort((a,b)=>a.y-b.y);
+  let playerDrawn=false;
+  for(const m of sorted){
+    if(!playerDrawn&&player.y<m.y){drawPerson(player.x,player.y,player.r,'#F2B33D',player.dir,true,t);playerDrawn=true;}
+    const dir=m.horiz?(m.dir>0?0:Math.PI):(m.dir>0?Math.PI/2:-Math.PI/2);
+    drawPerson(m.x,m.y,m.r,m.color,dir,false,t);
+  }
+  if(!playerDrawn)drawPerson(player.x,player.y,player.r,'#F2B33D',player.dir,true,t);
+  drawPose(t);
+
+  // cameras
+  for(const c of cameras){
+    if(!c.on)continue;
+    const a=cameraAngle(c,elapsed);
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(a);
+    ctx.fillStyle='#10181F';
+    ctx.beginPath();ctx.roundRect(-8,-9,26,18,4);ctx.fill();
+    ctx.fillStyle='#D9483B';
+    ctx.beginPath();ctx.arc(14,0,4.6,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='rgba(233,228,218,.75)';ctx.font='700 11px sans-serif';ctx.textAlign='center';
+    ctx.fillText('監視カメラ',c.x,c.y-18);
+  }
+}
+function syncHud(){
+  $('scoreVal').textContent=Math.floor(score).toLocaleString('ja-JP');
+  $('timeVal').textContent=Math.ceil(timeLeft);
+  const bar=$('attnBar');
+  bar.style.width=attention+'%';
+  bar.classList.toggle('hot',attention>=60||(inCone&&stage>0));
+  const note=$('attnNote');
+  if(state!=='play'){note.textContent=state==='result'?(caught?'見つかった':'最後まで紛れ切った'):'カメラに見つかるな';note.classList.toggle('warn',state==='result'&&caught);}
+  else if(stage>0&&inCone){note.textContent='見られてる…！ 離して紛れろ';note.classList.add('warn');}
+  else if(stage>=3&&nearby<=1){note.textContent='人がいない場所では目立つ';note.classList.add('warn');}
+  else if(stage>0){note.textContent=nearby>=6?'群衆に守られている':'もう少し人の多い場所へ';note.classList.remove('warn');}
+  else{note.textContent='普通の通行人。誰も見ていない';note.classList.remove('warn');}
+  $('nearVal').textContent=nearby;
+  const chip=$('stageChip');
+  if(state==='play'&&stage>0){chip.hidden=false;$('stageName').textContent=stage+'・'+STAGES[stage].name;}
+  else chip.hidden=true;
+  $('saboBig').textContent=state!=='play'?'長押しでサボる':
+    stage===0?'長押しでサボる':'段階'+stage+'：'+STAGES[stage].name+(stage<4?'（押し続けろ）':'（全力！）');
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=clamp((ts-lastTs)/1000||0,0,.05);lastTs=ts;
+  if(state==='title'||state==='result'){elapsed+=dt*.0;updateMobs(dt);}
+  else if(state==='play'){updateMobs(dt);if(state==='play')updatePlay(dt);}
+  draw(ts/1000);
+  syncHud();
+}
+requestAnimationFrame(frame);
+
+function startGame(){
+  resetGame();state='play';
+  $('startOverlay').hidden=true;$('resultOverlay').hidden=true;
+  $('saboBtn').disabled=false;$('pauseBtn').disabled=false;$('pauseBtn').textContent='一時停止';
+  caption('紛れ込んだ。',1200);
+  beep(523,.18,'triangle',.06);
+  $('live').textContent='開始。90秒間、群衆に紛れてサボってください';
+}
+$('startBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+$('copyBtn').addEventListener('click',async()=>{
+  const text='モブサボで「'+titleFor()+'」'+Math.floor(score).toLocaleString('ja-JP')+'点。群衆の中なら、誰もあなたを見ていない。';
+  try{await navigator.clipboard.writeText(text);toast('スコアをコピーしました');}
+  catch(e){toast('コピーできませんでした');}
+});
+$('soundBtn').addEventListener('click',()=>{
+  soundOn=!soundOn;
+  $('soundBtn').textContent='音：'+(soundOn?'入':'切');
+  $('soundBtn').setAttribute('aria-pressed',soundOn);
+  if(soundOn)beep(660,.12,'sine',.05);
+});
+$('pauseBtn').addEventListener('click',()=>{
+  if(state==='play'){state='pause';holding=false;$('pauseBtn').textContent='再開';caption('一時停止',900);}
+  else if(state==='pause'){state='play';$('pauseBtn').textContent='一時停止';}
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&state==='play'){state='pause';holding=false;$('pauseBtn').textContent='再開';}
+});
+
+// sabotage hold
+const saboBtn=$('saboBtn');
+function holdStart(e){if(state!=='play')return;e.preventDefault();holding=true;saboBtn.classList.add('pressing');}
+function holdEnd(){holding=false;saboBtn.classList.remove('pressing');}
+saboBtn.addEventListener('pointerdown',holdStart);
+addEventListener('pointerup',holdEnd);
+saboBtn.addEventListener('pointercancel',holdEnd);
+saboBtn.addEventListener('contextmenu',e=>e.preventDefault());
+
+// movement drag on canvas
+function canvasPos(e){
+  const r=cv.getBoundingClientRect();
+  return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};
+}
+let dragging=false;
+cv.addEventListener('pointerdown',e=>{
+  if(state!=='play')return;
+  dragging=true;dragTarget=canvasPos(e);cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{if(dragging)dragTarget=canvasPos(e);});
+cv.addEventListener('pointerup',()=>{dragging=false;});
+cv.addEventListener('pointercancel',()=>{dragging=false;dragTarget=null;});
+
+const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
+addEventListener('keydown',e=>{
+  if(e.code==='Space'){
+    if(state==='play'){e.preventDefault();if(!e.repeat){holding=true;saboBtn.classList.add('pressing');}}
+    return;
+  }
+  const k=KEYMAP[e.code];
+  if(k){keys[k]=true;if(state==='play')e.preventDefault();}
+});
+addEventListener('keyup',e=>{
+  if(e.code==='Space'){holdEnd();return;}
+  const k=KEYMAP[e.code];if(k)keys[k]=false;
+});
+addEventListener('blur',()=>{keys={};holdEnd();});
+
+if(best>0)$('bestLine').textContent='ハイスコア：'+best.toLocaleString('ja-JP')+'（通算'+plays+'回）';
+
+// test hook (not shown in UI)
+window.MOBSABO={get state(){return state;},get score(){return score;},get stage(){return stage;},
+  get attention(){return attention;},get nearby(){return nearby;},get maxStage(){return maxStage;},
+  get caught(){return caught;},get elapsed(){return elapsed;},get mobCount(){return mobs.filter(m=>m.alive).length;},
+  start:startGame,
+  _set(o){if(o.elapsed!==undefined){elapsed=o.elapsed;timeLeft=Math.max(0,90-elapsed);}
+    if(o.attention!==undefined)attention=o.attention;
+    if(o.player){player.x=o.player.x;player.y=o.player.y;}
+    if(o.hold!==undefined){holding=o.hold;if(!o.hold)holdEnd();}}};
+</script>
+</body>
+</html>
