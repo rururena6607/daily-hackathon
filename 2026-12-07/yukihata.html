@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雪機 — 大雪の織物</title>
+<style>
+  :root{
+    --night:#1B2433; --snow:#F3F5F7; --frost:#9AA6B2; --steel:#3D5670;
+    --red:#A8432F; /* 寒紅 #C4553F をボタン用に濃くし、白文字とのコントラスト 4.5:1 以上を確保 */
+    --red-bright:#C4553F;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:var(--night); color:var(--snow);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  #app{height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+  header{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    padding:16px 20px 10px;flex:0 0 auto;
+  }
+  .brand h1{
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    font-size:28px;line-height:1;margin:0;letter-spacing:.14em;font-weight:700;
+  }
+  .brand p{margin:5px 0 0;font-size:12px;color:var(--frost);letter-spacing:.18em}
+  .meta{display:flex;gap:18px;text-align:right}
+  .meta .label{display:block;font-size:11px;color:var(--frost);letter-spacing:.08em}
+  .meta .num{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  #stage{position:relative;flex:1 1 auto;min-height:0;margin:0 12px;border-radius:20px;overflow:hidden;background:#16202E}
+  #sky{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  #hint{
+    position:absolute;top:14px;left:0;right:0;text-align:center;
+    font-size:12px;color:var(--frost);letter-spacing:.06em;pointer-events:none;
+    transition:opacity .6s ease;padding:0 12px;
+  }
+  #hint.gone{opacity:0}
+  #idleBadge{
+    position:absolute;top:44px;left:50%;transform:translateX(-50%);
+    background:rgba(27,36,51,.85);border:1px solid rgba(243,245,247,.25);
+    color:var(--snow);font-size:12px;letter-spacing:.08em;
+    padding:8px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;
+  }
+  #layerDot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#F3F5F7;vertical-align:1px;margin-right:5px;border:1px solid rgba(243,245,247,.4)}
+  #pausedBadge{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    background:rgba(27,36,51,.85);border:1px solid rgba(243,245,247,.25);
+    color:var(--snow);font-size:13px;font-weight:700;letter-spacing:.12em;
+    padding:10px 18px;border-radius:999px;pointer-events:none;
+  }
+  #bar{
+    flex:0 0 auto;margin:12px 16px 16px;padding:14px 16px 12px;
+    border-radius:24px;
+    background:rgba(61,86,112,.55);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    border:1px solid rgba(243,245,247,.18);
+    box-shadow:0 16px 40px rgba(5,10,18,.35);
+  }
+  #draft{
+    width:100%;min-height:76px;resize:none;border:0;outline:0;background:transparent;
+    color:var(--snow);font-size:16px;line-height:1.8;font-family:inherit;padding:2px 4px;
+  }
+  #draft::placeholder{color:rgba(243,245,247,.42)}
+  .actions{display:flex;gap:10px;margin-top:10px}
+  .actions button{
+    min-height:44px;border-radius:999px;border:1px solid rgba(243,245,247,.35);
+    background:transparent;color:var(--snow);font-size:14px;font-weight:700;
+    padding:0 18px;cursor:pointer;font-family:inherit;flex:0 0 auto;
+  }
+  .actions button:active{transform:scale(.97)}
+  #finishBtn{flex:1 1 auto;background:var(--red);border-color:var(--red);color:#fff}
+  #todayLine{margin:10px 4px 0;font-size:11px;color:var(--frost);letter-spacing:.05em}
+  .footrow{display:flex;align-items:center;gap:8px;margin:8px 4px 0;flex-wrap:wrap}
+  .footrow #todayLine{margin:0;flex:1 1 auto}
+  .mini{min-height:44px;border-radius:999px;border:1px solid rgba(243,245,247,.3);background:transparent;color:var(--frost);font-size:12px;font-weight:700;padding:10px 14px;cursor:pointer;font-family:inherit}
+  .mini.armed{border-color:#C4553F;color:#F3F5F7}
+  #saveNote{margin:6px 4px 0;font-size:11px;color:var(--frost);opacity:.85}
+  #finishCopy{margin:0;font-size:13px;color:var(--frost);text-align:center;letter-spacing:.04em}
+  #finishOverlay{
+    position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:16px;padding:20px;
+    background:#0B1018;
+  }
+  #finishOverlay[hidden]{display:none}
+  #tapestryImg{max-width:min(92vw,420px);max-height:58vh;border-radius:6px;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+  .finish-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .finish-actions button{
+    min-height:44px;border-radius:999px;border:1px solid rgba(243,245,247,.35);
+    background:transparent;color:var(--snow);font-size:14px;font-weight:700;
+    padding:0 18px;cursor:pointer;font-family:inherit;
+  }
+  #savePngBtn{background:var(--red);border-color:var(--red);color:#fff}
+  #toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;
+    background:rgba(243,245,247,.95);color:#1B2433;font-size:13px;font-weight:700;
+    padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);
+    max-width:88vw;text-align:center;
+  }
+  #toast[hidden]{display:none}
+  @media (max-width:480px){
+    .brand h1{font-size:24px}
+    .meta .num{font-size:17px}
+    #bar{margin:10px 12px 12px}
+    .actions button{padding:0 14px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <h1>雪機</h1>
+      <p>大雪の織物</p>
+    </div>
+    <div class="meta">
+      <div class="stat"><span class="label">作業時間</span><span class="num" id="elapsed">00:00</span></div>
+      <div class="stat"><span class="label">打鍵</span><span class="num" id="keys">0</span></div>
+      <div class="stat"><span class="label">雪の層</span><span class="num"><span id="layerDot"></span><span id="layerNum">1</span></span></div>
+    </div>
+  </header>
+  <main id="stage">
+    <canvas id="sky"></canvas>
+    <div id="hint">下に書いた分だけ、雪になる。画面をタップしても降る</div>
+    <div id="idleBadge" hidden>雪は、静かに待っています</div>
+    <div id="pausedBadge" hidden>一時停止中</div>
+  </main>
+  <div id="bar">
+    <textarea id="draft" rows="3" aria-label="下書き" placeholder="ここに書く。レポートの下書きでも、今日の予定でも。"></textarea>
+    <div class="actions">
+      <button id="demoBtn" type="button">おためし</button>
+      <button id="pauseBtn" type="button">一時停止</button>
+      <button id="finishBtn" type="button">織り終える</button>
+    </div>
+    <div class="footrow">
+      <p id="todayLine">今日：タペストリー 0 枚</p>
+      <button id="meltBtn" class="mini" type="button" title="直近の雪を1片とかす（Backspaceと同じ）">1片とかす</button>
+      <button id="restartBtn" class="mini" type="button">はじめから</button>
+    </div>
+    <p id="saveNote">下書きは保存されません。コピーで持ち出せます。</p>
+  </div>
+</div>
+
+<div id="finishOverlay" hidden>
+  <img id="tapestryImg" alt="完成したタペストリー">
+  <p id="finishCopy">あなたが打った一文字が、今日だけの雪景色になる。</p>
+  <div class="finish-actions">
+    <button id="savePngBtn" type="button">PNGで保存</button>
+    <button id="copyBtn" type="button">下書きをコピー</button>
+    <button id="againBtn" type="button">もう一枚織る</button>
+    <button id="closeBtn" type="button">閉じる</button>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+"use strict";
+/* 雪機（ゆきはた）— 大雪の織物
+   打鍵 → 結晶 → 積雪 → 額装タペストリー。文字の中身は保存しない。 */
+const $ = id => document.getElementById(id);
+const stage = $("stage"), canvas = $("sky"), ctx = canvas.getContext("2d");
+const draft = $("draft"), hint = $("hint");
+const LAYER_COLORS = ["#F3F5F7", "#D9E6F2", "#EFDCD2", "#D5E2EC", "#E8DDEA"];
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STORE_KEY = "yukihata-v1";
+const TODAY = (()=>{ const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); })();
+const TODAY_JA = TODAY.replace(/-/g, ".");
+
+/* ---------- 状態 ---------- */
+let W = 0, H = 0, dpr = 1;
+let pile = null, pctx = null;          // 積雪を描きためるオフスクリーン
+let colW = 10, cols = 0, heights = null;
+let flakes = [];                        // 落下中の結晶
+let settled = [];                       // 積もった結晶（Backspaceで溶かす用）
+let spotlights = [];                    // 積もった直後に大きく見せる結晶
+let wind = 0;
+let sessionStart = null, pausedMs = 0, pauseStart = 0, paused = false;
+let keyCount = 0, lastInputAt = 0, demoTyping = false;
+let layerIndex = 0;
+let toastTimer = 0;
+let countedMs = 0, countedKeys = 0;    // 今日の記録に加算済みの分（差分加算用）
+let hasNewWork = false;             // 前回の織り終え以降に新しい作業（打鍵・タップ）があったか
+let idleStart = null;                   // 無入力が続いているときの開始時刻
+let IDLE_MS = 30000;                    // この時間無入力だと雪が静まる
+let demoToken = 0;          // おためしの世代番号（リセットで古い連鎖を止める）
+let justComposed = null;    // {text, at} IME確定直後の重複防止
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fnv1a(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return h>>>0}
+function clamp(v,a,b){return v<a?a:v>b?b:v}
+
+/* ---------- キャンバス ---------- */
+function resize(){
+  const r = stage.getBoundingClientRect();
+  dpr = Math.min(devicePixelRatio||1, 2);
+  const nw = Math.max(1, Math.round(r.width)), nh = Math.max(1, Math.round(r.height));
+  const old = pile, oldW = W, oldH = H;
+  W = nw; H = nh;
+  canvas.width = nw*dpr; canvas.height = nh*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  pile = document.createElement("canvas");
+  pile.width = nw*dpr; pile.height = nh*dpr;
+  pctx = pile.getContext("2d");
+  pctx.setTransform(dpr,0,0,dpr,0,0);
+  if (old){
+    // 下端に合わせて引き継ぐ（縦に伸ばさない。雪面と判定のズレを防ぐ）
+    const dy = nh-oldH;
+    pctx.drawImage(old, 0, dy, oldW, oldH);
+    for(const s of settled) s.y0 += dy;
+  }
+  const ncols = Math.ceil(nw/colW);
+  const nh2 = new Float32Array(ncols);
+  if (heights){
+    for(let i=0;i<ncols;i++){
+      const src = Math.floor(i*cols/ncols);
+      nh2[i] = heights[Math.min(src, cols-1)]||0;
+    }
+  }
+  cols = ncols; heights = nh2;
+}
+addEventListener("resize", resize);
+
+function surfaceY(x){
+  const c = clamp(Math.floor(x/colW), 0, cols-1);
+  return H - (heights[c]||0);
+}
+function layerColor(){ return LAYER_COLORS[layerIndex % LAYER_COLORS.length]; }
+
+/* ---------- 結晶の描画 ---------- */
+function drawCrystal(g, x, y, size, seed, color){
+  const rnd = mulberry32(seed);
+  const rot = rnd()*Math.PI/3;
+  const mainLen = size*(0.85+rnd()*0.3);
+  const sideCount = 2+Math.floor(rnd()*3); // 枝の数は大きさによらず、同じ文字は同じ形に
+  g.strokeStyle = color;
+  g.lineWidth = Math.max(1, size*0.11);
+  g.lineCap = "round";
+  g.beginPath();
+  for(let a=0;a<6;a++){
+    const ang = rot + a*Math.PI/3;
+    const ex = x+Math.cos(ang)*mainLen, ey = y+Math.sin(ang)*mainLen;
+    g.moveTo(x,y); g.lineTo(ex,ey);
+    for(let s=1;s<=sideCount;s++){
+      const f = 0.42+0.18*s;
+      const px = x+Math.cos(ang)*mainLen*f, py = y+Math.sin(ang)*mainLen*f;
+      const bl = mainLen*0.30*(1-f*0.45);
+      const spread = 0.6+rnd()*0.25;
+      g.moveTo(px,py); g.lineTo(px+Math.cos(ang+spread)*bl, py+Math.sin(ang+spread)*bl);
+      g.moveTo(px,py); g.lineTo(px+Math.cos(ang-spread)*bl, py+Math.sin(ang-spread)*bl);
+    }
+  }
+  g.stroke();
+}
+
+/* ---------- 雪の生成と落下 ---------- */
+function spawnFlake(x, size, seed, opts){
+  opts = opts||{};
+  x = clamp(x, 8, W-8);
+  if (REDUCED || opts.instant){
+    settleNow(x, size, seed);
+    return;
+  }
+  if (flakes.length > 260) settleFlake(flakes.shift());
+  flakes.push({
+    x:x, y:-14, vy:1.1+size*0.10, vx:(Math.random()-0.5)*0.3,
+    size:size, seed:seed
+  });
+}
+/* 1片分の積雪を描く（積もるときと、溶かした後の復元で共用） */
+function drawSettledStamp(g, s){
+  const col = s.color, size = s.size, x = s.x, y = s.y0;
+  g.save();
+  g.fillStyle = col;
+  // 土台の柔らかい広がり（隙間を埋めて連続した雪原にする）
+  g.globalAlpha = 0.16;
+  g.beginPath();
+  g.ellipse(x, y-size*0.08, size*3.0, size*0.16, 0, 0, Math.PI*2);
+  g.fill();
+  // 雪の塊（横に長い楕円）＋縦に潰した結晶：棘立たず、雪の丘に見せる
+  g.globalAlpha = 0.92;
+  g.beginPath();
+  g.ellipse(x, y-size*0.12, size*1.6, size*0.32, 0, 0, Math.PI*2);
+  g.fill();
+  g.restore();
+  g.save();
+  g.translate(x, y-size*0.28);
+  g.scale(0.55, 0.28);
+  g.translate(-x, -(y-size*0.28));
+  g.globalAlpha = 0.85;
+  drawCrystal(g, x, y-size*0.28, size, s.seed, col);
+  g.restore();
+}
+function settleNow(x, size, seed){
+  const y = surfaceY(x);
+  const c = clamp(Math.floor(x/colW), 0, cols-1);
+  const s = {x:x, y0:y, size:size, seed:seed, color:layerColor()};
+  drawSettledStamp(pctx, s);
+  // 高さは3列に分散してなだらかな丘にする。800字ほどで画面の雪原が育つ量にする。
+  const add = size*1.1;
+  heights[c] = (heights[c]||0)+add*0.5;
+  if (c>0) heights[c-1] = (heights[c-1]||0)+add*0.25;
+  if (c<cols-1) heights[c+1] = (heights[c+1]||0)+add*0.25;
+  settled.push(s);
+  if (settled.length>3000) settled.shift();
+  // 積もった直後、結晶を大きく一瞬見せる（同じ文字＝同じ形を目で分かるようにする）
+  spotlights.push({x:x, y:y-size*0.3, size:size, seed:seed, born:Date.now()});
+  if (spotlights.length>24) spotlights.shift();
+}
+function settleFlake(f){ settleNow(f.x, f.size, f.seed); }
+
+function meltLast(){
+  const s = settled.pop();
+  if (!s) return false;
+  // 描いた楕円と同じ形で消す（円では両端が残るため）
+  pctx.save();
+  pctx.globalCompositeOperation = "destination-out";
+  pctx.beginPath();
+  pctx.ellipse(s.x, s.y0-s.size*0.12, s.size*1.8, s.size*0.6, 0, 0, Math.PI*2);
+  pctx.fill();
+  pctx.restore();
+  // 消去範囲と重なる古い雪を描き直す（下の層に穴を開けない）
+  for(const o of settled){
+    if (Math.abs(o.x-s.x) < s.size*1.8+o.size*3.0 && Math.abs(o.y0-s.y0) < s.size+o.size){
+      drawSettledStamp(pctx, o);
+    }
+  }
+  const c = clamp(Math.floor(s.x/colW), 0, cols-1);
+  const sub = s.size*1.1;
+  heights[c] = Math.max(0, (heights[c]||0)-sub*0.5);
+  if (c>0) heights[c-1] = Math.max(0, (heights[c-1]||0)-sub*0.25);
+  if (c<cols-1) heights[c+1] = Math.max(0, (heights[c+1]||0)-sub*0.25);
+  return true;
+}
+function gust(){
+  wind = 3.4;
+  // 行の区切り：現在の平均的な雪面に薄い霜の線を引く
+  let sum = 0; for(let i=0;i<cols;i++) sum += heights[i]||0;
+  const avg = cols? sum/cols : 0;
+  pctx.save();
+  pctx.strokeStyle = "rgba(243,245,247,0.18)";
+  pctx.lineWidth = 1;
+  pctx.beginPath(); pctx.moveTo(0, H-avg); pctx.lineTo(W, H-avg); pctx.stroke();
+  pctx.restore();
+}
+
+/* ---------- 入力 → 雪 ---------- */
+function sizeForInterval(ms){
+  if (ms < 120) return 2.5+Math.random()*2;      // 粉雪
+  if (ms > 600) return 9+Math.random()*5;        // 牡丹雪
+  return 5+Math.random()*3.5;
+}
+function ensureSession(demo){
+  if (sessionStart===null && !demo){
+    sessionStart = Date.now(); pausedMs = 0;
+    // ヒントを凡例に変える（仕掛けを画面から読み取れるようにする）
+    hint.textContent = "同じ文字は、同じ結晶。速く打つと粉雪、ゆっくり打つと牡丹雪。";
+  }
+}
+/* 無入力が続いて雪が静まっている状態を終わらせる（静まった時間は作業時間に数えない） */
+function endIdle(){
+  if (idleStart!==null){
+    pausedMs += Date.now()-idleStart;
+    idleStart = null;
+    $("idleBadge").hidden = true;
+  }
+}
+function handleChars(text, demo){
+  if (paused) return;
+  endIdle();
+  ensureSession(demo);
+  if (!demo) hasNewWork = true;
+  const now = Date.now();
+  const interval = lastInputAt? now-lastInputAt : 500;
+  lastInputAt = now;
+  const chars = [...text]; // サロゲートペア（絵文字）は1文字に数える
+  const n = Math.min(chars.length, 24);
+  for(let i=0;i<n;i++){
+    const ch = chars[i];
+    const seed = fnv1a(ch); // 同じ文字は同じ形
+    // 位置は毎回ランダムにばらす（同じ文字の塔を作らない）
+    const x = W*(0.05+Math.random()*0.9);
+    spawnFlake(x, sizeForInterval(interval), seed);
+  }
+  if (!demo) { keyCount += n; $("keys").textContent = keyCount; }
+}
+function drawSeam(color, alpha){
+  let sum = 0; for(let i=0;i<cols;i++) sum += heights[i]||0;
+  const avg = cols? sum/cols : 0;
+  pctx.save();
+  pctx.strokeStyle = color; pctx.globalAlpha = alpha; pctx.lineWidth = 1;
+  pctx.beginPath(); pctx.moveTo(0, H-avg); pctx.lineTo(W, H-avg); pctx.stroke();
+  pctx.restore();
+}
+draft.addEventListener("compositionend", e=>{
+  // IME確定：ブラウザによっては input が insertCompositionText / insertFromComposition
+  // で届くため、ここで文字数分の雪を出す。直後の insertText との重複は justComposed で防ぐ。
+  if (!e.data) return;
+  justComposed = {text: e.data, at: Date.now()};
+  handleChars(e.data, demoTyping);
+});
+draft.addEventListener("input", e=>{
+  const t = e.inputType||"";
+  if (t.includes("Composition")){
+    // 変換中の入力は雪にしない。確定は compositionend 側で扱う。
+    return;
+  }
+  if (t==="insertText" && e.data){
+    // compositionend 直後の同文 insertText は重複なので飛ばす
+    if (justComposed && justComposed.text===e.data && Date.now()-justComposed.at<300) return;
+    handleChars(e.data, false);
+  } else if (t==="insertFromPaste"){
+    // Chrome の textarea では貼り付けの e.data は null。inputType だけで判定する。
+    // 貼り付けで稼げないよう、1片だけ。
+    if (!paused){ ensureSession(false); spawnFlake(W*0.5, 6, fnv1a("paste"+Date.now())); }
+  } else if (t==="insertLineBreak"){
+    // Enter：改行の確定。モバイルの keydown は key="Unidentified" のため input 側で扱う。
+    if (!paused){ ensureSession(false); gust(); }
+  } else if (t==="deleteContentBackward" || t==="deleteContentForward"){
+    // Backspace / Delete：直近の一片を溶かす
+    if (!paused) meltLast();
+  }
+});
+
+/* ---------- タップ／長押し（代替入力） ---------- */
+let pressTimer = 0, pressInterval = 0, pressStart = 0, pressX = 0;
+canvas.addEventListener("pointerdown", e=>{
+  endPress(); // 2本指で前回の interval が残らないようにする
+  if (paused) return;
+  endIdle();
+  ensureSession(false);
+  hasNewWork = true;
+  const r = canvas.getBoundingClientRect();
+  pressX = e.clientX - r.left;
+  pressStart = Date.now();
+  spawnFlake(pressX, 7, fnv1a("tap"+Date.now()));
+  pressTimer = setTimeout(()=>{
+    pressInterval = setInterval(()=>{
+      if (paused) return; // 長押し中に一時停止したら降らせない
+      const hold = Date.now()-pressStart;
+      spawnFlake(pressX+(Math.random()-0.5)*20, Math.min(14, 7+hold/600), fnv1a("hold"+Date.now()));
+    }, 90);
+  }, 350);
+});
+function endPress(){
+  clearTimeout(pressTimer); clearInterval(pressInterval);
+  pressTimer = 0; pressInterval = 0;
+}
+canvas.addEventListener("pointerup", endPress);
+canvas.addEventListener("pointercancel", endPress);
+canvas.addEventListener("pointerleave", endPress);
+canvas.addEventListener("contextmenu", e=>e.preventDefault());
+
+/* ---------- 星（夜空の奥行き。位置は割合で持ち、画面とPNGで共用） ---------- */
+const STARS = (()=>{
+  const rnd = mulberry32(1207);
+  const arr = [];
+  for(let i=0;i<46;i++) arr.push({u:rnd(), v:rnd()*0.7, r:rnd()<0.7?1:2, a:0.12+rnd()*0.33});
+  return arr;
+})();
+function drawStars(g, x0, y0, w, h){
+  g.save();
+  for(const s of STARS){
+    g.globalAlpha = s.a;
+    g.fillStyle = "#F3F5F7";
+    g.fillRect(x0+s.u*w, y0+s.v*h, s.r, s.r);
+  }
+  g.restore();
+}
+
+/* ---------- アニメーションループ ---------- */
+function tick(){
+  wind *= 0.94;
+  ctx.clearRect(0,0,W,H);
+  drawStars(ctx, 0, 0, W, H);
+  ctx.drawImage(pile, 0, 0, W, H);
+  for(let i=flakes.length-1;i>=0;i--){
+    const f = flakes[i];
+    f.vy = Math.min(f.vy+0.012, 2.4);
+    f.vx += wind*0.045;
+    f.vx *= 0.97; // 空気抵抗。風の後に速度が残り続けて壁に張り付かないようにする
+    f.x += f.vx; f.y += f.vy;
+    if (f.y >= surfaceY(f.x)-f.size*0.25){ settleFlake(f); flakes.splice(i,1); continue; }
+    if (f.x<4||f.x>W-4) f.vx *= -0.6;
+    drawCrystal(ctx, f.x, f.y, f.size, f.seed, "#F3F5F7");
+  }
+  // スポットライト：積もった直後の結晶を大きく一瞬見せる（1.2秒で消える）
+  const now = Date.now();
+  for(let i=spotlights.length-1;i>=0;i--){
+    const sp = spotlights[i];
+    const age = now-sp.born;
+    if (age>1200){ spotlights.splice(i,1); continue; }
+    ctx.save();
+    ctx.globalAlpha = 0.85*(1-age/1200);
+    drawCrystal(ctx, sp.x, sp.y, sp.size*3.2, sp.seed, "#F3F5F7");
+    ctx.restore();
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- タイマー ---------- */
+function elapsedMs(){
+  if (sessionStart===null) return 0;
+  const end = paused? pauseStart : Date.now();
+  return Math.max(0, end-sessionStart-pausedMs);
+}
+function fmt(ms){
+  const s = Math.floor(ms/1000);
+  return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+setInterval(()=>{
+  $("elapsed").textContent = fmt(elapsedMs());
+  // 層の切り替え：5分ごとだけでなく、50字ごとにも進む（デモ時間内でも層が見える）
+  const li = Math.max(Math.floor(elapsedMs()/300000), Math.floor(keyCount/50));
+  if (li!==layerIndex){
+    layerIndex = li;
+    // 層の変わり目を雪面の境界線で見せる
+    if (sessionStart!==null) drawSeam("rgba(61,86,112,1)", 0.45);
+  }
+  $("layerNum").textContent = layerIndex+1;
+  $("layerDot").style.background = layerColor();
+  // 30秒無入力だと雪が静まる（静まった時間は作業時間に数えない）
+  if (sessionStart!==null && !paused && idleStart===null && Date.now()-lastInputAt > IDLE_MS){
+    idleStart = Date.now();
+    $("idleBadge").hidden = false;
+  }
+}, 500);
+
+/* ---------- おためし ---------- */
+const SAMPLE = "大雪の朝、静かに書き始める。";
+$("demoBtn").addEventListener("click", ()=>{
+  if (paused) return;
+  if (draft.value){
+    toast("下書きがあるので、雪だけ降らせます");
+    for(let i=0;i<10;i++) setTimeout(()=>spawnFlake(Math.random()*W, 5+Math.random()*5, fnv1a("demo"+i+Date.now())), i*90);
+    return;
+  }
+  demoTyping = true;
+  const token = ++demoToken;
+  let i = 0;
+  const chars = [...SAMPLE];
+  const step = ()=>{
+    if (token!==demoToken || paused) return; // リセット／一時停止されたら連鎖を止める
+    if (i>=chars.length){ demoTyping=false; return; }
+    // カーソル位置に挿入する（末尾への割り込みにしない）
+    const pos = draft.selectionStart!=null? draft.selectionStart : draft.value.length;
+    draft.value = draft.value.slice(0,pos)+chars[i]+draft.value.slice(pos);
+    draft.selectionStart = draft.selectionEnd = pos+1;
+    handleChars(chars[i], true);
+    i++;
+    setTimeout(step, 95);
+  };
+  step();
+});
+
+/* ---------- 一時停止 ---------- */
+$("pauseBtn").addEventListener("click", ()=>{
+  paused = !paused;
+  if (paused){ pauseStart = Date.now(); $("pauseBtn").textContent="再開する"; $("pausedBadge").hidden=false; endPress(); }
+  else { pausedMs += Date.now()-pauseStart; $("pauseBtn").textContent="一時停止"; $("pausedBadge").hidden=true; }
+});
+
+/* ---------- 織り直し（雪だけを最初から。下書きは残す） ---------- */
+function resetSnow(){
+  demoToken++; demoTyping = false;
+  endPress();
+  pctx.clearRect(0,0,W,H);
+  heights.fill(0); settled = []; flakes = []; spotlights = [];
+  keyCount = 0; $("keys").textContent = "0";
+  sessionStart = null; pausedMs = 0; layerIndex = 0;
+  lastInputAt = 0; wind = 0; countedMs = 0; countedKeys = 0; idleStart = null;
+  hasNewWork = false;
+  $("idleBadge").hidden = true;
+  $("layerNum").textContent = "1";
+  $("layerDot").style.background = layerColor();
+  if (paused){ paused = false; $("pauseBtn").textContent="一時停止"; $("pausedBadge").hidden=true; }
+  $("elapsed").textContent = "00:00";
+  hint.classList.remove("gone");
+}
+$("meltBtn").addEventListener("click", ()=>{
+  if (paused) return;
+  if (!meltLast()) toast("溶かす雪がありません");
+});
+let restartArmed = 0;
+$("restartBtn").addEventListener("click", ()=>{
+  if (Date.now()-restartArmed < 4000){
+    restartArmed = 0;
+    $("restartBtn").classList.remove("armed"); $("restartBtn").textContent = "はじめから";
+    resetSnow();
+    toast("最初から織り直します");
+    draft.focus();
+  } else {
+    restartArmed = Date.now();
+    $("restartBtn").classList.add("armed"); $("restartBtn").textContent = "本当に消しますか？";
+    setTimeout(()=>{ $("restartBtn").classList.remove("armed"); $("restartBtn").textContent = "はじめから"; }, 4000);
+  }
+});
+
+/* ---------- 記録 ---------- */
+function loadStats(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)||"null"); return s&&s.date===TODAY? s : {date:TODAY,tapestries:0,minutes:0,keys:0}; }
+  catch(e){ return {date:TODAY,tapestries:0,minutes:0,keys:0}; }
+}
+function saveStats(s){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){} }
+function renderToday(){
+  const s = loadStats();
+  $("todayLine").textContent = "今日：タペストリー "+s.tapestries+" 枚 ・ 合計 "+s.minutes+" 分 ・ 打鍵 "+s.keys;
+}
+renderToday();
+
+/* ---------- 額装とPNG ---------- */
+function fmtJa(ms){
+  const s = Math.floor(ms/1000), m = Math.floor(s/60);
+  return m>0? m+"分"+(s%60)+"秒" : s+"秒";
+}
+function buildTapestry(){
+  const ew = 1080, eh = 1350;
+  const ex = document.createElement("canvas");
+  ex.width = ew; ex.height = eh;
+  const g = ex.getContext("2d");
+  g.fillStyle = "#1B2433"; g.fillRect(0,0,ew,eh);
+  // 月明かりのグラデーション（上辺だけ・装飾2か所目）
+  const mg = g.createLinearGradient(0,0,0,260);
+  mg.addColorStop(0,"rgba(243,245,247,0.10)"); mg.addColorStop(1,"rgba(243,245,247,0)");
+  g.fillStyle = mg; g.fillRect(0,0,ew,260);
+  // タペストリー本体（積雪をカバー描画）
+  const tx=60, ty=210, tw=960, th=660;
+  g.save();
+  g.beginPath(); g.rect(tx,ty,tw,th); g.clip();
+  drawStars(g, tx, ty, tw, th);
+  const scale = Math.max(tw/W, th/H);
+  const dw = W*scale, dh = H*scale;
+  // 下端を揃える（縦長画面でも一番下の雪が切れない）
+  g.drawImage(pile, tx+(tw-dw)/2, ty+th-dh, dw, dh);
+  // 落下中の結晶も凍結して入れる
+  for(const f of flakes.slice(0,40)){
+    drawCrystal(g, tx+(tw-dw)/2+f.x*scale, ty+th-dh+f.y*scale, f.size*scale, f.seed, "#F3F5F7");
+  }
+  // 織り目の細線（タペストリーの個性）
+  g.strokeStyle = "rgba(243,245,247,0.07)"; g.lineWidth = 1;
+  for(let y=ty+40;y<ty+th;y+=46){
+    g.beginPath(); g.moveTo(tx,y); g.lineTo(tx+tw,y); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = "rgba(243,245,247,0.9)"; g.lineWidth = 3; g.strokeRect(tx,ty,tw,th);
+  g.strokeStyle = "rgba(243,245,247,0.45)"; g.lineWidth = 1; g.strokeRect(tx+12,ty+12,tw-24,th-24);
+  // 文字
+  g.textAlign = "center"; g.fillStyle = "#F3F5F7";
+  g.font = "700 72px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  g.fillText("雪機", ew/2, 130);
+  g.fillStyle = "#9AA6B2";
+  g.font = "28px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  g.fillText("大雪の織物", ew/2, 178);
+  g.fillStyle = "#F3F5F7";
+  g.font = "34px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  g.fillText(TODAY_JA+"　大雪", ew/2, 960);
+  g.font = "30px sans-serif";
+  g.fillText("作業時間　"+fmtJa(elapsedMs()), ew/2, 1020);
+  g.fillStyle = "#9AA6B2";
+  g.font = "24px sans-serif";
+  g.fillText("打鍵　"+keyCount, ew/2, 1070);
+  g.strokeStyle = "rgba(154,166,178,0.5)"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(ew/2-120, 1130); g.lineTo(ew/2+120, 1130); g.stroke();
+  g.fillStyle = "#9AA6B2";
+  g.font = "22px sans-serif";
+  g.fillText("打てば、積もる。", ew/2, 1180);
+  return ex;
+}
+$("finishBtn").addEventListener("click", ()=>{
+  // 自動デモだけの空の画面では織り終えられない（書くかタップしてから）
+  if (keyCount===0 && sessionStart===null){
+    toast("まず何か書くか、画面をタップして雪を降らせてください");
+    draft.focus();
+    return;
+  }
+  const ex = buildTapestry();
+  const url = ex.toDataURL("image/png");
+  $("tapestryImg").src = url;
+  $("savePngBtn").onclick = ()=>{
+    const a = document.createElement("a");
+    a.href = url; a.download = "yukihata-"+TODAY+".png"; a.click();
+  };
+  $("finishOverlay").hidden = false;
+  // 記録（差分だけ加算。新しい作業があったときだけ1枚増える）
+  const dMs = elapsedMs()-countedMs, dKeys = keyCount-countedKeys;
+  if (hasNewWork){
+    hasNewWork = false;
+    countedMs = elapsedMs(); countedKeys = keyCount;
+    const s = loadStats();
+    s.tapestries += 1;
+    s.minutes += Math.round(dMs/60000);
+    s.keys += dKeys;
+    saveStats(s); renderToday();
+  }
+});
+$("closeBtn").addEventListener("click", ()=>{ $("finishOverlay").hidden = true; });
+$("finishOverlay").addEventListener("click", e=>{ if (e.target===$("finishOverlay")) $("finishOverlay").hidden = true; });
+document.addEventListener("keydown", e=>{
+  if (e.key==="Escape" && !$("finishOverlay").hidden) $("finishOverlay").hidden = true;
+});
+$("againBtn").addEventListener("click", ()=>{
+  resetSnow();
+  $("finishOverlay").hidden = true;
+  draft.focus();
+});
+addEventListener("beforeunload", e=>{
+  if (draft.value){ e.preventDefault(); e.returnValue = ""; }
+});
+$("copyBtn").addEventListener("click", async ()=>{
+  const t = draft.value;
+  if (!t){ toast("下書きが空です"); return; }
+  try{ await navigator.clipboard.writeText(t); toast("下書きをコピーしました"); }
+  catch(e){
+    draft.select();
+    try{ document.execCommand("copy"); toast("下書きをコピーしました"); }
+    catch(e2){ toast("コピーできませんでした"); }
+  }
+});
+
+/* ---------- トースト ---------- */
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.hidden = true; }, 2600);
+}
+
+/* ---------- テスト用フック ---------- */
+window.__yukihata = {
+  settled: ()=>settled.length, flakes: ()=>flakes.length,
+  keys: ()=>keyCount, elapsed: elapsedMs, wind: ()=>wind,
+  seedFor: ch=>fnv1a(ch),
+  surfaceY: surfaceY, maxHeight: ()=>Math.max(0,...heights),
+  paused: ()=>paused, layer: ()=>layerIndex,
+  spots: ()=>spotlights.length,
+  idle: ()=>idleStart!==null,
+  setIdleMs: ms=>{ IDLE_MS = ms; }
+};
+
+/* ---------- 起動 ---------- */
+resize();
+requestAnimationFrame(tick);
+if (!sessionStorage.getItem("yukihata-autodemo")){
+  sessionStorage.setItem("yukihata-autodemo","1");
+  // 初速の没入感：統計に加えない雪を15片だけ自動で降らせる
+  for(let i=0;i<15;i++){
+    setTimeout(()=>spawnFlake(30+Math.random()*(W-60), 5+Math.random()*5, fnv1a("auto"+i)), 150+i*140);
+  }
+}
+</script>
+</body>
+</html>

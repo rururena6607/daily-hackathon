@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#1B2433"/>
+  <!-- stars -->
+  <g fill="#F3F5F7">
+    <circle cx="120" cy="80" r="2" opacity="0.5"/><circle cx="300" cy="140" r="1.5" opacity="0.35"/>
+    <circle cx="480" cy="60" r="2" opacity="0.45"/><circle cx="700" cy="110" r="1.5" opacity="0.3"/>
+    <circle cx="900" cy="70" r="2" opacity="0.5"/><circle cx="1060" cy="150" r="1.5" opacity="0.35"/>
+    <circle cx="200" cy="220" r="1.5" opacity="0.3"/><circle cx="820" cy="200" r="2" opacity="0.4"/>
+    <circle cx="1020" cy="260" r="1.5" opacity="0.3"/><circle cx="60" cy="300" r="2" opacity="0.35"/>
+    <circle cx="560" cy="180" r="1.5" opacity="0.3"/><circle cx="1140" cy="330" r="2" opacity="0.3"/>
+  </g>
+  <!-- moonlight gradient at top -->
+  <rect width="1200" height="180" fill="url(#moon)"/>
+  <defs>
+    <linearGradient id="moon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3F5F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#F3F5F7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- big snowflake motif (centre) -->
+  <g transform="translate(600,270)" stroke="#F3F5F7" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.95">
+    <g>
+      <line x1="0" y1="-110" x2="0" y2="110"/><line x1="-95" y1="-55" x2="95" y2="55"/><line x1="-95" y1="55" x2="95" y2="-55"/>
+    </g>
+    <g stroke-width="4">
+      <line x1="0" y1="-110" x2="-26" y2="-82"/><line x1="0" y1="-110" x2="26" y2="-82"/>
+      <line x1="0" y1="110" x2="-26" y2="82"/><line x1="0" y1="110" x2="26" y2="82"/>
+      <line x1="-95" y1="-55" x2="-58" y2="-62"/><line x1="-95" y1="-55" x2="-88" y2="-18"/>
+      <line x1="95" y1="55" x2="58" y2="62"/><line x1="95" y1="55" x2="88" y2="18"/>
+      <line x1="-95" y1="55" x2="-88" y2="18"/><line x1="-95" y1="55" x2="-58" y2="62"/>
+      <line x1="95" y1="-55" x2="88" y2="-18"/><line x1="95" y1="-55" x2="58" y2="-62"/>
+    </g>
+  </g>
+  <!-- falling flakes -->
+  <g fill="#F3F5F7" opacity="0.85">
+    <circle cx="240" cy="330" r="4"/><circle cx="330" cy="400" r="3"/><circle cx="880" cy="350" r="4"/>
+    <circle cx="970" cy="420" r="3"/><circle cx="150" cy="430" r="3"/><circle cx="1060" cy="470" r="4"/>
+  </g>
+  <!-- snowdrift -->
+  <path d="M0,520 Q150,470 320,505 T640,495 T960,508 T1200,490 L1200,630 L0,630 Z" fill="#F3F5F7"/>
+  <path d="M0,560 Q200,520 420,550 T840,545 T1200,552 L1200,630 L0,630 Z" fill="#E9EFF5"/>
+  <!-- small crystals on the drift -->
+  <g stroke="#9AA6B2" stroke-width="3" stroke-linecap="round" opacity="0.9">
+    <line x1="220" y1="520" x2="220" y2="490"/><line x1="206" y1="512" x2="234" y2="512"/><line x1="208" y1="497" x2="232" y2="497"/>
+    <line x1="900" y1="525" x2="900" y2="495"/><line x1="886" y1="517" x2="914" y2="517"/><line x1="888" y1="502" x2="912" y2="502"/>
+  </g>
+  <!-- red accent: finish button hint -->
+  <rect x="1020" y="540" width="120" height="44" rx="22" fill="#C4553F"/>
+  <text x="1080" y="569" font-family="sans-serif" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">織り終える</text>
+  <!-- title -->
+  <text x="60" y="590" font-family="Hiragino Mincho ProN, Yu Mincho, serif" font-size="54" font-weight="700" fill="#1B2433">雪機</text>
+  <text x="210" y="590" font-family="Hiragino Mincho ProN, Yu Mincho, serif" font-size="26" fill="#3D5670">打てば、積もる。</text>
+</svg>
