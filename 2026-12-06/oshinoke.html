@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オシノケ — 混雑は、突破するものだ。</title>
+<style>
+  :root{
+    --bg:#0F1115; --surface:#161A22; --surface2:#1E242F; --border:#2A2F3A;
+    --text:#F5F5F7; --muted:#9AA3B2; --pink:#FF4D6D; --pink-lt:#FF9EB0;
+    --amber:#FFD166; --blue:#3A86FF; --blue-dk:#2B62C4;
+    --r-card:16px; --r-pill:999px;
+    --shadow:0 4px 12px rgba(0,0,0,.35);
+    --shadow-lg:0 16px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  [hidden]{display:none !important;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    line-height:1.6; min-height:100vh;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:20px 16px 48px;}
+  header{padding:8px 4px 16px;}
+  .eyebrow{font-size:12px; font-weight:700; letter-spacing:.14em; color:var(--amber);}
+  h1{font-size:clamp(30px,6vw,44px); font-weight:800; letter-spacing:-.02em; line-height:1.15; margin-top:4px;}
+  h1 .accent{color:var(--pink);}
+  .lede{color:var(--muted); font-size:15px; margin-top:8px; max-width:560px;}
+  .lede b{color:var(--text);}
+
+  /* HUD: 大きな数字のヒーローカード + 覆われ率 */
+  .hud{
+    display:flex; gap:12px; align-items:stretch; flex-wrap:wrap;
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--r-card);
+    padding:16px 20px; box-shadow:var(--shadow); margin-bottom:12px;
+  }
+  .hud .cell{min-width:110px;}
+  .hud .label{font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--muted);}
+  .hud .num{font-size:34px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1.1;}
+  .hud .num small{font-size:15px; font-weight:700; color:var(--muted);}
+  .hud .stages{display:flex; gap:6px; align-items:center; margin-top:6px;}
+  .stage-dot{width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+    font-size:13px; font-weight:800; background:var(--surface2); color:var(--muted); border:1px solid var(--border);}
+  .stage-dot.on{background:var(--blue); color:#fff; border-color:var(--blue);}
+  .stage-dot.done{background:var(--amber); color:#1a1206; border-color:var(--amber);}
+  .meter{flex:1; min-width:220px;}
+  .meter .row{display:flex; justify-content:space-between; align-items:baseline;}
+  .meter .pct{font-size:22px; font-weight:800; font-variant-numeric:tabular-nums;}
+  .meter .pct.ok{color:var(--amber);}
+  .meterbar{height:10px; border-radius:999px; background:var(--surface2); overflow:hidden; margin-top:6px; border:1px solid var(--border);}
+  .meterbar i{display:block; height:100%; width:0; background:var(--pink); border-radius:999px; transition:width .15s ease;}
+  .meterbar i.ok{background:var(--amber);}
+  .meter .note{font-size:12px; color:var(--muted); margin-top:6px;}
+  .hud .btns{display:flex; gap:8px; align-items:flex-start; margin-left:auto;}
+  .icon-btn{
+    min-width:44px; min-height:44px; border-radius:12px; border:1px solid var(--border);
+    background:var(--surface2); color:var(--text); font-size:16px; font-weight:700; cursor:pointer;
+    display:grid; place-items:center; padding:0 10px;
+  }
+  .icon-btn:hover{background:#262D3A;}
+  .icon-btn:active{transform:translateY(1px);}
+
+  /* プレイフィールド */
+  .field{
+    position:relative; border-radius:var(--r-card); overflow:hidden;
+    border:1px solid var(--border); background:#12151C; box-shadow:var(--shadow-lg);
+  }
+  canvas{display:block; width:100%; height:clamp(420px,62vh,560px); touch-action:none; cursor:grab;}
+  canvas.dragging{cursor:grabbing;}
+  .overlay{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; text-align:center; padding:24px; background:rgba(15,17,21,.82);
+  }
+  .overlay h2{font-size:clamp(24px,5vw,34px); font-weight:800; letter-spacing:-.01em; line-height:1.25;}
+  .overlay p{color:var(--muted); font-size:14px; max-width:480px;}
+  .overlay p b{color:var(--text);}
+  .howto{display:flex; gap:8px; flex-wrap:wrap; justify-content:center;}
+  .howto span{
+    background:var(--surface2); border:1px solid var(--border); border-radius:var(--r-pill);
+    padding:8px 14px; font-size:13px; font-weight:700;
+  }
+  .howto span i{font-style:normal; color:var(--amber); margin-right:6px;}
+  .cta{
+    min-height:52px; padding:12px 28px; border:none; border-radius:var(--r-pill);
+    background:var(--blue); color:#fff; font-size:17px; font-weight:800; letter-spacing:.02em;
+    cursor:pointer; box-shadow:0 12px 24px rgba(58,134,255,.30);
+  }
+  .cta:hover{background:#4A90FF;}
+  .cta:active{transform:translateY(1px);}
+  .cta.ghost{background:transparent; border:1px solid var(--border); color:var(--text); box-shadow:none; font-size:15px; min-height:48px;}
+  .cta.ghost:hover{background:var(--surface2);}
+  .cta-row{display:flex; gap:10px; flex-wrap:wrap; justify-content:center;}
+  .big-time{font-size:56px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1;}
+  .big-time small{font-size:20px; color:var(--muted); font-weight:700;}
+  .result-rows{width:min(420px,100%); text-align:left;}
+  .result-rows .row{display:flex; justify-content:space-between; padding:10px 4px; border-bottom:1px solid var(--border); font-size:15px;}
+  .result-rows .row b{font-variant-numeric:tabular-nums;}
+  .result-rows .row.total{border-bottom:none; font-size:17px; font-weight:800;}
+  .best-line{font-size:13px; color:var(--amber); font-weight:700;}
+  .best-line:empty{display:none;}
+
+  .hint{margin-top:12px; font-size:14px; color:var(--muted); text-align:center; min-height:22px;}
+  .hint b{color:var(--amber);}
+  .hint.ok{color:var(--amber); font-weight:700;}
+  .legend{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:10px;}
+  .legend span{
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--r-pill); padding:5px 11px;
+  }
+  .legend i{width:12px; height:12px; border-radius:50%; display:inline-block;}
+  footer{margin-top:28px; color:var(--muted); font-size:12px; text-align:center; line-height:1.8;}
+  footer .catch{color:var(--text); font-weight:700; font-size:13px;}
+  :focus-visible{outline:3px solid var(--amber); outline-offset:2px;}
+  .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}
+  .icon-btn.muted{opacity:.45; text-decoration:line-through;}
+  @media (max-width:560px){
+    .hud{padding:14px 16px;}
+    .hud .num{font-size:28px;}
+    .hud .btns{margin-left:0;}
+    .big-time{font-size:44px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="srLive" class="sr-only" aria-live="polite"></div>
+  <header>
+    <div class="eyebrow">テーマ「ざつ」× 混雑 — 第20回</div>
+    <h1>オシノケ<span class="accent">。</span></h1>
+    <p class="lede"><b>押せるまで、押しのけろ。</b><br>群がる通知をかき分けて、たった一つのボタンへ。混雑は、突破するものだ。</p>
+  </header>
+
+  <div class="hud">
+    <div class="cell">
+      <div class="label">TIME</div>
+      <div class="num"><span id="timeNum">0.0</span><small> 秒</small></div>
+      <div class="stages" id="stageDots" aria-label="ステージ">
+        <span class="stage-dot on" data-s="1">1</span>
+        <span class="stage-dot" data-s="2">2</span>
+        <span class="stage-dot" data-s="3">3</span>
+      </div>
+    </div>
+    <div class="meter">
+      <div class="row">
+        <span class="label">目的ボタンの覆われ率</span>
+        <span class="pct" id="coverPct">—%</span>
+      </div>
+      <div class="meterbar"><i id="coverBar"></i></div>
+      <div class="note" id="coverNote">25%未満になると、ボタンが押せる。</div>
+    </div>
+    <div class="btns">
+      <button class="icon-btn" id="pauseBtn" type="button" aria-label="一時停止">II</button>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="音を切る" aria-pressed="true">♪</button>
+    </div>
+  </div>
+
+  <div class="field" id="field">
+    <canvas id="cv" aria-label="混雑した画面。通知の丸をドラッグでかき分けて、中央の青いボタンを押してください。"></canvas>
+
+    <div class="overlay" id="titleOverlay">
+      <h2>画面いっぱいの通知を、<br>手で押しのけろ。</h2>
+      <p>通知・ポップアップ・広告が群がって、目的のボタンを覆い隠す。<b>ドラッグでかき分け、覆われ率を25%未満にして</b>青いボタンを押せば突破。全3ステージ、合計タイムを競う。雑に払うほど速く飛ぶ。でも強く払いすぎると、増える通知が分裂する。</p>
+      <div class="howto">
+        <span><i>1</i>ドラッグで払う</span>
+        <span><i>2</i>覆われ率を下げる</span>
+        <span><i>3</i>青いボタンを押す</span>
+      </div>
+      <div class="cta-row">
+        <button class="cta" id="startBtn" type="button">はじめる</button>
+        <button class="cta ghost" id="demoBtn" type="button">おためし（記録なし）</button>
+      </div>
+      <p class="best-line" id="bestLine"></p>
+    </div>
+
+    <div class="overlay" id="pauseOverlay" hidden>
+      <h2>一時停止中</h2>
+      <p>混雑は待ってくれない。でも今は止まっている。</p>
+      <div class="cta-row">
+        <button class="cta" id="resumeBtn" type="button">つづける</button>
+        <button class="cta ghost" id="restartBtn" type="button">はじめから</button>
+        <button class="cta ghost" id="quitBtn" type="button">タイトルへ</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="clearOverlay" hidden>
+      <h2>突破！</h2>
+      <div class="big-time"><span id="clearTime">0.0</span><small> 秒</small></div>
+      <p id="clearMsg">画面が静まり返った。かき分けた先に、解放がある。</p>
+      <button class="cta" id="nextBtn" type="button">次のステージへ</button>
+    </div>
+
+    <div class="overlay" id="resultOverlay" hidden>
+      <h2>全ステージ突破！</h2>
+      <div class="result-rows">
+        <div class="row"><span>ステージ1</span><b id="rS1">—</b></div>
+        <div class="row"><span>ステージ2</span><b id="rS2">—</b></div>
+        <div class="row"><span>ステージ3</span><b id="rS3">—</b></div>
+        <div class="row total"><span>合計タイム</span><b id="rTotal">—</b></div>
+      </div>
+      <p class="best-line" id="resultBest"></p>
+      <p class="best-line" id="resultExtra"></p>
+      <div class="cta-row">
+        <button class="cta" id="againBtn" type="button">もう一度</button>
+        <button class="cta ghost" id="copyBtn" type="button">結果をコピー</button>
+        <button class="cta ghost" id="titleBtn" type="button">タイトルへ</button>
+      </div>
+      <p>かき分けた先に、解放がある。</p>
+    </div>
+  </div>
+
+  <p class="hint" id="hint">ドラッグ（または指）で丸を払いのけよう。速く払うほど遠くへ飛ぶ。</p>
+  <div class="legend" aria-label="丸の種類">
+    <span><i style="background:#FF4D6D"></i>通知 — 軽くて飛びやすい</span>
+    <span><i style="background:#FFD166"></i>しつこい — 戻ってくる</span>
+    <span><i style="background:#FF9EB0"></i>増える — 強く払うと分裂</span>
+    <span><i style="background:#2A2F3A;border:2px solid #FFD166"></i>くっつく — 塊になる</span>
+  </div>
+
+  <footer>
+    <div class="catch">混雑は、突破するものだ。</div>
+    キーボードでも遊べます：矢印キーで手を動かし、Spaceで払う。手をボタンに重ねてEnterで押す。<br>
+    音はこの端末の中だけで鳴ります。記録はこのブラウザにだけ保存されます。
+  </footer>
+</div>
+<script>
+"use strict";
+/* オシノケ — 混雑をかき分けて目的ボタンを押すゲーム */
+const $ = s => document.querySelector(s);
+const cv = $("#cv"), ctx = cv.getContext("2d");
+const field = $("#field");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- パレット（Claude案） ---------- */
+const COL = {
+  bg:"#0F1115", field:"#12151C", text:"#F5F5F7", muted:"#9AA3B2",
+  pink:"#FF4D6D", pinkLt:"#FF9EB0", amber:"#FFD166", blue:"#3A86FF",
+  stickerFill:"#2A2F3A", grid:"rgba(245,245,247,0.045)"
+};
+const TYPE = {
+  normal:  { fill:COL.pink,   mass:1.0, label:["通知","SALE","更新","いいね","広告","速報"] },
+  returner:{ fill:COL.amber,  mass:2.4, label:["また通知","未読 3件","再通知","見て！"] },
+  splitter:{ fill:COL.pinkLt, mass:1.2, label:["増える","×2 注意","拡散中"] },
+  sticker: { fill:COL.stickerFill, mass:1.6, label:["くっつく","まとめて","セット"] }
+};
+const STAGES = [
+  { normal:30, returner:0,  splitter:0, sticker:0  },
+  { normal:40, returner:12, splitter:0, sticker:0  },
+  { normal:48, returner:14, splitter:8, sticker:10 }
+];
+const MAX_ELEMENTS = 130;
+const PRESSABLE_MAX = 0.25;   /* 覆われ率がこれ未満で押せる */
+const PUSH_R = 95;            /* ポインタの払いの届く半径 */
+const SPLIT_SPEED = 900;      /* px/s: これより速く払うと分裂 */
+
+/* ---------- 状態 ---------- */
+let W = 0, H = 0;
+let state = "title";          /* title | play | paused | stageclear | result */
+let stage = 1, demo = false;
+let elements = [], spawnQueue = [], spawnTimer = 0, trickleT = 0;
+let stageStartT = 0, stageTimes = [], totalMs = 0;
+let coverage = 1, pressable = false, pressablePrev = false;
+let shakeT = 0, blastT = 0, elapsedMs = 0;
+let pausedAt = 0, lastBurstT = 0;
+let best = null;
+try { best = JSON.parse(localStorage.getItem("oshinoke-best-v1") || "null"); } catch(e){ best = null; }
+
+const BTN = { x:0, y:0, w:190, h:64 };
+const BTN_LABELS = ["送信", "サブスク解約", "定時で帰る"];
+function btnRect(){
+  BTN.w = Math.min(190, W * 0.55);
+  BTN.h = 64;
+  BTN.x = (W - BTN.w) / 2;
+  BTN.y = (H - BTN.h) / 2;
+}
+function resize(){
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(200, r.width); H = Math.max(300, r.height);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  btnRect();
+  for (const e of elements){ e.x = Math.min(Math.max(e.x, e.r), W - e.r); e.y = Math.min(Math.max(e.y, e.r), H - e.r); }
+}
+window.addEventListener("resize", resize);
+
+/* ---------- 音 ---------- */
+let actx = null, muted = false;
+function audio(){
+  if (!actx){ try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(freq, dur, type, vol, when){
+  if (muted) return; const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  const t = a.currentTime + (when || 0);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+let lastWhoosh = 0;
+function whoosh(strength){
+  if (muted) return; const a = audio(); if (!a) return;
+  const now = performance.now(); if (now - lastWhoosh < 130) return; lastWhoosh = now;
+  const len = Math.floor(a.sampleRate * 0.12);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 700 + strength * 900; f.Q.value = 0.8;
+  const g = a.createGain(); g.gain.value = Math.min(0.25, 0.08 + strength * 0.12);
+  src.connect(f).connect(g).connect(a.destination); src.start();
+}
+function chime(){ tone(523.25, 0.35, "sine", 0.14); tone(783.99, 0.5, "sine", 0.12, 0.09); }
+function tick(){ tone(880, 0.12, "triangle", 0.10); }
+
+/* ---------- 要素 ---------- */
+let nextId = 1;
+function rand(a, b){ return a + Math.random() * (b - a); }
+function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+function makeEl(type){
+  const t = TYPE[type];
+  const r = type === "splitter" ? rand(22, 28) : type === "returner" ? rand(20, 26) : rand(17, 26);
+  return {
+    id: nextId++, type, r, mass: t.mass,
+    x: 0, y: 0, vx: 0, vy: 0,
+    label: pick(t.label), split: false, born: performance.now(), freeUntil: 0
+  };
+}
+function spawnPos(){
+  /* 画面の縁から湧く */
+  const side = Math.floor(Math.random() * 4), m = 30;
+  if (side === 0) return { x: rand(m, W - m), y: m };
+  if (side === 1) return { x: rand(m, W - m), y: H - m };
+  if (side === 2) return { x: m, y: rand(m, H - m) };
+  return { x: W - m, y: rand(m, H - m) };
+}
+function buildStage(n, override){
+  const cfg = override || STAGES[n - 1];
+  spawnQueue = [];
+  for (const [type, count] of Object.entries(cfg))
+    for (let i = 0; i < count; i++) spawnQueue.push(type);
+  /* 混ぜてから縁に並べる */
+  for (let i = spawnQueue.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [spawnQueue[i], spawnQueue[j]] = [spawnQueue[j], spawnQueue[i]];
+  }
+  elements = [];
+  /* 6割は最初から目的ボタンの周りに配置する（開始直後から混雑している） */
+  const pre = Math.floor(spawnQueue.length * 0.6);
+  for (let i = 0; i < pre; i++){
+    const e = makeEl(spawnQueue.shift());
+    const ang = Math.random() * Math.PI * 2;
+    /* 半数はボタンの真上・すぐそばに（開始直後から覆われている）、残りは周囲に */
+    const rad = i % 2 === 0 ? rand(15, 110) : rand(110, 280);
+    e.x = Math.min(Math.max(W / 2 + Math.cos(ang) * rad, e.r), W - e.r);
+    e.y = Math.min(Math.max(H / 2 + Math.sin(ang) * rad, e.r), H - e.r);
+    e.vx = rand(-20, 20); e.vy = rand(-20, 20);
+    elements.push(e);
+  }
+  /* 開始時点でボタンが押せないよう、覆われ率が目標未満なら丸を足す */
+  const coverTarget = override ? 0.45 : 0.6;
+  while (computeCoverage() < coverTarget && elements.length < MAX_ELEMENTS){
+    const e = makeEl("normal");
+    const ang = Math.random() * Math.PI * 2;
+    const rad = rand(15, 90);
+    e.x = Math.min(Math.max(W / 2 + Math.cos(ang) * rad, e.r), W - e.r);
+    e.y = Math.min(Math.max(H / 2 + Math.sin(ang) * rad, e.r), H - e.r);
+    elements.push(e);
+  }
+  spawnTimer = 0;
+  trickleT = 0;
+  stageStartT = performance.now();
+  elapsedMs = 0;
+  updateDots();
+}
+function spawnOne(forcedType){
+  const type = forcedType || (spawnQueue.length ? spawnQueue.shift() : null);
+  if (!type) return;
+  const e = makeEl(type);
+  const p = spawnPos();
+  e.x = p.x; e.y = p.y;
+  /* 中心へ向かう初速 + ばらつき */
+  const cx = W / 2, cy = H / 2, dx = cx - p.x, dy = cy - p.y, d = Math.hypot(dx, dy) || 1;
+  const sp = rand(60, 120);
+  e.vx = dx / d * sp + rand(-25, 25);
+  e.vy = dy / d * sp + rand(-25, 25);
+  elements.push(e);
+}
+
+/* ---------- 物理 ---------- */
+function stepPhysics(dt){
+  /* 湧き */
+  if (spawnQueue.length){
+    spawnTimer += dt * 1000;
+    while (spawnTimer > 25 && spawnQueue.length){ spawnOne(); spawnTimer -= 25; }
+  }
+  /* 湧き切った後も、5秒ごとに1個ずつ混雑が増え続ける */
+  if (!spawnQueue.length && state === "play"){
+    trickleT += dt * 1000;
+    if (trickleT > 5000 && elements.length < MAX_ELEMENTS){
+      trickleT = 0;
+      spawnOne(stage >= 3 ? pick(["normal", "returner"]) : "normal");
+    }
+  }
+  const cx = BTN.x + BTN.w / 2, cy = BTN.y + BTN.h / 2;
+  const ptr = pointer;
+  /* 指が止まったら速度を減衰させる（止めた後も丸が飛び続けない） */
+  const pDecay = Math.exp(-6 * dt);
+  ptr.speed *= pDecay; ptr.vx *= pDecay; ptr.vy *= pDecay;
+  for (const e of elements){
+    /* しつこい：目的ボタンへ戻ってくる（プレイ中のみ。突破時の吹き飛ばしは邪魔しない） */
+    if (e.type === "returner" && state === "play"){
+      const homeAccel = stage === 2 ? 34 : stage === 3 ? 44 : 26;
+      const dx = cx - e.x, dy = cy - e.y, d = Math.hypot(dx, dy) || 1;
+      e.vx += dx / d * homeAccel * dt; e.vy += dy / d * homeAccel * dt;
+      const sp = Math.hypot(e.vx, e.vy);
+      /* 払われた直後0.5秒は速度制限を外す（飛ばせる感触を残す） */
+      if (sp > 60 && performance.now() > (e.freeUntil || 0)){ e.vx *= 60 / sp; e.vy *= 60 / sp; }
+    }
+    /* くっつく：近くの同種へ引き合う */
+    if (e.type === "sticker"){
+      for (const o of elements){
+        if (o === e || o.type !== "sticker") continue;
+        const dx = o.x - e.x, dy = o.y - e.y, d2 = dx * dx + dy * dy;
+        if (d2 > 1 && d2 < 90 * 90){
+          const d = Math.sqrt(d2);
+          e.vx += dx / d * 14 * dt; e.vy += dy / d * 14 * dt;
+        }
+      }
+    }
+    /* 全体：中心への弱い引き（群れを保つ） */
+    const dx = cx - e.x, dy = cy - e.y, d = Math.hypot(dx, dy) || 1;
+    e.vx += dx / d * 16 * dt; e.vy += dy / d * 16 * dt;
+    /* ポインタの払い */
+    if (ptr.active){
+      const pdx = e.x - ptr.x, pdy = e.y - ptr.y, pd = Math.hypot(pdx, pdy) || 1;
+      if (pd < PUSH_R + e.r){
+        const f = (1 - (pd - e.r) / PUSH_R);
+        const push = (30 + ptr.speed * 0.55) * Math.max(0.15, f);
+        e.vx += pdx / pd * push * dt * 60 * 0.16;
+        e.vy += pdy / pd * push * dt * 60 * 0.16;
+        /* 重なっている丸はポインタの動きに直接ついてくる */
+        if (pd < e.r + 16){
+          e.vx += ptr.vx * 0.35 * dt * 60; e.vy += ptr.vy * 0.35 * dt * 60;
+        }
+        if (ptr.speed > 500) whoosh(Math.min(1, ptr.speed / 1600));
+        /* 払われた直後はしつこい丸の速度制限を0.5秒外す */
+        if (e.type === "returner") e.freeUntil = performance.now() + 500;
+        /* 増える：速く払うと分裂（1回限り・上限あり） */
+        if (e.type === "splitter" && !e.split && ptr.speed > SPLIT_SPEED && elements.length < MAX_ELEMENTS){
+          e.split = true;
+          splitEl(e);
+        }
+      }
+    }
+    /* キーボードの「手」による払い */
+    if (hand.active){
+      const hdx = e.x - hand.x, hdy = e.y - hand.y, hd = Math.hypot(hdx, hdy) || 1;
+      if (hand.burst > 0 && hd < 150 + e.r){
+        const f = 1 - hd / (150 + e.r);
+        e.vx += hdx / hd * 900 * f * dt;
+        e.vy += hdy / hd * 900 * f * dt;
+      }
+    }
+    /* 積分 + 減衰 + 壁 */
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    const damp = Math.exp(-1.1 * dt);
+    e.vx *= damp; e.vy *= damp;
+    if (e.x < e.r){ e.x = e.r; e.vx = Math.abs(e.vx) * 0.55; }
+    if (e.x > W - e.r){ e.x = W - e.r; e.vx = -Math.abs(e.vx) * 0.55; }
+    if (e.y < e.r){ e.y = e.r; e.vy = Math.abs(e.vy) * 0.55; }
+    if (e.y > H - e.r){ e.y = H - e.r; e.vy = -Math.abs(e.vy) * 0.55; }
+  }
+  if (hand.burst > 0) hand.burst = Math.max(0, hand.burst - dt);
+  resolveCollisions();
+}
+function splitEl(e){
+  e.r *= 0.8;
+  const c = makeEl("splitter");
+  c.r = e.r; c.split = true;
+  c.x = Math.min(Math.max(e.x + e.r * 1.4, c.r), W - c.r);
+  c.y = Math.min(Math.max(e.y - e.r, c.r), H - c.r);
+  c.vx = -e.vx * 0.7 + rand(-60, 60); c.vy = -e.vy * 0.7 + rand(-60, 60);
+  e.vx *= 0.7; e.vy *= 0.7;
+  elements.push(c);
+}
+/* 空間ハッシュによる円同士の衝突解決（描画と判定で同じ半径 r を使う） */
+function resolveCollisions(){
+  const cell = 64, grid = new Map();
+  const key = (x, y) => ((x / cell) | 0) + ":" + ((y / cell) | 0);
+  for (const e of elements){
+    const k = key(e.x, e.y);
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(e);
+  }
+  const seen = new Set();
+  for (const e of elements){
+    const cx = (e.x / cell) | 0, cy = (e.y / cell) | 0;
+    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++){
+      const list = grid.get(gx + ":" + gy); if (!list) continue;
+      for (const o of list){
+        if (o === e) continue;
+        const idk = e.id < o.id ? e.id + "-" + o.id : o.id + "-" + e.id;
+        if (seen.has(idk)) continue; seen.add(idk);
+        const dx = o.x - e.x, dy = o.y - e.y;
+        const rr = e.r + o.r, d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr || d2 === 0) continue;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+        const overlap = rr - d;
+        const tm = e.mass + o.mass;
+        e.x -= nx * overlap * (o.mass / tm); e.y -= ny * overlap * (o.mass / tm);
+        o.x += nx * overlap * (e.mass / tm); o.y += ny * overlap * (e.mass / tm);
+        const rvx = o.vx - e.vx, rvy = o.vy - e.vy;
+        const vn = rvx * nx + rvy * ny;
+        if (vn < 0){
+          const imp = -(1 + 0.35) * vn / (1 / e.mass + 1 / o.mass);
+          e.vx -= imp / e.mass * nx; e.vy -= imp / e.mass * ny;
+          o.vx += imp / o.mass * nx; o.vy += imp / o.mass * ny;
+        }
+      }
+    }
+  }
+}
+
+/* ---------- 覆われ率（描画と同じ半径 r で判定する） ---------- */
+function computeCoverage(){
+  const cols = 12, rows = 6;
+  let covered = 0, total = 0;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++){
+    const px = BTN.x + BTN.w * (i + 0.5) / cols;
+    const py = BTN.y + BTN.h * (j + 0.5) / rows;
+    total++;
+    for (const e of elements){
+      const dx = px - e.x, dy = py - e.y;
+      if (dx * dx + dy * dy < (e.r * 0.92) * (e.r * 0.92)){ covered++; break; }
+    }
+  }
+  return total ? covered / total : 0;
+}
+/* ボタンを覆っている丸の数（補助表示用） */
+function countBlockers(){
+  let n = 0;
+  for (const e of elements){
+    const nx = Math.max(BTN.x, Math.min(e.x, BTN.x + BTN.w));
+    const ny = Math.max(BTN.y, Math.min(e.y, BTN.y + BTN.h));
+    const dx = e.x - nx, dy = e.y - ny;
+    if (dx * dx + dy * dy < (e.r * 0.92) * (e.r * 0.92)) n++;
+  }
+  return n;
+}
+
+/* ---------- 描画 ---------- */
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  /* ドットグリッド（質感は1か所だけ） */
+  ctx.fillStyle = COL.grid;
+  for (let x = 20; x < W; x += 40) for (let y = 20; y < H; y += 40){
+    ctx.fillRect(x, y, 2, 2);
+  }
+  /* 目的ボタン */
+  const shaking = shakeT > 0;
+  const sx = shaking ? rand(-4, 4) : 0, sy = shaking ? rand(-3, 3) : 0;
+  const bx = BTN.x + sx, by = BTN.y + sy;
+  ctx.save();
+  ctx.shadowColor = pressable ? "rgba(58,134,255,.55)" : "rgba(0,0,0,.4)";
+  ctx.shadowBlur = pressable ? 22 : 10;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = pressable ? COL.blue : "#2B3A55";
+  roundRect(bx, by, BTN.w, BTN.h, 16);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#fff";
+  ctx.font = "800 20px \"Hiragino Kaku Gothic ProN\",\"Noto Sans JP\",system-ui,sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(pressable ? "押せる！" : BTN_LABELS[stage - 1], bx + BTN.w / 2, by + BTN.h / 2 + 1);
+  ctx.font = "700 11px \"Hiragino Kaku Gothic ProN\",\"Noto Sans JP\",system-ui,sans-serif";
+  ctx.fillStyle = pressable ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.55)";
+  ctx.fillText(pressable ? "いまだ！" : "覆われていると押せない", bx + BTN.w / 2, by + BTN.h - 12);
+  /* 押せる瞬間はボタンの周りに脈打つ輪を出す */
+  if (pressable){
+    ctx.save();
+    ctx.strokeStyle = "rgba(58,134,255,0.6)";
+    ctx.lineWidth = 3;
+    const pulse = REDUCED ? 6 : 6 + Math.sin(performance.now() / 180) * 3;
+    roundRect(bx - pulse, by - pulse, BTN.w + pulse * 2, BTN.h + pulse * 2, 20);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* くっつく同士が近いと結合線を引く（塊になった感） */
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,209,102,0.35)";
+  ctx.lineWidth = 3;
+  const stickers = elements.filter(e => e.type === "sticker");
+  for (let i = 0; i < stickers.length; i++) for (let j = i + 1; j < stickers.length; j++){
+    const a = stickers[i], b = stickers[j];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (dx * dx + dy * dy < 90 * 90){
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  /* 要素（丸バッジ：描画・衝突・覆われ判定すべて同じ r） */
+  for (const e of elements){
+    const t = TYPE[e.type];
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.35)";
+    ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+    ctx.fillStyle = t.fill; ctx.fill();
+    ctx.restore();
+    if (e.type === "sticker"){
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r - 2, 0, Math.PI * 2);
+      ctx.strokeStyle = COL.amber; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (e.type === "returner"){
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r - 2, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(15,17,21,.5)"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    /* ラベル */
+    ctx.fillStyle = e.type === "returner" ? "#1a1206" : e.type === "splitter" ? "#4A0E1E" : e.type === "sticker" ? COL.amber : "#fff";
+    const fs = Math.max(9, Math.min(13, e.r * 0.42));
+    ctx.font = "700 " + fs + "px \"Hiragino Kaku Gothic ProN\",\"Noto Sans JP\",system-ui,sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(e.label, e.x, e.y + 0.5, e.r * 1.9);
+    /* 種別の小さな印 */
+    ctx.font = "800 11px system-ui,sans-serif";
+    ctx.fillStyle = e.type === "returner" ? "rgba(26,18,6,.75)" : "rgba(255,255,255,.8)";
+    if (e.type === "returner") ctx.fillText("↺", e.x + e.r * 0.55, e.y - e.r * 0.55);
+    if (e.type === "splitter") ctx.fillText("×2", e.x + e.r * 0.5, e.y - e.r * 0.5);
+    if (e.type === "sticker") ctx.fillText("＋", e.x + e.r * 0.55, e.y - e.r * 0.55);
+  }
+  /* キーボードの「手」 */
+  if (hand.visible){
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = COL.amber; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hand.x, hand.y, 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = COL.amber;
+    ctx.font = "800 13px system-ui,sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("手", hand.x, hand.y);
+    ctx.restore();
+  }
+  /* クリア・結果・一時停止中は盤面を暗くしてオーバーレイの文字を読みやすくする */
+  if (state === "stageclear" || state === "result" || state === "paused"){
+    ctx.fillStyle = "rgba(15,17,21,0.55)";
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* ---------- 入力 ---------- */
+const pointer = { x:0, y:0, px:0, py:0, vx:0, vy:0, speed:0, active:false, down:false, moved:0, id:0, lastT:0 };
+const hand = { x:0, y:0, visible:false, active:false, burst:0 };
+function canvasPos(ev){
+  const r = cv.getBoundingClientRect();
+  return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+}
+cv.addEventListener("pointerdown", ev => {
+  if (state !== "play") return;
+  if (pointer.down) return; /* 2本目の指は無視する */
+  audio();
+  const p = canvasPos(ev);
+  pointer.x = p.x; pointer.y = p.y; pointer.px = p.x; pointer.py = p.y;
+  pointer.vx = 0; pointer.vy = 0; pointer.speed = 0;
+  pointer.active = true; pointer.down = true; pointer.moved = 0;
+  pointer.id = ev.pointerId; pointer.lastT = ev.timeStamp;
+  cv.setPointerCapture(ev.pointerId);
+  cv.classList.add("dragging");
+});
+cv.addEventListener("pointermove", ev => {
+  if (!pointer.down || state !== "play") return;
+  if (ev.pointerId !== pointer.id) return;
+  const p = canvasPos(ev);
+  const dx = p.x - pointer.x, dy = p.y - pointer.y;
+  pointer.px = pointer.x; pointer.py = pointer.y;
+  pointer.x = p.x; pointer.y = p.y;
+  pointer.moved += Math.hypot(dx, dy);
+  /* 速度はイベントの時刻差から求める（px/s、リフレッシュレートに依存しない） */
+  const dtm = Math.max(1, ev.timeStamp - pointer.lastT) / 1000;
+  pointer.lastT = ev.timeStamp;
+  const inst = Math.hypot(dx, dy) / dtm;
+  pointer.vx = dx / dtm; pointer.vy = dy / dtm;
+  pointer.speed = pointer.speed * 0.65 + inst * 0.35;
+});
+function endPointer(ev){
+  if (!pointer.down) return;
+  if (ev.pointerId !== pointer.id) return;
+  pointer.down = false; pointer.active = false; pointer.speed = 0; pointer.id = 0;
+  cv.classList.remove("dragging");
+  /* クリック判定：ほとんど動いていない指し上げはタップ */
+  if (state === "play" && pointer.moved < 8){
+    const p = canvasPos(ev);
+    if (p.x >= BTN.x && p.x <= BTN.x + BTN.w && p.y >= BTN.y && p.y <= BTN.y + BTN.h){
+      tryPressButton();
+    }
+  }
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", endPointer);
+cv.addEventListener("contextmenu", ev => ev.preventDefault());
+
+document.addEventListener("keydown", ev => {
+  if (state !== "play") return;
+  if (ev.target && ev.target.tagName === "BUTTON") return;
+  const step = ev.shiftKey ? 12 : 30;
+  if (ev.key.startsWith("Arrow")){
+    ev.preventDefault();
+    if (!hand.visible){ hand.visible = true; hand.x = W / 2; hand.y = H / 2 + 120; }
+    if (ev.key === "ArrowUp") hand.y = Math.max(20, hand.y - step);
+    if (ev.key === "ArrowDown") hand.y = Math.min(H - 20, hand.y + step);
+    if (ev.key === "ArrowLeft") hand.x = Math.max(20, hand.x - step);
+    if (ev.key === "ArrowRight") hand.x = Math.min(W - 20, hand.x + step);
+    hand.active = true;
+  } else if (ev.key === " "){
+    ev.preventDefault();
+    if (ev.repeat) return;
+    const now = performance.now();
+    if (now - lastBurstT < 1000) return;
+    lastBurstT = now;
+    if (!hand.visible){ hand.visible = true; hand.x = W / 2; hand.y = H / 2 + 120; }
+    hand.active = true;
+    hand.burst = 0.28;
+    whoosh(0.8);
+  } else if (ev.key === "Enter"){
+    if (hand.visible && hand.x >= BTN.x && hand.x <= BTN.x + BTN.w && hand.y >= BTN.y && hand.y <= BTN.y + BTN.h){
+      tryPressButton();
+    }
+  }
+});
+
+/* ---------- 進行 ---------- */
+function fmt(ms){ return (ms / 1000).toFixed(1); }
+function updateDots(){
+  document.querySelectorAll(".stage-dot").forEach(d => {
+    const s = +d.dataset.s;
+    d.classList.toggle("done", s < stage || (state === "result" && s <= stage));
+    d.classList.toggle("on", s === stage && state === "play");
+  });
+}
+function updateBestLine(){
+  const el = $("#bestLine");
+  el.textContent = best != null ? "ベストタイム：合計 " + fmt(best) + " 秒" : "";
+}
+function startGame(isDemo){
+  demo = !!isDemo;
+  if (document.activeElement) document.activeElement.blur();
+  stage = 1; stageTimes = []; totalMs = 0;
+  $("#titleOverlay").hidden = true;
+  $("#resultOverlay").hidden = true;
+  $("#clearOverlay").hidden = true;
+  $("#pauseOverlay").hidden = true;
+  /* おためしはステージ1を16個に絞り、記録なし */
+  buildStage(1, demo ? { normal:16, returner:0, splitter:0, sticker:0 } : undefined);
+  state = "play";
+  updateDots();
+  setHint("ドラッグ（または指）で丸を払いのけよう。速く払うほど遠くへ飛ぶ。");
+}
+function tryPressButton(){
+  if (state !== "play") return;
+  if (!pressable){
+    if (!REDUCED){ shakeT = 0.35; tone(160, 0.15, "square", 0.06); }
+    setHint("まだ覆われている（覆われ率 " + Math.round(coverage * 100) + "%）。25%未満までかき分けよう。");
+    return;
+  }
+  clearStage();
+}
+function clearStage(){
+  const t = performance.now() - stageStartT;
+  stageTimes.push(t);
+  state = "stageclear";
+  blastT = 0.7;
+  /* 全要素を外へ吹き飛ばす */
+  const cx = BTN.x + BTN.w / 2, cy = BTN.y + BTN.h / 2;
+  for (const e of elements){
+    const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1;
+    const sp = rand(380, 680);
+    e.vx = dx / d * sp; e.vy = dy / d * sp;
+  }
+  chime();
+  setHint("突破！ 画面が静まり返った。");
+  if (demo){
+    $("#clearTime").textContent = fmt(t);
+    $("#clearMsg").textContent = "おためしのステージ1を突破。記録は残らない。";
+    $("#nextBtn").textContent = "タイトルへもどる";
+    $("#clearOverlay").hidden = false;
+    return;
+  }
+  $("#clearTime").textContent = fmt(t);
+  $("#clearMsg").textContent = "画面が静まり返った。かき分けた先に、解放がある。";
+  $("#nextBtn").textContent = stage < 3 ? "次のステージへ" : "結果を見る";
+  $("#clearOverlay").hidden = false;
+}
+function nextStage(){
+  $("#clearOverlay").hidden = true;
+  if (demo){ state = "title"; $("#titleOverlay").hidden = false; updateBestLine(); return; }
+  if (stage < 3){
+    stage++;
+    buildStage(stage);
+    state = "play";
+    updateDots();
+    setHint(stage === 2 ? "ステージ2：数が増え、しつこい通知も現れる。戻ってくる丸に注意。" : "ステージ3：増える通知は強く払うと分裂、くっつく通知は塊になる。");
+  } else {
+    showResult();
+  }
+}
+function showResult(){
+  totalMs = stageTimes.reduce((a, b) => a + b, 0);
+  state = "result";
+  $("#rS1").textContent = fmt(stageTimes[0]) + " 秒";
+  $("#rS2").textContent = fmt(stageTimes[1]) + " 秒";
+  $("#rS3").textContent = fmt(stageTimes[2]) + " 秒";
+  $("#rTotal").textContent = fmt(totalMs) + " 秒";
+  let isBest = false;
+  if (best == null || totalMs < best){
+    best = totalMs; isBest = true;
+    try { localStorage.setItem("oshinoke-best-v1", JSON.stringify(best)); } catch(e){}
+  }
+  $("#resultBest").textContent = isBest ? "新記録！ ベストタイムを更新した。" : "ベストタイム：合計 " + fmt(best) + " 秒";
+  const fastest = Math.min(...stageTimes);
+  const fi = stageTimes.indexOf(fastest) + 1;
+  const slowest = Math.max(...stageTimes);
+  const si = stageTimes.indexOf(slowest) + 1;
+  $("#resultExtra").textContent = "最速：ステージ" + fi + "（" + fmt(fastest) + " 秒）・最遅：ステージ" + si + "（" + fmt(slowest) + " 秒）" + (isBest ? "" : "　ベストとの差：+" + fmt(totalMs - best) + " 秒");
+  $("#srLive").textContent = "全ステージ突破！ 合計 " + fmt(totalMs) + " 秒。";
+  $("#resultOverlay").hidden = false;
+  setHint("かき分けた先に、解放がある。");
+  updateDots();
+}
+function setHint(text, ok){
+  const h = $("#hint");
+  h.textContent = text;
+  h.classList.toggle("ok", !!ok);
+}
+
+/* ---------- メインループ ---------- */
+let lastT = performance.now();
+function loop(now){
+  const frameDt = Math.min(0.1, Math.max(0.001, (now - lastT) / 1000));
+  lastT = now;
+  if (state === "play"){
+    elapsedMs = now - stageStartT;
+    /* 重い端末でも物理が遅れないよう、1/60秒ずつに分割して計算する */
+    const steps = Math.min(6, Math.max(1, Math.ceil(frameDt / (1 / 60))));
+    const sdt = frameDt / steps;
+    for (let i = 0; i < steps; i++) stepPhysics(sdt);
+    coverage = computeCoverage();
+    pressable = coverage < PRESSABLE_MAX;
+    if (pressable && !pressablePrev) { tick(); setHint("押せる！ いま青いボタンを押そう。", true); $("#srLive").textContent = "押せる状態になりました。青いボタンを押してください。"; const bcx = BTN.x + BTN.w / 2, bcy = BTN.y + BTN.h / 2; for (const e of elements){ const dx = e.x - bcx, dy = e.y - bcy, d = Math.hypot(dx, dy) || 1; if (d < 180){ e.vx += dx / d * 140; e.vy += dy / d * 140; } } }
+    if (!pressable && pressablePrev) setHint("また覆われてきた。かき分けを続けよう。");
+    pressablePrev = pressable;
+    $("#timeNum").textContent = fmt(elapsedMs);
+    const pct = Math.round(coverage * 100);
+    $("#coverPct").textContent = pct + "%";
+    $("#coverPct").classList.toggle("ok", pressable);
+    $("#coverBar").style.width = pct + "%";
+    $("#coverBar").classList.toggle("ok", pressable);
+    $("#coverNote").textContent = pressable ? "押せる状態。青いボタンを押そう！" : "ボタンを覆っている丸：" + countBlockers() + "個 — 25%未満になると、ボタンが押せる。";
+  }
+  if (shakeT > 0) shakeT -= frameDt;
+  if (blastT > 0){
+    blastT -= frameDt;
+    /* 吹き飛ばし中も要素は動き続ける */
+    if (state === "stageclear") stepPhysics(frameDt);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 配線 ---------- */
+$("#startBtn").addEventListener("click", () => startGame(false));
+$("#demoBtn").addEventListener("click", () => startGame(true));
+$("#nextBtn").addEventListener("click", nextStage);
+$("#againBtn").addEventListener("click", () => startGame(false));
+$("#copyBtn").addEventListener("click", async () => {
+  const text = "オシノケ：混雑を突破！ 合計 " + fmt(totalMs) + " 秒（S1 " + fmt(stageTimes[0]) + " / S2 " + fmt(stageTimes[1]) + " / S3 " + fmt(stageTimes[2]) + "） #オシノケ";
+  try { await navigator.clipboard.writeText(text); $("#copyBtn").textContent = "コピーした！"; setTimeout(() => { $("#copyBtn").textContent = "結果をコピー"; }, 1500); }
+  catch(e){ $("#copyBtn").textContent = "コピーできない環境です"; setTimeout(() => { $("#copyBtn").textContent = "結果をコピー"; }, 1500); }
+});
+function pauseGame(){
+  if (state !== "play") return;
+  pausedAt = performance.now();
+  state = "paused";
+  $("#pauseOverlay").hidden = false;
+}
+function resumeGame(){
+  if (state !== "paused") return;
+  stageStartT += performance.now() - pausedAt;
+  state = "play";
+  $("#pauseOverlay").hidden = true;
+}
+function backToTitle(){
+  state = "title";
+  $("#titleOverlay").hidden = false;
+  updateBestLine();
+  document.querySelectorAll(".stage-dot").forEach(d => {
+    d.classList.toggle("on", +d.dataset.s === 1);
+    d.classList.remove("done");
+  });
+}
+$("#pauseBtn").addEventListener("click", () => {
+  if (state === "play") pauseGame();
+  else if (state === "paused") resumeGame();
+});
+$("#resumeBtn").addEventListener("click", resumeGame);
+$("#restartBtn").addEventListener("click", () => { $("#pauseOverlay").hidden = true; startGame(false); });
+$("#quitBtn").addEventListener("click", () => { $("#pauseOverlay").hidden = true; backToTitle(); });
+$("#titleBtn").addEventListener("click", () => { $("#resultOverlay").hidden = true; backToTitle(); });
+$("#soundBtn").addEventListener("click", ev => {
+  muted = !muted;
+  ev.currentTarget.classList.toggle("muted", muted);
+  ev.currentTarget.setAttribute("aria-label", muted ? "音を入れる" : "音を切る");
+  ev.currentTarget.setAttribute("aria-pressed", String(!muted));
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "play") pauseGame();
+});
+
+/* ---------- テスト用API（読み取り専用は常時、_ 付きの操作系は ?test=1 のときだけ） ---------- */
+window.OSHINOKE = {
+  get state(){ return state; },
+  get stage(){ return stage; },
+  get coverage(){ return coverage; },
+  get pressable(){ return pressable; },
+  get elementCount(){ return elements.length; },
+  get totalMs(){ return totalMs; },
+  get stageTimes(){ return stageTimes.slice(); },
+  get elapsedMs(){ return elapsedMs; },
+  get demo(){ return demo; },
+  start: isDemo => startGame(!!isDemo),
+};
+if (new URLSearchParams(location.search).get("test") === "1"){
+  Object.assign(window.OSHINOKE, {
+  _pushAt(x, y, vx, vy){
+    pointer.x = x; pointer.y = y; pointer.vx = vx; pointer.vy = vy;
+    pointer.speed = Math.hypot(vx, vy); pointer.active = true;
+    setTimeout(() => { pointer.active = false; pointer.speed = 0; }, 120);
+  },
+  _clearField(){
+    /* テスト用：全要素を四隅へ退避させ、覆われ率を0にする */
+    const corners = [[30, 30], [W - 30, 30], [30, H - 30], [W - 30, H - 30]];
+    elements.forEach((e, i) => {
+      const c = corners[i % 4];
+      e.x = c[0] + (i % 3) * 4; e.y = c[1] + Math.floor(i / 4) * 2; e.vx = 0; e.vy = 0;
+    });
+    spawnQueue = [];
+  },
+  _clickButton(){ tryPressButton(); },
+  _hand(x, y){ hand.visible = true; hand.x = x; hand.y = y; hand.active = true; },
+  _burst(x, y){ hand.visible = true; hand.x = x; hand.y = y; hand.burst = 0.28; },
+  _btnRect(){ return { x: BTN.x, y: BTN.y, w: BTN.w, h: BTN.h }; },
+  _elNearButton(){ return elements.filter(e => Math.abs(e.x - (BTN.x + BTN.w / 2)) < 120 && Math.abs(e.y - (BTN.y + BTN.h / 2)) < 100).length; }
+  });
+}
+
+/* ---------- 起動 ---------- */
+resize();
+updateBestLine();
+$("#coverPct").textContent = "—%";
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

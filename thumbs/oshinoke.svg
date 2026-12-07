@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#0F1115"/>
+  <!-- dot grid texture -->
+  <g fill="rgba(245,245,247,0.05)">
+    <rect x="40" y="40" width="3" height="3"/><rect x="120" y="40" width="3" height="3"/><rect x="200" y="40" width="3" height="3"/><rect x="280" y="40" width="3" height="3"/><rect x="360" y="40" width="3" height="3"/><rect x="440" y="40" width="3" height="3"/><rect x="520" y="40" width="3" height="3"/><rect x="600" y="40" width="3" height="3"/><rect x="680" y="40" width="3" height="3"/><rect x="760" y="40" width="3" height="3"/><rect x="840" y="40" width="3" height="3"/><rect x="920" y="40" width="3" height="3"/><rect x="1000" y="40" width="3" height="3"/><rect x="1080" y="40" width="3" height="3"/><rect x="1160" y="40" width="3" height="3"/>
+    <rect x="40" y="120" width="3" height="3"/><rect x="120" y="120" width="3" height="3"/><rect x="200" y="120" width="3" height="3"/><rect x="280" y="120" width="3" height="3"/><rect x="360" y="120" width="3" height="3"/><rect x="440" y="120" width="3" height="3"/><rect x="520" y="120" width="3" height="3"/><rect x="600" y="120" width="3" height="3"/><rect x="680" y="120" width="3" height="3"/><rect x="760" y="120" width="3" height="3"/><rect x="840" y="120" width="3" height="3"/><rect x="920" y="120" width="3" height="3"/><rect x="1000" y="120" width="3" height="3"/><rect x="1080" y="120" width="3" height="3"/><rect x="1160" y="120" width="3" height="3"/>
+    <rect x="40" y="460" width="3" height="3"/><rect x="120" y="460" width="3" height="3"/><rect x="200" y="460" width="3" height="3"/><rect x="280" y="460" width="3" height="3"/><rect x="360" y="460" width="3" height="3"/><rect x="440" y="460" width="3" height="3"/><rect x="520" y="460" width="3" height="3"/><rect x="600" y="460" width="3" height="3"/><rect x="680" y="460" width="3" height="3"/><rect x="760" y="460" width="3" height="3"/><rect x="840" y="460" width="3" height="3"/><rect x="920" y="460" width="3" height="3"/><rect x="1000" y="460" width="3" height="3"/><rect x="1080" y="460" width="3" height="3"/><rect x="1160" y="460" width="3" height="3"/>
+  </g>
+  <!-- flying bubbles (pushed away) -->
+  <g>
+    <circle cx="120" cy="180" r="26" fill="#FF4D6D"/>
+    <circle cx="180" cy="330" r="22" fill="#FF4D6D"/>
+    <circle cx="1080" cy="170" r="26" fill="#FF4D6D"/>
+    <circle cx="1040" cy="330" r="22" fill="#FF9EB0"/>
+    <circle cx="240" cy="90" r="20" fill="#FFD166"/>
+    <circle cx="960" cy="90" r="20" fill="#FF4D6D"/>
+  </g>
+  <g stroke="#FF4D6D" stroke-width="4" stroke-linecap="round" opacity="0.5">
+    <line x1="150" y1="180" x2="110" y2="180"/><line x1="1050" y1="170" x2="1090" y2="170"/>
+  </g>
+  <!-- central blue button -->
+  <g>
+    <rect x="470" y="240" width="260" height="92" rx="16" fill="#3A86FF"/>
+    <text x="600" y="297" font-family="sans-serif" font-size="36" font-weight="800" fill="#FFFFFF" text-anchor="middle">押す</text>
+  </g>
+  <!-- notification bubbles crowding the button -->
+  <g font-family="sans-serif" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+    <circle cx="480" cy="230" r="30" fill="#FF4D6D"/><text x="480" y="236" font-size="15">通知</text>
+    <circle cx="700" cy="220" r="28" fill="#FF4D6D"/><text x="700" y="226" font-size="15">SALE</text>
+    <circle cx="560" cy="200" r="26" fill="#FF4D6D"/><text x="560" y="206" font-size="14">更新</text>
+    <circle cx="640" cy="350" r="30" fill="#FF4D6D"/><text x="640" y="356" font-size="15">広告</text>
+    <circle cx="520" cy="360" r="26" fill="#FF9EB0"/><text x="520" y="366" font-size="14">増える</text>
+    <circle cx="740" cy="330" r="26" fill="#FFD166"/><text x="740" y="336" font-size="14" fill="#1A1206">戻る</text>
+    <circle cx="440" cy="310" r="24" fill="#FF4D6D"/><text x="440" y="316" font-size="13">いいね</text>
+    <circle cx="600" cy="400" r="24" fill="#FF4D6D"/><text x="600" y="406" font-size="13">速報</text>
+  </g>
+  <!-- title -->
+  <text x="60" y="590" font-family="sans-serif" font-size="54" font-weight="800" fill="#F5F5F7">オシノケ<tspan fill="#FF4D6D">。</tspan></text>
+  <text x="360" y="590" font-family="sans-serif" font-size="26" fill="#9AA3B2">混雑は、突破するものだ。</text>
+</svg>
